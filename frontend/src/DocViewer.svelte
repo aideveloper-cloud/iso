@@ -2,7 +2,7 @@
   import { createEventDispatcher, onMount, onDestroy } from 'svelte'
   import { srcLabel, fmtWhen, DCR_STATUS, packChangeNote } from './lib/changeNote.js'
   import { api, fileUrl, pdfUrl } from './lib/api.js'
-  import { OFFICE_EXTS } from './lib/const.js'
+  import { OFFICE_EXTS, MODULE_FORMS } from './lib/const.js'
   import DocBody from './DocBody.svelte'
   import SignDialog from './SignDialog.svelte'
   import ChangeHistory from './ChangeHistory.svelte'
@@ -12,6 +12,7 @@
   import DocCopies from './DocCopies.svelte'
   import IssueCopyDialog from './IssueCopyDialog.svelte'
   import AiPanel from './AiPanel.svelte'
+  import FormRecords from './FormRecords.svelte'
   import DecisionDialog from './DecisionDialog.svelte'
   import Icon from './Icon.svelte'
 
@@ -23,7 +24,7 @@
 
   let changes = [] // DCR ของเอกสารนี้ (ใหม่ → เก่า)
   let selChange = null // id ของ DCR ที่เปิดดู
-  let statusAct = null // 'obsolete' | 'reinstate'
+  let statusAct = null // 'obsolete' | 'reinstate' | 'unregister'
   let ackData = null // การแจกจ่าย/รับทราบ (/api/docs/:code/acks)
   let acking = false
   async function loadAcks() { try { ackData = await api.docAcks(doc.code) } catch (e) { ackData = null } }
@@ -43,6 +44,9 @@
   let manage = false // false = โหมดอ่าน (ค่าเริ่มต้น) · true = แสดงเครื่องมือขอแก้ไข/แนบไฟล์/ยกเลิกใช้
   let signing = null // 'upload' | 'office' | null
   let gEdit = false // แสดงตัวแก้ไขเอกสารบนเว็บ (ONLYOFFICE) แทนตัวเอกสาร
+  // จำนวนบันทึกที่กรอกแล้วของแบบฟอร์มนี้ (แท็บดูเอกสารทั้งหมด)
+  let allCount = null
+  if (doc.type === 'FM') api.formBrowse(doc.code).then((r) => { if (Array.isArray(r?.records)) allCount = r.records.length }).catch(() => {})
   let gEditId = null // รอบแก้ไขที่กำลังส่งขออนุมัติ
   let pendingUpload = null
   let err = '', loading = true
@@ -64,6 +68,11 @@
   $: canManage = canChange || canObsolete
   // ควบคุมฉบับ (7.5.3.2): ดาวน์โหลดต้นฉบับได้เฉพาะฉบับปัจจุบันที่ยังใช้งาน — ผู้ควบคุมเอกสารดาวน์โหลดฉบับเก่าได้ (ฝั่ง API ตรวจซ้ำ)
   $: isDcc = ['approver', 'admin'].includes(me?.role)
+  // ผู้มีสิทธิ์อนุมัติส่งแล้วมีผลทันที ไม่ต้องรอใคร
+  $: instant = isDcc
+  $: forApproval = instant ? '' : 'เพื่อขออนุมัติ'
+  // เอกสารที่ขึ้นทะเบียนจากหน้าเว็บแล้วยังไม่เคยออกฉบับใหม่ ถอนออกได้ (กรณีขึ้นทะเบียนผิด)
+  $: canUnregister = doc.added && isDcc && (meta?.versions?.length || 0) <= 1 && !openChange
   $: canDownload = (v) => isDcc || (v === latestVer && !obsolete)
   $: canIssueCopy = isDcc && isLatest && !obsolete && !!content
   const DL_TITLE = 'ไฟล์ที่ดาวน์โหลดถูกบันทึกเป็นสำเนาของคุณ — เมื่อออกฉบับใหม่ ระบบจะแจ้งให้ลบไฟล์เก่า'
@@ -79,7 +88,9 @@
   function onAiApply(e) {
     const b = e.detail
     pendingUpload = { name: b.filename, ext: b.ext, b64: b.dataBase64, size: 0 }
-    aiDraft = { reason: b.reason, note: packChangeNote({ topic: 'แก้ตามข้อแนะนำผู้ช่วย AI', detail: b.note }) }
+    const left = (b.results || []).filter((r) => !r.count).map((r) => `• ${r.issue} — ${r.note}`)
+    const detail = b.note + (left.length ? `\nยังต้องแก้เองในตัวแก้ไขเอกสาร:\n${left.join('\n')}` : '')
+    aiDraft = { reason: b.reason, note: packChangeNote({ topic: 'แก้ตามข้อแนะนำผู้ช่วย AI', detail }) }
     signing = 'upload'
   }
   $: shownChange =changes.find((c) => c.id === selChange) || openChange || changes[0] || null
@@ -136,6 +147,14 @@
 
   async function onStatusAct(e) {
     const { comment, pin, fail } = e.detail
+    if (statusAct === 'unregister') {
+      const r = await api.docUnregister(doc.code, comment, pin)
+      if (!r.ok) { fail(r.body.error || 'บันทึกไม่สำเร็จ'); return }
+      statusAct = null
+      dispatch('saved')
+      close()
+      return
+    }
     const r = statusAct === 'obsolete'
       ? await api.docObsolete(doc.code, comment, pin)
       : await api.docReinstate(doc.code, comment, pin)
@@ -217,8 +236,12 @@
   }
 
   async function afterSubmit(body) {
-    savedMsg = `ส่งคำขอ ${body.refNo} แล้ว — ${body.newRev} จะมีผลบังคับใช้เมื่อผู้อนุมัติลงนาม`
-    await load(ver)
+    // ส่งคำขอแล้ว (ไม่ว่าจากอัปโหลดหรือแก้บนเว็บ) → ออกจากโหมดแก้ไข ไม่ให้ตัวแก้ไขเปิดซ้ำแล้วขึ้น "มีคำขอที่ยังไม่จบ"
+    gEdit = false; gEditId = null; manage = false
+    savedMsg = body.status === 'effective'
+      ? `${body.newRev} มีผลบังคับใช้แล้ว (${body.refNo})`
+      : `ส่งคำขอ ${body.refNo} แล้ว — ${body.newRev} จะมีผลบังคับใช้เมื่อผู้อนุมัติลงนาม`
+    await load(body.status === 'effective' ? null : ver)
     await loadChanges()
     selChange = body.id
     tab = 'dcr'
@@ -274,6 +297,7 @@
       <button class={tab === 'ack' ? 'active' : ''} on:click={() => { tab = 'ack'; loadAcks() }}>การแจกจ่าย/รับทราบ{#if myAck} •{/if}</button>
       <button class={tab === 'copies' ? 'active' : ''} on:click={() => (tab = 'copies')}>สำเนา</button>
       {#if aiEnabled}<button class={tab === 'ai' ? 'active' : ''} on:click={() => (tab = 'ai')}>ผู้ช่วย AI</button>{/if}
+      {#if doc.type === 'FM'}<button class={tab === 'all' ? 'active' : ''} on:click={() => (tab = 'all')}>ดูเอกสารทั้งหมด{allCount !== null ? ` (${allCount})` : ''}</button>{/if}
       <span class="grow"></span>
       {#if !loading && tab === 'doc' && meta}
         {#if content && canDownload(ver)}<a class="mbtn gh inline-flex items-center gap-1.5" href={fileUrl(doc.code, ver, true)} download title={DL_TITLE}><Icon name="download" size={14} /> ดาวน์โหลดเอกสาร</a>{/if}
@@ -320,14 +344,14 @@
         {#if !manage}
           <div class="read-bar">
             <span class="read-mode inline-flex items-center gap-1.5"><Icon name="eye" size={14} /> โหมดอ่าน</span>
-            <span class="mut">อ่านอย่างเดียว — ต้องการแก้ไขให้กด “{canWebOffice ? 'แก้ไขเอกสาร' : 'ขอแก้ไขเอกสาร'}” (ผ่านคำขอ DCR และการอนุมัติ)</span>
+            <span class="mut">อ่านอย่างเดียว — ต้องการแก้ไขให้กด “{canWebOffice ? 'แก้ไขเอกสาร' : 'ขอแก้ไขเอกสาร'}” {instant ? '(คุณมีสิทธิ์อนุมัติ — บันทึกแล้วมีผลทันที)' : '(ผ่านคำขอ DCR และการอนุมัติ)'}</span>
             <span class="grow"></span>
             {#if canIssueCopy}
               <button class="mbtn gh inline-flex items-center gap-1.5" title="พิมพ์ไปใช้หน้างาน — ประทับเลขสำเนา + QR และติดตามเรียกคืนเมื่อออกฉบับใหม่" on:click={() => (issuing = true)}><Icon name="printer" size={14} /> พิมพ์สำเนาควบคุม</button>
             {/if}
             {#if doc.type === 'FM'}
-              <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => dispatch('eform', { code: doc.code, mode: 'new' })}><Icon name="plus" size={14} /> กรอกแบบฟอร์มใหม่</button>
-              <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => dispatch('eform', { code: doc.code, mode: 'list' })}>บันทึกที่กรอกแล้ว</button>
+              <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => dispatch('eform', { code: doc.code, mode: 'new' })}><Icon name="plus" size={14} /> {MODULE_FORMS[doc.code] ? `บันทึกในเมนู ${MODULE_FORMS[doc.code][1]}` : 'กรอกแบบฟอร์มใหม่'}</button>
+              <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (tab = 'all')}>ดูเอกสารทั้งหมด{allCount !== null ? ` (${allCount})` : ''}</button>
             {/if}
             <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (tab = 'hist')}><Icon name="clock" size={14} /> ประวัติ ({meta.versions.length})</button>
           </div>
@@ -335,7 +359,7 @@
         <div class="file-tools">
           <div class="ft-head">
             <b>การแก้ไขเอกสาร</b>
-            <span class="mut">{canWebOffice ? 'แก้ไขเอกสาร' : 'แนบไฟล์'} → ส่งคำขอ (DCR) → อนุมัติ → มีผลบังคับใช้เป็น ฉบับใหม่</span>
+            <span class="mut">{canWebOffice ? 'แก้ไขเอกสาร' : 'แนบไฟล์'} → {instant ? 'ลงนาม PIN → มีผลบังคับใช้เป็นฉบับใหม่ทันที' : 'ส่งคำขอ (DCR) → อนุมัติ → มีผลบังคับใช้เป็น ฉบับใหม่'}</span>
           </div>
           <div class="ft-actions">
             {#if canWebOffice && !gEdit}
@@ -352,15 +376,17 @@
             {/if}
             {#if !gEdit}
             {#if canChange}
-              <button class="mbtn inline-flex items-center gap-1.5" on:click={() => uploadInput.click()}><Icon name="cloud-upload" size={14} /> แนบไฟล์ขอแก้ไข</button>
+              <button class="mbtn inline-flex items-center gap-1.5" on:click={() => uploadInput.click()}><Icon name="cloud-upload" size={14} /> {instant ? 'อัปโหลดฉบับใหม่' : 'แนบไฟล์ขอแก้ไข'}</button>
             {/if}
-            {#if canObsolete}
+            {#if canUnregister}
+              <button class="mbtn gh inline-flex items-center gap-1.5" title="ขึ้นทะเบียนผิด (รหัส/ไฟล์ผิด) — ถอนออกแล้วขึ้นทะเบียนใหม่ได้" on:click={() => (statusAct = 'unregister')}><Icon name="x" size={14} /> ถอนจากทะเบียน</button>
+            {:else if canObsolete}
               <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (statusAct = 'obsolete')}><Icon name="x" size={14} /> ยกเลิกใช้เอกสาร</button>
             {/if}
             {#if content && canDownload(ver)}<a class="mbtn gh inline-flex items-center gap-1.5" href={fileUrl(doc.code, ver, true)} download title={DL_TITLE}><Icon name="download" size={14} /> ดาวน์โหลดเอกสาร</a>{/if}
             {#if doc.type === 'FM'}
-              <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => dispatch('eform', { code: doc.code, mode: 'new' })}><Icon name="plus" size={14} /> กรอกแบบฟอร์มใหม่</button>
-              <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => dispatch('eform', { code: doc.code, mode: 'list' })}>บันทึกที่กรอกแล้ว</button>
+              <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => dispatch('eform', { code: doc.code, mode: 'new' })}><Icon name="plus" size={14} /> {MODULE_FORMS[doc.code] ? `บันทึกในเมนู ${MODULE_FORMS[doc.code][1]}` : 'กรอกแบบฟอร์มใหม่'}</button>
+              <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (tab = 'all')}>ดูเอกสารทั้งหมด{allCount !== null ? ` (${allCount})` : ''}</button>
             {/if}
             <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (tab = 'hist')}><Icon name="clock" size={14} /> ประวัติการแก้ไข ({meta.versions.length})</button>
             {/if}
@@ -378,7 +404,7 @@
             <div class="big text-faint flex justify-center"><Icon name="alert-triangle" size={44} stroke={1.5} /></div>
             <p>{err || 'ไม่พบไฟล์ในระบบ'}</p>
             {#if canChange}
-              <button class="mbtn inline-flex items-center gap-1.5" on:click={() => uploadInput.click()}><Icon name="upload" size={14} /> แนบไฟล์ใหม่เพื่อขออนุมัติ</button>
+              <button class="mbtn inline-flex items-center gap-1.5" on:click={() => uploadInput.click()}><Icon name="upload" size={14} /> {instant ? 'อัปโหลดฉบับใหม่' : 'แนบไฟล์ใหม่เพื่อขออนุมัติ'}</button>
             {/if}
           </div>
         {:else}
@@ -425,7 +451,7 @@
             {/if}
             {#if isLatestVer(v) && canChange}
               {#if canWebOffice}
-                <button class="mbtn accent" on:click={() => openAndEdit(v.version)}>แก้ไขเพื่อขออนุมัติ</button>
+                <button class="mbtn accent" on:click={() => openAndEdit(v.version)}>แก้ไข{forApproval}</button>
               {/if}
               <button class="mbtn" on:click={() => uploadInput.click()}>แนบไฟล์ขอแก้ไข</button>
             {/if}
@@ -455,10 +481,10 @@
                     {#if canChange}
                       {#if canWebOffice}
                         <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => openAndEdit(v.version)}>
-                          <Icon name="pencil" size={14} /> {isSheetExt ? 'แก้ตารางเพื่อขออนุมัติ' : 'แก้ไขเพื่อขออนุมัติ'}
+                          <Icon name="pencil" size={14} /> {isSheetExt ? 'แก้ตาราง' : 'แก้ไข'}{forApproval}
                         </button>
                       {/if}
-                      <button class="mbtn inline-flex items-center gap-1.5" on:click={() => uploadInput.click()}><Icon name="cloud-upload" size={14} /> แนบไฟล์ขอแก้ไข</button>
+                      <button class="mbtn inline-flex items-center gap-1.5" on:click={() => uploadInput.click()}><Icon name="cloud-upload" size={14} /> {instant ? 'อัปโหลดฉบับใหม่' : 'แนบไฟล์ขอแก้ไข'}</button>
                     {/if}
                   {:else}
                     <span class="mnote">ข้อมูลเก่า — ใช้เพื่ออ้างอิงเท่านั้น</span>
@@ -469,6 +495,11 @@
             </div>
           {/each}
         </div>
+      {:else if tab === 'all'}
+        <FormRecords formCode={doc.code} {me} canNew={me && me.role !== 'viewer'}
+          on:count={(e) => { if (e.detail !== null) allCount = e.detail }}
+          on:new={() => dispatch('eform', { code: doc.code, mode: 'new' })}
+          on:full={(e) => dispatch('goto', { tab: 'forms', ref: e.detail })} />
       {:else if tab === 'ai' && meta}
         <AiPanel kind="doc" subject={doc.code} {me} canApply={canAiApply} blockedReason={aiBlocked} on:apply={onAiApply} />
       {:else if tab === 'copies' && meta}
@@ -500,14 +531,17 @@
     {#if signing}
       <SignDialog
         title="{doc.code} · {doc.name}"
-        summary={signing === 'office'
-          ? 'ฉบับที่แก้ในตัวแก้ไขเอกสาร → ส่งเป็นฉบับร่างให้ผู้อนุมัติ (ฉบับปัจจุบันยังใช้งานจนกว่าจะอนุมัติ)'
+        summary={(signing === 'office'
+          ? 'ฉบับที่แก้ในตัวแก้ไขเอกสาร'
           : aiDraft
-          ? 'ฉบับร่างที่ระบบแก้ตามข้อแนะนำ AI ที่คุณเลือกทำตาม → ส่งให้ผู้อนุมัติ (ฉบับปัจจุบันยังใช้งานจนกว่าจะอนุมัติ)'
-          : `แนบไฟล์ “${pendingUpload?.name}” → ส่งเป็นฉบับร่างให้ผู้อนุมัติ`}
+          ? 'ฉบับร่างที่ระบบแก้ตามข้อแนะนำ AI ที่คุณเลือกทำตาม'
+          : `แนบไฟล์ “${pendingUpload?.name}”`) + (instant
+          ? ' → มีผลบังคับใช้ทันทีเมื่อกดบันทึก (คุณมีสิทธิ์อนุมัติ)'
+          : ' → ส่งเป็นฉบับร่างให้ผู้อนุมัติ (ฉบับปัจจุบันยังใช้งานจนกว่าจะอนุมัติ)')}
         initialReason={aiDraft?.reason || ''}
         initialNote={aiDraft?.note || ''}
-        confirmLabel="ส่งขออนุมัติ"
+        confirmLabel={instant ? 'บันทึกและมีผลทันที' : 'ส่งขออนุมัติ'}
+        {instant}
         {me}
         withPin
         change={{ fromRev: meta?.rev || doc.rev, newRev: meta?.nextRev || '' }}
@@ -534,13 +568,13 @@
 
     {#if statusAct}
       <DecisionDialog
-        title={statusAct === 'obsolete' ? 'ประกาศยกเลิกใช้เอกสาร' : 'นำเอกสารกลับมาใช้'}
+        title={statusAct === 'unregister' ? 'ถอนเอกสารจากทะเบียน (ขึ้นทะเบียนผิด)' : statusAct === 'obsolete' ? 'ประกาศยกเลิกใช้เอกสาร' : 'นำเอกสารกลับมาใช้'}
         message="{doc.code} · {doc.name} · {meta?.rev || doc.rev}"
         {me}
-        commentLabel={statusAct === 'obsolete' ? 'เหตุผลการยกเลิกใช้' : 'เหตุผลการนำกลับมาใช้'}
+        commentLabel={statusAct === 'unregister' ? 'เหตุผล เช่น ใส่รหัสผิด / แนบไฟล์ผิด' : statusAct === 'obsolete' ? 'เหตุผลการยกเลิกใช้' : 'เหตุผลการนำกลับมาใช้'}
         commentRequired
-        confirmLabel={statusAct === 'obsolete' ? 'ยกเลิกใช้' : 'นำกลับมาใช้'}
-        danger={statusAct === 'obsolete'}
+        confirmLabel={statusAct === 'unregister' ? 'ถอนจากทะเบียน' : statusAct === 'obsolete' ? 'ยกเลิกใช้' : 'นำกลับมาใช้'}
+        danger={statusAct !== 'reinstate'}
         on:confirm={onStatusAct}
         on:cancel={() => (statusAct = null)}
       />

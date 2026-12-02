@@ -43,6 +43,13 @@ export const api = {
   overviewHistory: (path) => send(`/api/overview/history?path=${encodeURIComponent(path)}`).then((r) => r.json()),
   overviewLatest: () => send('/api/overview/latest').then((r) => r.json()),
   overviewSave: (payload) => postJson('/api/overview/save', payload),
+  overviewAdd: (payload) => postJson('/api/overview/add', payload),
+  overviewRemove: (path) => postJson('/api/overview/remove', { path }),
+  overviewRename: (path, x) => postJson('/api/overview/rename', { path, ...x }),
+  store: () => send('/api/store').then((r) => r.json()),
+  storeAdd: (payload) => postJson('/api/store', payload),
+  storeRename: (id, name) => postJson(`/api/store/${id}`, { name }, 'PUT'),
+  storeRemove: (id) => postJson(`/api/store/${id}`, {}, 'DELETE'),
   versions: (code) => send(`/api/docs/${encodeURIComponent(code)}/versions`).then((r) => r.json()),
   content: (code, v) =>
     send(`/api/docs/${encodeURIComponent(code)}/content${v ? '?v=' + v : ''}`).then((r) => r.json()),
@@ -74,6 +81,12 @@ export const api = {
   aiChats: () => send('/api/ai/chats').then((r) => r.json()),
   aiChatGet: (id) => send(`/api/ai/chats/${id}`).then((r) => r.json()),
   aiChatDelete: (id) => postJson(`/api/ai/chats/${id}`, {}, 'DELETE'),
+  aiAction: (id) => send(`/api/ai/actions/${id}`).then((r) => r.json()),
+  aiActions: () => send('/api/ai/actions').then((r) => r.json()),
+  connections: () => send('/api/connections').then((r) => r.json()),
+  connectionRevoke: (clientId) => postJson('/api/connections/revoke', { clientId }),
+  aiActionConfirm: (id) => postJson(`/api/ai/actions/${id}/confirm`, {}),
+  aiActionCancel: (id) => postJson(`/api/ai/actions/${id}/cancel`, {}),
   aiIndex: () => send('/api/ai/index').then((r) => r.json()),
   aiIndexNow: () => postJson('/api/ai/index', {}),
   aiLatest: (kind, subject) => send('/api/ai/reviews?' + new URLSearchParams({ kind, subject })).then((r) => r.json()),
@@ -82,6 +95,8 @@ export const api = {
   aiDecide: (id, decision) => postJson(`/api/ai/suggestions/${id}/decide`, { decision }),
   aiApply: (reviewId, ids) => postJson(`/api/ai/reviews/${reviewId}/apply`, { ids }),
   verify: (token) => fetch('/api/public/verify/' + encodeURIComponent(token)).then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) })),
+  docRegister: (payload) => postJson('/api/docs/register', payload),
+  docUnregister: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/unregister`, { reason, pin }),
   docObsolete: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/obsolete`, { reason, pin }),
   docReinstate: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/reinstate`, { reason, pin }),
   actions: () => send('/api/actions').then((r) => r.json()),
@@ -161,6 +176,7 @@ export const api = {
   supplierStatus: (id, version, status, reason) => postJson(`/api/suppliers/${id}/status`, { version, status, reason }),
   // งานของฉัน / การแจ้งเตือน
   notify: () => send('/api/notify').then((r) => r.json()),
+  notifySeen: () => postJson('/api/notify/seen', {}),
   notifySettings: (email, emailOn) => postJson('/api/notify/settings', { email, emailOn }, 'PUT'),
   notifyTest: () => postJson('/api/notify/test', {}),
   auditLog: (q) => send('/api/audit-log?' + new URLSearchParams(q || {})).then((r) => r.json()),
@@ -168,6 +184,10 @@ export const api = {
   logout: () => postJson('/api/auth/logout', {}),
   me: () => send('/api/auth/me').then((r) => r.json()),
   changePin: (oldPin, newPin) => postJson('/api/auth/pin', { old: oldPin, new: newPin }),
+  signatureGet: () => send('/api/auth/signature').then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) })),
+  empSignatureGet: (code) => send(`/api/employees/${encodeURIComponent(code)}/signature`).then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) })),
+  empSignatureSave: (code, image, pin) => postJson(`/api/employees/${encodeURIComponent(code)}/signature`, { image, pin }, 'PUT'),
+  signatureSave: (image, pin) => postJson('/api/auth/signature', { image, pin }, 'PUT'),
   employees: (q, dept, all) => {
     const p = new URLSearchParams()
     if (q) p.set('q', q)
@@ -176,15 +196,20 @@ export const api = {
     return send('/api/employees?' + p.toString()).then((r) => r.json())
   },
   employeeSave: (payload) => postJson('/api/employees', payload),
+  employeeDocScope: (code, scope) => postJson(`/api/employees/${encodeURIComponent(code)}/doc-scope`, { scope }, 'PUT'),
   schemas: () => send('/api/forms/schemas').then((r) => r.json()),
   schema: (code) => send(`/api/forms/schemas/${encodeURIComponent(code)}`).then((r) => r.json()),
   schemaSave: (payload) => postJson('/api/forms/schemas', payload),
   formRecords: (q) => send('/api/forms/records?' + new URLSearchParams(q || {})).then((r) => r.json()),
+  formLookup: (sources) => send(`/api/forms/lookup?sources=${encodeURIComponent(sources.join(','))}`).then((r) => r.json()),
+  formLists: () => send('/api/forms/lists').then((r) => r.json()),
+  formListSave: (key, payload) => postJson(`/api/forms/lists/${encodeURIComponent(key)}`, payload, 'PUT'),
   formCreate: (formCode) => postJson('/api/forms/records', { formCode }),
   formGet: (id) => send(`/api/forms/records/${id}?origin=${encodeURIComponent(location.origin)}`).then((r) => r.json()),
   formSave: (id, data) => postJson(`/api/forms/records/${id}`, { data }, 'PUT'),
   formSubmit: (id) => postJson(`/api/forms/records/${id}/submit`, {}),
-  formAct: (id, action, comment) => postJson(`/api/forms/records/${id}/act`, { action, comment }),
+  formAct: (id, action, comment, pin) => postJson(`/api/forms/records/${id}/act`, { action, comment, pin }),
+  formDiscard: (id) => postJson(`/api/forms/records/${id}`, {}, 'DELETE'),
   formCancel: (id, reason) => postJson(`/api/forms/records/${id}/cancel`, { reason }),
   formAmend: (id, reason) => postJson(`/api/forms/records/${id}/amend`, { reason }),
   formUpgrade: (id) => postJson(`/api/forms/records/${id}/upgrade`, {}),
@@ -194,10 +219,29 @@ export const api = {
   formPlaces: (form) => send('/api/forms/places?form=' + encodeURIComponent(form || '')).then((r) => r.json()),
   formPrevious: (form) => send('/api/forms/previous?form=' + encodeURIComponent(form || '')).then((r) => r.json()),
   formFile: (id, filename, data) => postJson(`/api/forms/records/${id}/files`, { filename, data }),
+  formBrowse: (form, q) => send('/api/forms/browse?' + new URLSearchParams(form ? { form, q: q || '' } : {})).then((r) => r.json()),
+  formImport: (formCode, filename, data) => postJson('/api/forms/import', { formCode, filename, data }),
+  formFileBlob: async (fid) => { const r = await send(`/api/forms/files/${fid}`); if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob() },
   formPrint: async (id) => {
     const r = await send(`/api/forms/records/${id}/print?origin=${encodeURIComponent(location.origin)}`)
     return r.text()
   },
+  // ตรวจสอบคุณภาพ QC — ดู api/src/qc.rs
+  qcMeta: () => send('/api/qc/meta').then((r) => r.json()),
+  qcSummary: () => send('/api/qc/summary').then((r) => r.json()),
+  qcList: () => send('/api/qc/inspections').then((r) => r.json()),
+  qcGet: (id) => send(`/api/qc/inspections/${id}`).then((r) => r.json()),
+  qcCreate: (payload) => postJson('/api/qc/inspections', payload),
+  qcSave: (id, payload) => postJson(`/api/qc/inspections/${id}`, payload, 'PUT'),
+  qcSubmit: (id, version) => postJson(`/api/qc/inspections/${id}/submit`, { version }),
+  qcReview: (id, version, action, comment) => postJson(`/api/qc/inspections/${id}/review`, { version, action, comment }),
+  qcCancel: (id, version, reason) => postJson(`/api/qc/inspections/${id}/cancel`, { version, reason }),
+  qcRetest: (id) => postJson(`/api/qc/inspections/${id}/retest`, {}),
+  qcFileAdd: (id, payload) => postJson(`/api/qc/inspections/${id}/files`, payload),
+  qcFileDelete: (fid) => postJson(`/api/qc/files/${fid}`, {}, 'DELETE'),
+  qcSourceCreate: (payload) => postJson('/api/qc/sources', payload),
+  qcSourceUpdate: (id, payload) => postJson(`/api/qc/sources/${id}`, payload, 'PUT'),
+  qcSettings: (formCodes) => postJson('/api/qc/settings', { formCodes }, 'PUT'),
   checkinInfo: (token) => fetch('/api/public/checkin/' + encodeURIComponent(token)).then((r) => r.json()),
   checkin: (payload) => postJson('/api/public/checkin', payload),
 }
@@ -210,9 +254,12 @@ export const ovPdfUrl = (p, v) => (`/api/overview/pdf?path=${encodeURIComponent(
 export const changeFileUrl = (id, dl) => (`/api/changes/${id}/file${dl ? '?dl=1' : ''}`)
 export const changePdfUrl = (id) => `/api/changes/${id}/pdf`
 // PDF สำเนาควบคุม (ประทับเลขสำเนา + QR) — เปิดแท็บใหม่เพื่อสั่งพิมพ์
+export const qcFileUrl = (fid) => `/api/qc/files/${fid}`
 export const copyPdfUrl = (id) => (`/api/copies/${id}/pdf`)
 // ?s=<sha> เปลี่ยนทุกครั้งที่บันทึก — กันเบราว์เซอร์ใช้ PDF เก่าจากแคช
 export const editPdfUrl = (id, sha) => (`/api/edit/${id}/pdf?s=${(sha || '').slice(0, 16)}`)
+export const storeFileUrl = (id, dl) => `/api/store/${id}/file${dl ? '?dl=1' : ''}`
+export const storePdfUrl = (id) => `/api/store/${id}/pdf`
 export const ovFileUrl = (p, dl) =>
   (`/api/overview/file?path=${encodeURIComponent(p)}${dl ? '&dl=1' : ''}`)
 

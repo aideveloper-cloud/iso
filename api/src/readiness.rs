@@ -66,8 +66,8 @@ pub async fn evaluate(st: &S) -> Value {
 
     // ---------- สถานะเอกสาร ----------
     let mut docs: HashMap<String, DocInfo> = HashMap::new();
-    let (mut missing, mut unreg, mut dup, mut obsolete) = (vec![], vec![], vec![], vec![]);
-    for d in &st.manifest {
+    let (mut missing, mut unreg, mut obsolete) = (vec![], vec![], vec![]);
+    for d in st.manifest.iter() {
         let code = d["code"].as_str().unwrap_or("").to_string();
         let rel = d["path"].as_str().unwrap_or("");
         let file_exists = !rel.is_empty() && st.docs_root.join(rel).exists();
@@ -78,7 +78,6 @@ pub async fn evaluate(st: &S) -> Value {
         let is_unreg = d["unreg"].as_bool().unwrap_or(false);
         if is_missing { missing.push(code.clone()); }
         if is_unreg { unreg.push(code.clone()); }
-        if d["dup"].as_i64().unwrap_or(0) > 1 { dup.push(code.clone()); }
         if is_obsolete { obsolete.push(code.clone()); }
         let problem = if is_obsolete { Some("ยกเลิกใช้") } else if is_missing { Some("ไฟล์หาย") } else if is_unreg { Some("นอกทะเบียน") } else { None };
         docs.insert(code, DocInfo {
@@ -125,8 +124,6 @@ pub async fn evaluate(st: &S) -> Value {
         if unapproved.is_empty() { "ทุกฉบับที่แก้ไขผ่าน DCR หรือเป็นต้นฉบับ".into() } else { format!("{} ฉบับใช้เวอร์ชันที่แก้ไขก่อนมีขั้นตอนอนุมัติ — ควรส่ง DCR ทบทวนและอนุมัติ", unapproved.len()) }, unapproved);
     cs.check("doc-unreg", "เอกสารขึ้นทะเบียนครบ", "เอกสาร", "7.5", unreg.is_empty(), false,
         format!("นอกทะเบียน {} ฉบับ", unreg.len()), unreg);
-    cs.check("doc-dup", "ไม่มีไฟล์ซ้ำซ้อนในแฟ้ม", "เอกสาร", "7.5", dup.is_empty(), false,
-        format!("{} ฉบับมีไฟล์ซ้ำหลายชุดในแฟ้ม — เสี่ยงหยิบผิดฉบับ", dup.len()), dup);
     cs.check("dcr-stale", "คำขอเปลี่ยนแปลงเอกสารไม่ค้างนาน", "เอกสาร", "7.5", stale_dcr.is_empty(), false,
         if stale_dcr.is_empty() { "ไม่มี DCR ค้างเกิน 14 วัน".into() } else { format!("DCR ค้างเกิน 14 วัน: {}", stale_dcr.join(", ")) }, vec![]);
 

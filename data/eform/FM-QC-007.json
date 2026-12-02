@@ -1,0 +1,163 @@
+{
+ "form_code": "FM-QC-007",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "เอกสารทวนสอบเครื่องมือวัด",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ตรวจสอบ"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "sec",
+   "label": "บันทึกผลการทวนสอบเครื่องมือวัดในตารางด้านล่าง (ผลการตรวจสอบ OK / NG)",
+   "type": "section"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "tools",
+   "label": "เอกสารทวนสอบเครื่องมือวัด",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 20,
+   "columns": [
+    {
+     "key": "name",
+     "label": "ชื่อเครื่องมือ",
+     "type": "lookup",
+     "required": true,
+     "source": "equipment",
+     "fill": {
+      "code": "code"
+     }
+    },
+    {
+     "key": "code",
+     "label": "หมายเลขเครื่องมือ",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "date",
+     "label": "วันที่ตรวจ",
+     "type": "date",
+     "required": true
+    },
+    {
+     "key": "result",
+     "label": "ผลการตรวจสอบ",
+     "type": "select",
+     "required": true,
+     "options": [
+      {
+       "value": "ok",
+       "label": "OK"
+      },
+      {
+       "value": "ng",
+       "label": "NG"
+      }
+     ]
+    },
+    {
+     "key": "note",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-QC-007.xlsx",
+  "sourceSha": "a22035bd866ec94c74546b5d69203fad378905f42626f2033d411cdab1135299",
+  "sheets": [
+   "FM-QC-007 Rev.0-Form"
+  ],
+  "clear": [
+   {
+    "sheet": "FM-QC-007 Rev.0-1",
+    "range": "A4:G24"
+   }
+  ],
+  "map": [
+   {
+    "table": "tools",
+    "startRow": 4,
+    "maxRows": 20,
+    "cols": {
+     "#": "A",
+     "name": "B",
+     "code": "C",
+     "date": "D",
+     "note": "G",
+     "result": {
+      "col": "E",
+      "values": {
+       "ok": "✓",
+       "ng": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "tools",
+    "startRow": 4,
+    "maxRows": 20,
+    "cols": {
+     "result": {
+      "col": "F",
+      "values": {
+       "ok": "",
+       "ng": "✓"
+      }
+     }
+    }
+   },
+   {
+    "cell": "E25",
+    "text": "{@reviewName}",
+    "fill": ""
+   },
+   {
+    "cell": "G25",
+    "text": "{@approveName}",
+    "fill": ""
+   }
+  ],
+  "sample": {
+   "tools": [
+    {
+     "name": "ตลับเมตร",
+     "code": "T0001",
+     "date": "2026-11-03",
+     "result": "ok",
+     "note": ""
+    },
+    {
+     "name": "ตลับเมตร",
+     "code": "T0002",
+     "date": "2026-11-03",
+     "result": "ng",
+     "note": "ส่งซ่อม"
+    },
+    {
+     "name": "เวอร์เนียร์",
+     "code": "V0001",
+     "date": "2026-11-04",
+     "result": "ok",
+     "note": ""
+    }
+   ]
+  }
+ }
+}

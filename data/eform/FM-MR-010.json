@@ -1,0 +1,1796 @@
+{
+ "form_code": "FM-MR-010",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "Internal Quality Plan",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "Checked (ผู้ตรวจสอบ)"
+  },
+  {
+   "step": "approve",
+   "label": "Approved (ผู้อนุมัติ)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "year",
+   "label": "Annual Audit Plan , (ปี ค.ศ.)",
+   "type": "number",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "objective",
+   "label": "วัตถุประสงค์ในการตรวจ",
+   "type": "lookup",
+   "required": true,
+   "span": 5,
+   "source": "list:audit_objective"
+  },
+  {
+   "key": "duration",
+   "label": "ระยะเวลาในการตรวจ",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "standard",
+   "label": "อ้างอิงมาตรฐาน",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "iso9001",
+     "label": "ISO 9001 : 2015"
+    },
+    {
+     "value": "iso14001",
+     "label": "ISO 14001 : 2015"
+    },
+    {
+     "value": "iso45001",
+     "label": "ISO 45001 : 2015"
+    }
+   ]
+  },
+  {
+   "key": "sec_plan",
+   "label": "แผนการตรวจประจำปี — ติ๊กเดือนที่กำหนดตรวจของแต่ละหน่วยงาน",
+   "type": "section"
+  },
+  {
+   "key": "plan_1",
+   "no": "1",
+   "label": "Management System-MR",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  },
+  {
+   "key": "plan_2",
+   "no": "2",
+   "label": "DCC",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  },
+  {
+   "key": "plan_3",
+   "no": "3",
+   "label": "Sales",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  },
+  {
+   "key": "plan_4",
+   "no": "4",
+   "label": "HR",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  },
+  {
+   "key": "plan_5",
+   "no": "5",
+   "label": "PU",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  },
+  {
+   "key": "plan_6",
+   "no": "6",
+   "label": "Production All Process",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  },
+  {
+   "key": "plan_7",
+   "no": "7",
+   "label": "Engineering",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  },
+  {
+   "key": "plan_8",
+   "no": "8",
+   "label": "WH/Store",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  },
+  {
+   "key": "plan_9",
+   "no": "9",
+   "label": "Transportation",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  },
+  {
+   "key": "plan_10",
+   "no": "10",
+   "label": "QC",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "m1",
+     "label": "ม.ค."
+    },
+    {
+     "value": "m2",
+     "label": "ก.พ."
+    },
+    {
+     "value": "m3",
+     "label": "มี.ค."
+    },
+    {
+     "value": "m4",
+     "label": "เม.ย."
+    },
+    {
+     "value": "m5",
+     "label": "พ.ค."
+    },
+    {
+     "value": "m6",
+     "label": "มิ.ย."
+    },
+    {
+     "value": "m7",
+     "label": "ก.ค."
+    },
+    {
+     "value": "m8",
+     "label": "ส.ค."
+    },
+    {
+     "value": "m9",
+     "label": "ก.ย."
+    },
+    {
+     "value": "m10",
+     "label": "ต.ค."
+    },
+    {
+     "value": "m11",
+     "label": "พ.ย."
+    },
+    {
+     "value": "m12",
+     "label": "ธ.ค."
+    }
+   ]
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "program",
+   "label": "Audit Program — ติ๊ก/เลือกผู้รับการตรวจ ผู้ตรวจ วันเวลา ของแต่ละหน่วยงาน (เว้นว่างถ้าไม่ตรวจรอบนี้)",
+   "required": true,
+   "maxRows": 10,
+   "columns": [
+    {
+     "key": "dept",
+     "label": "หน่วยงาน Department / Process",
+     "type": "text",
+     "readonly": true
+    },
+    {
+     "key": "auditee",
+     "label": "Auditee",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "auditor",
+     "label": "Auditor",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "type": "date"
+    },
+    {
+     "key": "start",
+     "label": "Start",
+     "type": "text"
+    },
+    {
+     "key": "end",
+     "label": "End",
+     "type": "text"
+    },
+    {
+     "key": "docs",
+     "label": "เอกสาร / ข้อกำหนดที่เกี่ยวข้อง Related documents/requirements",
+     "type": "text"
+    }
+   ],
+   "presetRows": [
+    {
+     "dept": "Management System-MR"
+    },
+    {
+     "dept": "DCC"
+    },
+    {
+     "dept": "Sales"
+    },
+    {
+     "dept": "HR"
+    },
+    {
+     "dept": "PU"
+    },
+    {
+     "dept": "Production All Process"
+    },
+    {
+     "dept": "Engineering"
+    },
+    {
+     "dept": "WH/Store"
+    },
+    {
+     "dept": "Transportation"
+    },
+    {
+     "dept": "QC"
+    }
+   ],
+   "fixedRows": true,
+   "minRows": 10
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "45894cba3bf5548899c0b5fae2842c4ae32d812b89b520f0688df50a6ba91440",
+  "clear": [
+   {
+    "sheet": "FM-MR-010 Rev.0",
+    "range": "B23:N32"
+   },
+   {
+    "sheet": "FM-MR-010 Rev.0",
+    "range": "C9:N18"
+   }
+  ],
+  "map": [
+   {
+    "cell": "A5",
+    "text": "Annual Audit Plan , {year}",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "A6",
+    "text": "วัตถุประสงค์ในการตรวจ : {objective}",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "duration",
+    "cell": "G6",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "C8",
+    "text": "Jan",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "D8",
+    "text": "Feb",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "E8",
+    "text": "Mar",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "F8",
+    "text": "Apr",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "G8",
+    "text": "May",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "H8",
+    "text": "Jun",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "I8",
+    "text": "Jul",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "J8",
+    "text": "Aug",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "K8",
+    "text": "Sep",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "L8",
+    "text": "Oct",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "M8",
+    "text": "Nov",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "N8",
+    "text": "Dec",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m1",
+    "cell": "C9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m2",
+    "cell": "D9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m3",
+    "cell": "E9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m4",
+    "cell": "F9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m5",
+    "cell": "G9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m6",
+    "cell": "H9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m7",
+    "cell": "I9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m8",
+    "cell": "J9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m9",
+    "cell": "K9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m10",
+    "cell": "L9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m11",
+    "cell": "M9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_1",
+    "option": "m12",
+    "cell": "N9",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m1",
+    "cell": "C10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m2",
+    "cell": "D10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m3",
+    "cell": "E10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m4",
+    "cell": "F10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m5",
+    "cell": "G10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m6",
+    "cell": "H10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m7",
+    "cell": "I10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m8",
+    "cell": "J10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m9",
+    "cell": "K10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m10",
+    "cell": "L10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m11",
+    "cell": "M10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_2",
+    "option": "m12",
+    "cell": "N10",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m1",
+    "cell": "C11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m2",
+    "cell": "D11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m3",
+    "cell": "E11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m4",
+    "cell": "F11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m5",
+    "cell": "G11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m6",
+    "cell": "H11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m7",
+    "cell": "I11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m8",
+    "cell": "J11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m9",
+    "cell": "K11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m10",
+    "cell": "L11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m11",
+    "cell": "M11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_3",
+    "option": "m12",
+    "cell": "N11",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m1",
+    "cell": "C12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m2",
+    "cell": "D12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m3",
+    "cell": "E12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m4",
+    "cell": "F12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m5",
+    "cell": "G12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m6",
+    "cell": "H12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m7",
+    "cell": "I12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m8",
+    "cell": "J12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m9",
+    "cell": "K12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m10",
+    "cell": "L12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m11",
+    "cell": "M12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_4",
+    "option": "m12",
+    "cell": "N12",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m1",
+    "cell": "C13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m2",
+    "cell": "D13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m3",
+    "cell": "E13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m4",
+    "cell": "F13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m5",
+    "cell": "G13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m6",
+    "cell": "H13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m7",
+    "cell": "I13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m8",
+    "cell": "J13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m9",
+    "cell": "K13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m10",
+    "cell": "L13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m11",
+    "cell": "M13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_5",
+    "option": "m12",
+    "cell": "N13",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m1",
+    "cell": "C14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m2",
+    "cell": "D14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m3",
+    "cell": "E14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m4",
+    "cell": "F14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m5",
+    "cell": "G14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m6",
+    "cell": "H14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m7",
+    "cell": "I14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m8",
+    "cell": "J14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m9",
+    "cell": "K14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m10",
+    "cell": "L14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m11",
+    "cell": "M14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_6",
+    "option": "m12",
+    "cell": "N14",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m1",
+    "cell": "C15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m2",
+    "cell": "D15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m3",
+    "cell": "E15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m4",
+    "cell": "F15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m5",
+    "cell": "G15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m6",
+    "cell": "H15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m7",
+    "cell": "I15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m8",
+    "cell": "J15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m9",
+    "cell": "K15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m10",
+    "cell": "L15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m11",
+    "cell": "M15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_7",
+    "option": "m12",
+    "cell": "N15",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m1",
+    "cell": "C16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m2",
+    "cell": "D16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m3",
+    "cell": "E16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m4",
+    "cell": "F16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m5",
+    "cell": "G16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m6",
+    "cell": "H16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m7",
+    "cell": "I16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m8",
+    "cell": "J16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m9",
+    "cell": "K16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m10",
+    "cell": "L16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m11",
+    "cell": "M16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_8",
+    "option": "m12",
+    "cell": "N16",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m1",
+    "cell": "C17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m2",
+    "cell": "D17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m3",
+    "cell": "E17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m4",
+    "cell": "F17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m5",
+    "cell": "G17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m6",
+    "cell": "H17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m7",
+    "cell": "I17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m8",
+    "cell": "J17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m9",
+    "cell": "K17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m10",
+    "cell": "L17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m11",
+    "cell": "M17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_9",
+    "option": "m12",
+    "cell": "N17",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m1",
+    "cell": "C18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m2",
+    "cell": "D18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m3",
+    "cell": "E18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m4",
+    "cell": "F18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m5",
+    "cell": "G18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m6",
+    "cell": "H18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m7",
+    "cell": "I18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m8",
+    "cell": "J18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m9",
+    "cell": "K18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m10",
+    "cell": "L18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m11",
+    "cell": "M18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "field": "plan_10",
+    "option": "m12",
+    "cell": "N18",
+    "text": "✓",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "table": "program",
+    "sheet": "FM-MR-010 Rev.0",
+    "startRow": 23,
+    "maxRows": 10,
+    "cols": {
+     "dept": "B",
+     "auditee": "D",
+     "auditor": "E",
+     "date": "F",
+     "start": "G",
+     "end": "H",
+     "docs": "I"
+    }
+   },
+   {
+    "meta": "preparedName",
+    "cell": "C35",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "C37",
+    "text": "Date : {@submittedAt:short}",
+    "fill": "",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "step": "review",
+    "name": "G35",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "G37",
+    "text": "Date : {@reviewAt:short}",
+    "fill": "",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "step": "approve",
+    "name": "L35",
+    "sheet": "FM-MR-010 Rev.0"
+   },
+   {
+    "cell": "K37",
+    "text": "Date : {@approveAt:short}",
+    "fill": "",
+    "sheet": "FM-MR-010 Rev.0"
+   }
+  ],
+  "sample": {
+   "year": 2026,
+   "objective": "ตรวจติดตามคุณภาพภายใน ครั้งที่ 1",
+   "duration": "09.00-16.00 น.",
+   "standard": [
+    "iso9001"
+   ],
+   "plan_1": [
+    "m1",
+    "m2",
+    "m8",
+    "m12"
+   ],
+   "plan_2": [
+    "m3",
+    "m9"
+   ],
+   "plan_3": [
+    "m4",
+    "m10"
+   ],
+   "plan_4": [
+    "m2",
+    "m8"
+   ],
+   "plan_5": [
+    "m3",
+    "m9"
+   ],
+   "plan_6": [
+    "m4",
+    "m10"
+   ],
+   "plan_7": [
+    "m2",
+    "m8"
+   ],
+   "plan_8": [
+    "m3",
+    "m9"
+   ],
+   "plan_9": [
+    "m4",
+    "m10"
+   ],
+   "plan_10": [
+    "m2",
+    "m8"
+   ],
+   "program": [
+    {
+     "dept": "Management System-MR",
+     "auditee": "วิไล ศรีสุข",
+     "auditor": "สุเมธ ใจงาม",
+     "date": "2026-08-25",
+     "start": "09.00",
+     "end": "10.30",
+     "docs": "QP-MR-001, QP-MR-002 / ข้อ 4, 5, 6, 9.3"
+    },
+    {
+     "dept": "DCC",
+     "auditee": "นภา แก้วใส",
+     "auditor": "สุเมธ ใจงาม",
+     "date": "2026-08-25",
+     "start": "10.30",
+     "end": "12.00",
+     "docs": "QP-DC-001 / ข้อ 7.5"
+    },
+    {
+     "dept": "Sales"
+    },
+    {
+     "dept": "HR"
+    },
+    {
+     "dept": "PU"
+    },
+    {
+     "dept": "Production All Process",
+     "auditee": "สมชาย ใจดี",
+     "auditor": "อรุณ ทองดี",
+     "date": "2026-08-26",
+     "start": "13.00",
+     "end": "15.00",
+     "docs": "QP-PD-001 / ข้อ 8.5"
+    },
+    {
+     "dept": "Engineering"
+    },
+    {
+     "dept": "WH/Store"
+    },
+    {
+     "dept": "Transportation"
+    },
+    {
+     "dept": "QC",
+     "auditee": "ปรีชา มั่นคง",
+     "auditor": "อรุณ ทองดี",
+     "date": "2026-08-26",
+     "start": "15.00",
+     "end": "16.00",
+     "docs": "QP-QC-001 / ข้อ 8.6, 8.7"
+    }
+   ]
+  },
+  "sheets": [
+   "FM-MR-010 Rev.0"
+  ]
+ }
+}

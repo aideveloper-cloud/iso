@@ -1,0 +1,1658 @@
+{
+ "form_code": "FM-DCC-001",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "Master List และผู้ถือครอง",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [],
+ "table_sections": [
+  {
+   "key": "fm_docs",
+   "label": "MASTER LIST - แบบฟอร์ม (FM)",
+   "required": false,
+   "maxRows": 56,
+   "columns": [
+    {
+     "key": "code",
+     "label": "รหัสเอกสาร",
+     "type": "lookup",
+     "required": true,
+     "source": "document",
+     "fill": {
+      "name": "name",
+      "rev": "rev"
+     }
+    },
+    {
+     "key": "name",
+     "label": "ชื่อเอกสาร",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "eff_date",
+     "label": "วันที่บังคับใช้",
+     "type": "date"
+    },
+    {
+     "key": "rev",
+     "label": "Rev. เริ่มต้น",
+     "type": "text"
+    },
+    {
+     "key": "r1_date",
+     "label": "แก้ไขครั้งที่ 1 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r1_rev",
+     "label": "แก้ไขครั้งที่ 1 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r2_date",
+     "label": "แก้ไขครั้งที่ 2 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r2_rev",
+     "label": "แก้ไขครั้งที่ 2 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r3_date",
+     "label": "แก้ไขครั้งที่ 3 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r3_rev",
+     "label": "แก้ไขครั้งที่ 3 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r4_date",
+     "label": "แก้ไขครั้งที่ 4 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r4_rev",
+     "label": "แก้ไขครั้งที่ 4 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r5_date",
+     "label": "แก้ไขครั้งที่ 5 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r5_rev",
+     "label": "แก้ไขครั้งที่ 5 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "h_MR",
+     "label": "ผู้ถือครอง MR",
+     "type": "check"
+    },
+    {
+     "key": "h_DCC",
+     "label": "ผู้ถือครอง DCC",
+     "type": "check"
+    },
+    {
+     "key": "h_SA",
+     "label": "ผู้ถือครอง SA",
+     "type": "check"
+    },
+    {
+     "key": "h_PU",
+     "label": "ผู้ถือครอง PU",
+     "type": "check"
+    },
+    {
+     "key": "h_HR",
+     "label": "ผู้ถือครอง HR",
+     "type": "check"
+    },
+    {
+     "key": "h_PD",
+     "label": "ผู้ถือครอง PD",
+     "type": "check"
+    },
+    {
+     "key": "h_QC",
+     "label": "ผู้ถือครอง QC",
+     "type": "check"
+    },
+    {
+     "key": "h_MN",
+     "label": "ผู้ถือครอง MN",
+     "type": "check"
+    },
+    {
+     "key": "h_WH",
+     "label": "ผู้ถือครอง WH",
+     "type": "check"
+    },
+    {
+     "key": "h_DL",
+     "label": "ผู้ถือครอง DL",
+     "type": "check"
+    },
+    {
+     "key": "remark",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ],
+   "presetRows": [
+    {
+     "code": "FM-MR-001",
+     "name": "ตารางพิจารณาประเด็นภายในและภายนอก",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-002",
+     "name": "ตารางสรุปความเข้าใจ ความต้องการ และความคาดหวังของผู้มีส่วนร่วม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-003",
+     "name": "ความเสี่ยงและโอกาส Risk Assessment",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-004",
+     "name": "วัตถุประสงค์คุณภาพเชิงกลยุทธ์ (KPI)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-005",
+     "name": "แผนการดำเนินการ Action Plan",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-006",
+     "name": "ตารางสรุป KPI ประจำเดือน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-007",
+     "name": "หนังสือและวาระการประชุม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-008",
+     "name": "รายงานการประชุม (MR)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-009",
+     "name": "รายงานการติดตามวาระการประชุม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-010",
+     "name": "Internal Quality Plan",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-011",
+     "name": "ทะเบียนรายชื่อผู้ตรวจติดตามคุณภาพภายใน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-012",
+     "name": "Audit Check List",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-013",
+     "name": "แบบรายงานสรุปผลการตรวจประเมิน (Audit Report)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-014",
+     "name": "แบบร้องขอให้ดำเนินการแก้ไขและป้องกัน (CAR)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-015",
+     "name": "CAR Log",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-016",
+     "name": "ทะเบียนโอกาสในการปรับปรุง (OFI)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MR-017",
+     "name": "แบบร้องขอเมื่อมีการเปลี่ยนแปลง",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-DCC-001",
+     "name": "Master Listและผู้ถือครอง",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-DCC-002",
+     "name": "ใบขออนุมัติเอกสาร (DAR)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-DCC-003",
+     "name": "ทะเบียนควบคุมเอกสารและการแจกจ่าย",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-DCC-004",
+     "name": "DAR Summary",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-SA-001",
+     "name": "ใบสำรวจความพีงพอใจของลูกค้า",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-SA-002",
+     "name": "บันทึกข้อร้องเรียนลูกค้า",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-PU-001",
+     "name": "ทะเบียนรายชื่อ ผู้ขาย ผู้ให้บริการภายนอก",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-PU-002",
+     "name": "แบบประเมินผู้ให้บริการภายนอก รายใหม่",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-PU-003",
+     "name": "ใบขอซื้อ PO",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-PU-004",
+     "name": "แบบประเมินผู้ให้บริการภายนอก",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-PU-005",
+     "name": "ใบแจ้งปัญหาถึงผู้ขาย ผู้ให้บริการ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-HR-001",
+     "name": "ใบสมัครงาน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-HR-002",
+     "name": "แบบขอกำลังคน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-HR-003",
+     "name": "แบบประเมินผลทดลองงาน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-HR-004",
+     "name": "บรรยายลักษณะงาน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-HR-005",
+     "name": "On the Job Training OJT",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-HR-006",
+     "name": "แผนอบรมประจำปี",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-HR-007",
+     "name": "ทะเบียนคุมประวัติการอบรม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-HR-008",
+     "name": "ใบรายชื่อผู้เข้าร่วมอบรม-สัมมนา",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-PD-001",
+     "name": "ใบสั่งผลิตแผงรั้ว",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-QC-001",
+     "name": "ใบตรวจรับวัตถุดิบ (ลวดเหล็ก)",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-QC-002",
+     "name": "ใบตรวจรับสินค้าสำเร็จรูป (QC Sub)",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-QC-003",
+     "name": "ใบตรวจสอบ สินค้าขาออก (QC)",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-QC-004",
+     "name": "ใบแจ้งปัญหาวัตถุดิบ, ผลิตภัณฑ์ที่ไม่เป็นไปตามข้อกำหนด (NCR)",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-QC-005",
+     "name": "ทะเบียนรายชื่อเครื่องมือวัดและเครื่องทดสอบ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-QC-006",
+     "name": "แผนการสอบเทียบ เครื่องมือวัดและเครื่องทดสอบ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-QC-007",
+     "name": "เอกสารทวนสอบเครื่องมือวัด",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-QC-008",
+     "name": "บันทึกประจำเครื่องมือวัด บันทึกผลการสอบเทียบ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MN-001",
+     "name": "ทะเบียนเครื่องจักร",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MN-002",
+     "name": "แผนและบันทึกบำรุงรักษาเครื่องจักรประจำปี",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MN-003",
+     "name": "ใบตรวจเช็คเครื่องจักรประจำวัน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MN-004",
+     "name": "ใบแจ้งซ่อม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-MN-005",
+     "name": "ประวัติการซ่อมบำรุงเครื่องจักร",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-WH-001",
+     "name": "STOCK CARD (Google Sheet)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "FM-HR-009",
+     "name": "แบบให้คะแนนสอบสัมภาษณ์",
+     "eff_date": "2025-12-22",
+     "rev": "Rev.0"
+    }
+   ]
+  },
+  {
+   "key": "qp_docs",
+   "label": "MASTER LIST - ขั้นตอนการปฏิบัติงาน (QP)",
+   "required": false,
+   "maxRows": 22,
+   "columns": [
+    {
+     "key": "code",
+     "label": "รหัสเอกสาร",
+     "type": "lookup",
+     "required": true,
+     "source": "document",
+     "fill": {
+      "name": "name",
+      "rev": "rev"
+     }
+    },
+    {
+     "key": "name",
+     "label": "ชื่อเอกสาร",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "eff_date",
+     "label": "วันที่บังคับใช้",
+     "type": "date"
+    },
+    {
+     "key": "rev",
+     "label": "Rev. เริ่มต้น",
+     "type": "text"
+    },
+    {
+     "key": "r1_date",
+     "label": "แก้ไขครั้งที่ 1 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r1_rev",
+     "label": "แก้ไขครั้งที่ 1 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r2_date",
+     "label": "แก้ไขครั้งที่ 2 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r2_rev",
+     "label": "แก้ไขครั้งที่ 2 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r3_date",
+     "label": "แก้ไขครั้งที่ 3 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r3_rev",
+     "label": "แก้ไขครั้งที่ 3 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r4_date",
+     "label": "แก้ไขครั้งที่ 4 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r4_rev",
+     "label": "แก้ไขครั้งที่ 4 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r5_date",
+     "label": "แก้ไขครั้งที่ 5 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r5_rev",
+     "label": "แก้ไขครั้งที่ 5 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "h_MR",
+     "label": "ผู้ถือครอง MR",
+     "type": "check"
+    },
+    {
+     "key": "h_DCC",
+     "label": "ผู้ถือครอง DCC",
+     "type": "check"
+    },
+    {
+     "key": "h_SA",
+     "label": "ผู้ถือครอง SA",
+     "type": "check"
+    },
+    {
+     "key": "h_PU",
+     "label": "ผู้ถือครอง PU",
+     "type": "check"
+    },
+    {
+     "key": "h_HR",
+     "label": "ผู้ถือครอง HR",
+     "type": "check"
+    },
+    {
+     "key": "h_PD",
+     "label": "ผู้ถือครอง PD",
+     "type": "check"
+    },
+    {
+     "key": "h_QC",
+     "label": "ผู้ถือครอง QC",
+     "type": "check"
+    },
+    {
+     "key": "h_MN",
+     "label": "ผู้ถือครอง MN",
+     "type": "check"
+    },
+    {
+     "key": "h_WH",
+     "label": "ผู้ถือครอง WH",
+     "type": "check"
+    },
+    {
+     "key": "h_DL",
+     "label": "ผู้ถือครอง DL",
+     "type": "check"
+    },
+    {
+     "key": "remark",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ],
+   "presetRows": [
+    {
+     "code": "QP-MR-001",
+     "name": "การพิจารณาบริบทองค์กรและความเสี่ยง-โอกาส",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-MR-002",
+     "name": "การวางแผนเพื่อบรรลุวัตถุประสงค์คุณภาพ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-MR-003",
+     "name": "การประชุมทบทวนฝ่ายบริหารคุณภาพ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-MR-004",
+     "name": "การตรวจติดตามคุณภาพภายใน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-MR-005",
+     "name": "การปฏิบัติการแก้ไขและป้องกัน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-MR-006",
+     "name": "การควบคุมการเปลี่ยนแปลง",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-MR-007",
+     "name": "กระบวนการควบคุม แผนฉุกเฉิน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-DCC-001",
+     "name": "การควบคุมเอกสาร ข้อมูล และบันทึกคุณภาพ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-SA-001",
+     "name": "ระเบียบปฏิบัติเรื่องงานขาย",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-PU-001",
+     "name": "การคัดเลือก ประเมินผู้ให้บริการภายนอก และ การจัดซื้อ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-HR-001",
+     "name": "กระบวนการสรรหาและกระบวนการพัฒนาบุคลากร",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-PD-001",
+     "name": "ระเบียบปฏิบัติงานเรื่อง กระบวนการผลิต",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-QC-001",
+     "name": "ระเบียบปฏิบัติงานเรื่อง การตรวจสอบคุณภาพ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-QC-002",
+     "name": "การควบคุมผลิตภัณฑ์ที่ไม่เป็นไปตามข้อกำหนด",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-QC-003",
+     "name": "การควบคุมเครื่องมือวัด",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-QC-004",
+     "name": "บัญชีรายการวัตถุดิบ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-MN-001",
+     "name": "ระเบียบปฏิบัติการบำรุงรักษาเครื่องจักร",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "QP-WH-001",
+     "name": "ขั้นตอนคลังสินค้า",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "r1_date": "2023-12-11",
+     "r1_rev": "Rev.01"
+    }
+   ]
+  },
+  {
+   "key": "wi_docs",
+   "label": "MASTER LIST - วิธีปฏิบัติงาน (WI)",
+   "required": false,
+   "maxRows": 9,
+   "columns": [
+    {
+     "key": "code",
+     "label": "รหัสเอกสาร",
+     "type": "lookup",
+     "required": true,
+     "source": "document",
+     "fill": {
+      "name": "name",
+      "rev": "rev"
+     }
+    },
+    {
+     "key": "name",
+     "label": "ชื่อเอกสาร",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "eff_date",
+     "label": "วันที่บังคับใช้",
+     "type": "date"
+    },
+    {
+     "key": "rev",
+     "label": "Rev. เริ่มต้น",
+     "type": "text"
+    },
+    {
+     "key": "r1_date",
+     "label": "แก้ไขครั้งที่ 1 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r1_rev",
+     "label": "แก้ไขครั้งที่ 1 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r2_date",
+     "label": "แก้ไขครั้งที่ 2 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r2_rev",
+     "label": "แก้ไขครั้งที่ 2 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r3_date",
+     "label": "แก้ไขครั้งที่ 3 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r3_rev",
+     "label": "แก้ไขครั้งที่ 3 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r4_date",
+     "label": "แก้ไขครั้งที่ 4 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r4_rev",
+     "label": "แก้ไขครั้งที่ 4 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "r5_date",
+     "label": "แก้ไขครั้งที่ 5 วันที่มีผล",
+     "type": "date"
+    },
+    {
+     "key": "r5_rev",
+     "label": "แก้ไขครั้งที่ 5 Rev.",
+     "type": "text"
+    },
+    {
+     "key": "h_MR",
+     "label": "ผู้ถือครอง MR",
+     "type": "check"
+    },
+    {
+     "key": "h_DCC",
+     "label": "ผู้ถือครอง DCC",
+     "type": "check"
+    },
+    {
+     "key": "h_SA",
+     "label": "ผู้ถือครอง SA",
+     "type": "check"
+    },
+    {
+     "key": "h_PU",
+     "label": "ผู้ถือครอง PU",
+     "type": "check"
+    },
+    {
+     "key": "h_HR",
+     "label": "ผู้ถือครอง HR",
+     "type": "check"
+    },
+    {
+     "key": "h_PD",
+     "label": "ผู้ถือครอง PD",
+     "type": "check"
+    },
+    {
+     "key": "h_QC",
+     "label": "ผู้ถือครอง QC",
+     "type": "check"
+    },
+    {
+     "key": "h_MN",
+     "label": "ผู้ถือครอง MN",
+     "type": "check"
+    },
+    {
+     "key": "h_WH",
+     "label": "ผู้ถือครอง WH",
+     "type": "check"
+    },
+    {
+     "key": "h_DL",
+     "label": "ผู้ถือครอง DL",
+     "type": "check"
+    },
+    {
+     "key": "remark",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ],
+   "presetRows": [
+    {
+     "code": "WI-PD-01",
+     "name": "เครื่องตัดลวดตรง",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "WI-PD-02",
+     "name": "เครื่องทอตาข่าย",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "WI-PD-03",
+     "name": "เครื่องพับแผงรั้วแบบมอเตอร์",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "WI-PD-04",
+     "name": "เครื่องพับไฮดรอริค",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    },
+    {
+     "code": "WI-PD-05",
+     "name": "เครื่องอาร์คตะแกรงเหล็ก",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "5334ac59fe9960c05637b5770b95d130a1a9945a391f990624adb75b2156685e",
+  "clear": [
+   {
+    "sheet": "FM-DCC-001 Rev.0-FM",
+    "range": "A5:T116"
+   },
+   {
+    "sheet": "FM-DCC-001 Rev.0-QP",
+    "range": "A5:T48"
+   },
+   {
+    "sheet": "FM-DCC-001 Rev.0-WI",
+    "range": "A5:T22"
+   }
+  ],
+  "map": [
+   {
+    "sheet": "FM-DCC-001 Rev.0-FM",
+    "table": "fm_docs",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 56,
+    "cols": {
+     "#": "A",
+     "code": "B",
+     "name": "C",
+     "eff_date": "D",
+     "remark": "T",
+     "r1_date": "E",
+     "r2_date": "F",
+     "r3_date": "G",
+     "r4_date": "H",
+     "r5_date": "I",
+     "h_MR": "J",
+     "h_DCC": "K",
+     "h_SA": "L",
+     "h_PU": "M",
+     "h_HR": "N",
+     "h_PD": "O",
+     "h_QC": "P",
+     "h_MN": "Q",
+     "h_WH": "R",
+     "h_DL": "S"
+    }
+   },
+   {
+    "sheet": "FM-DCC-001 Rev.0-FM",
+    "table": "fm_docs",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 56,
+    "cols": {
+     "rev": "D",
+     "r1_rev": "E",
+     "r2_rev": "F",
+     "r3_rev": "G",
+     "r4_rev": "H",
+     "r5_rev": "I"
+    }
+   },
+   {
+    "sheet": "FM-DCC-001 Rev.0-QP",
+    "table": "qp_docs",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 22,
+    "cols": {
+     "#": "A",
+     "code": "B",
+     "name": "C",
+     "eff_date": "D",
+     "remark": "T",
+     "r1_date": "E",
+     "r2_date": "F",
+     "r3_date": "G",
+     "r4_date": "H",
+     "r5_date": "I",
+     "h_MR": "J",
+     "h_DCC": "K",
+     "h_SA": "L",
+     "h_PU": "M",
+     "h_HR": "N",
+     "h_PD": "O",
+     "h_QC": "P",
+     "h_MN": "Q",
+     "h_WH": "R",
+     "h_DL": "S"
+    }
+   },
+   {
+    "sheet": "FM-DCC-001 Rev.0-QP",
+    "table": "qp_docs",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 22,
+    "cols": {
+     "rev": "D",
+     "r1_rev": "E",
+     "r2_rev": "F",
+     "r3_rev": "G",
+     "r4_rev": "H",
+     "r5_rev": "I"
+    }
+   },
+   {
+    "sheet": "FM-DCC-001 Rev.0-WI",
+    "table": "wi_docs",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 9,
+    "cols": {
+     "#": "A",
+     "code": "B",
+     "name": "C",
+     "eff_date": "D",
+     "remark": "T",
+     "r1_date": "E",
+     "r2_date": "F",
+     "r3_date": "G",
+     "r4_date": "H",
+     "r5_date": "I",
+     "h_MR": "J",
+     "h_DCC": "K",
+     "h_SA": "L",
+     "h_PU": "M",
+     "h_HR": "N",
+     "h_PD": "O",
+     "h_QC": "P",
+     "h_MN": "Q",
+     "h_WH": "R",
+     "h_DL": "S"
+    }
+   },
+   {
+    "sheet": "FM-DCC-001 Rev.0-WI",
+    "table": "wi_docs",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 9,
+    "cols": {
+     "rev": "D",
+     "r1_rev": "E",
+     "r2_rev": "F",
+     "r3_rev": "G",
+     "r4_rev": "H",
+     "r5_rev": "I"
+    }
+   }
+  ],
+  "sample": {
+   "fm_docs": [
+    {
+     "code": "FM-MR-001",
+     "name": "ตารางพิจารณาประเด็นภายในและภายนอก",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-002",
+     "name": "ตารางสรุปความเข้าใจ ความต้องการ และความคาดหวังของผู้มีส่วนร่วม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-003",
+     "name": "ความเสี่ยงและโอกาส Risk Assessment",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-004",
+     "name": "วัตถุประสงค์คุณภาพเชิงกลยุทธ์ (KPI)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-005",
+     "name": "แผนการดำเนินการ Action Plan",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-006",
+     "name": "ตารางสรุป KPI ประจำเดือน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-007",
+     "name": "หนังสือและวาระการประชุม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-008",
+     "name": "รายงานการประชุม (MR)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-009",
+     "name": "รายงานการติดตามวาระการประชุม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-010",
+     "name": "Internal Quality Plan",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-011",
+     "name": "ทะเบียนรายชื่อผู้ตรวจติดตามคุณภาพภายใน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-012",
+     "name": "Audit Check List",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-013",
+     "name": "แบบรายงานสรุปผลการตรวจประเมิน (Audit Report)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-014",
+     "name": "แบบร้องขอให้ดำเนินการแก้ไขและป้องกัน (CAR)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-015",
+     "name": "CAR Log",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-016",
+     "name": "ทะเบียนโอกาสในการปรับปรุง (OFI)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MR-017",
+     "name": "แบบร้องขอเมื่อมีการเปลี่ยนแปลง",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-DCC-001",
+     "name": "Master Listและผู้ถือครอง",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_DCC": true
+    },
+    {
+     "code": "FM-DCC-002",
+     "name": "ใบขออนุมัติเอกสาร (DAR)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_DCC": true
+    },
+    {
+     "code": "FM-DCC-003",
+     "name": "ทะเบียนควบคุมเอกสารและการแจกจ่าย",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_DCC": true
+    },
+    {
+     "code": "FM-DCC-004",
+     "name": "DAR Summary",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_DCC": true
+    },
+    {
+     "code": "FM-SA-001",
+     "name": "ใบสำรวจความพีงพอใจของลูกค้า",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_SA": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-SA-002",
+     "name": "บันทึกข้อร้องเรียนลูกค้า",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_SA": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-PU-001",
+     "name": "ทะเบียนรายชื่อ ผู้ขาย ผู้ให้บริการภายนอก",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PU": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-PU-002",
+     "name": "แบบประเมินผู้ให้บริการภายนอก รายใหม่",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PU": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-PU-003",
+     "name": "ใบขอซื้อ PO",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PU": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-PU-004",
+     "name": "แบบประเมินผู้ให้บริการภายนอก",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PU": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-PU-005",
+     "name": "ใบแจ้งปัญหาถึงผู้ขาย ผู้ให้บริการ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PU": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-HR-001",
+     "name": "ใบสมัครงาน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-HR-002",
+     "name": "แบบขอกำลังคน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-HR-003",
+     "name": "แบบประเมินผลทดลองงาน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-HR-004",
+     "name": "บรรยายลักษณะงาน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-HR-005",
+     "name": "On the Job Training OJT",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-HR-006",
+     "name": "แผนอบรมประจำปี",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-HR-007",
+     "name": "ทะเบียนคุมประวัติการอบรม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-HR-008",
+     "name": "ใบรายชื่อผู้เข้าร่วมอบรม-สัมมนา",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-PD-001",
+     "name": "ใบสั่งผลิตแผงรั้ว",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PD": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-QC-001",
+     "name": "ใบตรวจรับวัตถุดิบ (ลวดเหล็ก)",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-QC-002",
+     "name": "ใบตรวจรับสินค้าสำเร็จรูป (QC Sub)",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-QC-003",
+     "name": "ใบตรวจสอบ สินค้าขาออก (QC)",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-QC-004",
+     "name": "ใบแจ้งปัญหาวัตถุดิบ, ผลิตภัณฑ์ที่ไม่เป็นไปตามข้อกำหนด (NCR)",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-QC-005",
+     "name": "ทะเบียนรายชื่อเครื่องมือวัดและเครื่องทดสอบ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-QC-006",
+     "name": "แผนการสอบเทียบ เครื่องมือวัดและเครื่องทดสอบ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-QC-007",
+     "name": "เอกสารทวนสอบเครื่องมือวัด",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-QC-008",
+     "name": "บันทึกประจำเครื่องมือวัด บันทึกผลการสอบเทียบ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MN-001",
+     "name": "ทะเบียนเครื่องจักร",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MN": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MN-002",
+     "name": "แผนและบันทึกบำรุงรักษาเครื่องจักรประจำปี",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MN": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MN-003",
+     "name": "ใบตรวจเช็คเครื่องจักรประจำวัน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MN": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MN-004",
+     "name": "ใบแจ้งซ่อม",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MN": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-MN-005",
+     "name": "ประวัติการซ่อมบำรุงเครื่องจักร",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MN": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-WH-001",
+     "name": "STOCK CARD (Google Sheet)",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_WH": true,
+     "h_DCC": true
+    },
+    {
+     "code": "FM-HR-009",
+     "name": "แบบให้คะแนนสอบสัมภาษณ์",
+     "eff_date": "2025-12-22",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    }
+   ],
+   "qp_docs": [
+    {
+     "code": "QP-MR-001",
+     "name": "การพิจารณาบริบทองค์กรและความเสี่ยง-โอกาส",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-MR-002",
+     "name": "การวางแผนเพื่อบรรลุวัตถุประสงค์คุณภาพ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-MR-003",
+     "name": "การประชุมทบทวนฝ่ายบริหารคุณภาพ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-MR-004",
+     "name": "การตรวจติดตามคุณภาพภายใน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-MR-005",
+     "name": "การปฏิบัติการแก้ไขและป้องกัน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-MR-006",
+     "name": "การควบคุมการเปลี่ยนแปลง",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-MR-007",
+     "name": "กระบวนการควบคุม แผนฉุกเฉิน",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-DCC-001",
+     "name": "การควบคุมเอกสาร ข้อมูล และบันทึกคุณภาพ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_DCC": true
+    },
+    {
+     "code": "QP-SA-001",
+     "name": "ระเบียบปฏิบัติเรื่องงานขาย",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_SA": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-PU-001",
+     "name": "การคัดเลือก ประเมินผู้ให้บริการภายนอก และ การจัดซื้อ",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PU": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-HR-001",
+     "name": "กระบวนการสรรหาและกระบวนการพัฒนาบุคลากร",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_HR": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-PD-001",
+     "name": "ระเบียบปฏิบัติงานเรื่อง กระบวนการผลิต",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PD": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-QC-001",
+     "name": "ระเบียบปฏิบัติงานเรื่อง การตรวจสอบคุณภาพ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-QC-002",
+     "name": "การควบคุมผลิตภัณฑ์ที่ไม่เป็นไปตามข้อกำหนด",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-QC-003",
+     "name": "การควบคุมเครื่องมือวัด",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-QC-004",
+     "name": "บัญชีรายการวัตถุดิบ",
+     "eff_date": "2022-08-22",
+     "rev": "Rev.0",
+     "h_QC": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-MN-001",
+     "name": "ระเบียบปฏิบัติการบำรุงรักษาเครื่องจักร",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_MN": true,
+     "h_DCC": true
+    },
+    {
+     "code": "QP-WH-001",
+     "name": "ขั้นตอนคลังสินค้า",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "r1_date": "2023-12-11",
+     "r1_rev": "Rev.01",
+     "h_WH": true,
+     "h_DCC": true
+    }
+   ],
+   "wi_docs": [
+    {
+     "code": "WI-PD-01",
+     "name": "เครื่องตัดลวดตรง",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PD": true,
+     "h_DCC": true
+    },
+    {
+     "code": "WI-PD-02",
+     "name": "เครื่องทอตาข่าย",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PD": true,
+     "h_DCC": true
+    },
+    {
+     "code": "WI-PD-03",
+     "name": "เครื่องพับแผงรั้วแบบมอเตอร์",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PD": true,
+     "h_DCC": true
+    },
+    {
+     "code": "WI-PD-04",
+     "name": "เครื่องพับไฮดรอริค",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PD": true,
+     "h_DCC": true
+    },
+    {
+     "code": "WI-PD-05",
+     "name": "เครื่องอาร์คตะแกรงเหล็ก",
+     "eff_date": "2022-05-20",
+     "rev": "Rev.0",
+     "h_PD": true,
+     "h_DCC": true
+    }
+   ]
+  },
+  "sheets": [
+   "FM-DCC-001 Rev.0-FM",
+   "FM-DCC-001 Rev.0-QP",
+   "FM-DCC-001 Rev.0-WI"
+  ]
+ }
+}

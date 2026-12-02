@@ -74,7 +74,8 @@
     <div class="rd-mv">{cur.length ? Math.round((done / cur.length) * 100) : 0}%</div>
     <div class="rd-mn"><i class="dot {cur.length && done === cur.length ? 'ok' : 'warn'}"></i>รับทราบแล้ว {done}/{cur.length} คน{#if cur.some((a) => a.overdue)} · <b class="text-danger">เลยกำหนด {cur.filter((a) => a.overdue).length}</b>{/if}</div>
     {#if data.canManage}
-      <button class="mbtn mt-3 inline-flex items-center gap-1.5" disabled={busy || !notRequested.length} on:click={request}><Icon name="clipboard-check" size={14} /> ส่งคำขอรับทราบ{notRequested.length ? ` (${notRequested.length} คนที่ยังไม่ได้รับ)` : ' — ส่งครบแล้ว'}</button>
+      <button class="mbtn mt-3 inline-flex items-center gap-1.5" disabled={busy || !notRequested.length} on:click={request}><Icon name="clipboard-check" size={14} /> ส่งคำขอรับทราบ{notRequested.length ? ` (${notRequested.length} คนที่ยังไม่ได้รับ)` : data.people.length ? ' — ส่งครบแล้ว' : ''}</button>
+      {#if !data.people.length}<p class="mnote !mt-2">ยังไม่มีผู้รับตามรายชื่อแจกจ่ายนี้ (ไม่มีพนักงานในแผนก/กลุ่มที่เลือก) — กด “แก้ไข” รายชื่อแจกจ่ายเพื่อเลือกแผนก บทบาท หรือพนักงาน</p>{/if}
     {/if}
   </section>
 </div>

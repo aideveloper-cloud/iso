@@ -94,7 +94,7 @@
           {#each g.items as d (d.code)}
             <tr class={rowClass(d)} on:click={() => openDoc(d.code)}>
               <td class="code">{d.code}{#if d.unreg} <span class="badge b-mut text-[9px]">นอกทะเบียน</span>{/if}{#if d.missing} <span class="badge b-mut text-[9px]">ไฟล์หาย</span>{/if}</td>
-              <td>{d.name}{#if d.dup > 1}<br /><span class="dupwarn inline-flex items-center gap-1"><Icon name="alert-triangle" size={12} /> มีไฟล์เก่าซ้ำ {d.dup} ไฟล์ในแฟ้มต้นฉบับ</span>{/if}{#if d.missing}<br /><span class="dupwarn inline-flex items-center gap-1"><Icon name="alert-triangle" size={12} /> ต้นฉบับหาย — อัปโหลดเวอร์ชันใหม่เข้าสู่ระบบ</span>{/if}</td>
+              <td>{d.name}{#if d.missing}<br /><span class="dupwarn inline-flex items-center gap-1"><Icon name="alert-triangle" size={12} /> ต้นฉบับหาย — อัปโหลดเวอร์ชันใหม่เข้าสู่ระบบ</span>{/if}</td>
               {#if activeDept === 'all'}<td class="dept-cell" title="เลือกแผนกนี้" on:click|stopPropagation={() => (activeDept = d.dept)}>{d.deptName}</td>{/if}
               <td>{d.rev}</td><td>{d.eff}</td>
               <td><button class="open inline-flex items-center gap-1.5" on:click|stopPropagation={() => openDoc(d.code)} title={d.file}><Icon name="eye" size={14} /> ดูไฟล์ / แก้ไข</button>{#if d.versionCount > 1}<span class="verpill" title="มี {d.versionCount} เวอร์ชัน">#{d.latestVersion}</span>{/if}</td>

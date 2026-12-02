@@ -9,6 +9,7 @@
   import Icon from './Icon.svelte'
   export let docs = []
   export let me = null
+  export let focus = '' // เลขที่ใบที่ต้องเปิดทันที (จากงานของฉัน/กระดิ่ง)
 
   const KINDS = ['CAR', 'DAR', 'PAR']
   const KIND_LABEL = { CAR: 'คำร้องขอแก้ไข (CAR)', DAR: 'ใบขอแก้ไขเอกสาร (DAR)', PAR: 'คำร้องขอป้องกัน (PAR)' }
@@ -33,6 +34,7 @@
     loading = true; err = ''
     try { list = await api.actions() } catch (e) { err = 'โหลดรายการไม่สำเร็จ: ' + e.message }
     loading = false
+    if (focus) { const a = list.find((x) => x.refNo === focus); focus = ''; if (a) openDetail(a) }
   }
   onMount(load)
 
@@ -122,9 +124,12 @@
   $: editable = !!d?.can?.edit
 </script>
 
-<div class="cat-head">
-  <h2 class="cat-title inline-flex items-center gap-2"><Icon name="clipboard-check" size={20} /> CAR / DAR / PAR</h2>
-  <p class="cat-desc">ISO 9001:2015 ข้อ 10.2 — แก้ไขเฉพาะหน้า → วิเคราะห์สาเหตุ → แก้ไขป้องกัน → ทวนสอบประสิทธิผลโดยผู้อื่น (ลงนามด้วย PIN) → ปิด</p>
+<div class="cat-head has-act">
+  <div class="min-w-0">
+    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="clipboard-check" size={20} /> CAR / DAR / PAR</h2>
+    <p class="cat-desc">ISO 9001:2015 ข้อ 10.2 — แก้ไขเฉพาะหน้า → วิเคราะห์สาเหตุ → แก้ไขป้องกัน → ทวนสอบประสิทธิผลโดยผู้อื่น (ลงนามด้วย PIN) → ปิด</p>
+  </div>
+  <div class="cat-act">{#if writer()}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={openForm}><Icon name="plus" size={15} /> เปิดใบใหม่</button>{/if}</div>
 </div>
 
 <div class="type-tabs">
@@ -132,8 +137,6 @@
   {#each KINDS as k}
     <button class="type-tab {activeKind === k ? 'active' : ''}" on:click={() => (activeKind = k)}><span class="kind-badge k-{k}">{k}</span> {KIND_LABEL[k].replace(/\s*\(.*\)/, '')} <span class="tt-n">{kindCounts[k]}</span></button>
   {/each}
-  <span class="flex-1"></span>
-  {#if writer()}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={openForm}><Icon name="plus" size={15} /> เปิดใบใหม่</button>{/if}
 </div>
 
 <div class="dept-chips">
@@ -219,7 +222,7 @@
         {#if d.effectiveness === 'not_effective' && d.status === 'in_progress'}<div class="merr">ทวนสอบครั้งก่อน “ไม่มีประสิทธิผล” โดย {d.verifiedBy}: {d.verifyNote}</div>{/if}
 
         <div class="mr-bar">
-          {#if d.can.start}<button class="mbtn accent" on:click={() => (deciding = 'start')}>เริ่มดำเนินการ</button>{/if}
+          <!-- ไม่มีปุ่ม "เริ่มดำเนินการ" แล้ว: บันทึกการแก้ไขครั้งแรกเริ่มให้เอง -->
           {#if d.can.submit}<button class="mbtn accent" disabled={d.gaps.length && !dirty} title={d.gaps.length ? 'ยังขาด: ' + d.gaps.join(', ') : ''} on:click={() => (deciding = 'submit')}><Icon name="pen-line" size={14} /> ส่งทวนสอบ</button>{/if}
           {#if d.can.verify}
             <button class="mbtn accent" on:click={() => (deciding = 'verify_ok')}>มีประสิทธิผล · ปิดใบ</button>

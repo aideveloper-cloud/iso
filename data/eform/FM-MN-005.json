@@ -1,0 +1,209 @@
+{
+ "form_code": "FM-MN-005",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "ประวัติการซ่อมบำรุงเครื่องจักร",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "machine",
+   "label": "ชื่อเครื่องจักร",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "list:machine"
+  },
+  {
+   "key": "brand",
+   "label": "ยี่ห้อ",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "model",
+   "label": "รุ่น",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "machine_no",
+   "label": "เลขเครื่อง",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "dept",
+   "label": "แผนก",
+   "type": "lookup",
+   "span": 4,
+   "source": "dept"
+  },
+  {
+   "key": "owner",
+   "label": "ผู้รับผิดชอบ",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "repairs",
+   "label": "ประวัติการซ่อมและบำรุงรักษา",
+   "required": true,
+   "maxRows": 10,
+   "minRows": 1,
+   "columns": [
+    {
+     "key": "req_no",
+     "label": "เลขที่แจ้งซ่อม",
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "วันที่ซ่อม",
+     "type": "date",
+     "required": true
+    },
+    {
+     "key": "fault",
+     "label": "รายละเอียดสภาพผิดปกติ (บกพร่อง / ชำรุด)",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "action",
+     "label": "รายละเอียดการซ่อม / แก้ไข",
+     "type": "text"
+    },
+    {
+     "key": "downtime",
+     "label": "ระยะเวลาการซ่อม / เครื่องจักรหยุดการทำงาน",
+     "type": "text"
+    },
+    {
+     "key": "by",
+     "label": "ผู้ดำเนินการแก้ไขภายใน /ภายนอก",
+     "type": "select",
+     "options": [
+      {
+       "value": "ภายใน",
+       "label": "ภายใน"
+      },
+      {
+       "value": "ภายนอก",
+       "label": "ภายนอก"
+      }
+     ]
+    },
+    {
+     "key": "cost",
+     "label": "ค่าใช้จ่าย",
+     "type": "number"
+    },
+    {
+     "key": "recorder",
+     "label": "ผู้บันทึก",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "note",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-MN-005.xlsx",
+  "sourceSha": "3cc6c7a7c8d1bc07d73b00bb0ec51a7c6e2ae9ddd6c9f6a777d68fd79f7f71f2",
+  "clear": [
+   "A7:J16"
+  ],
+  "map": [
+   {
+    "field": "machine",
+    "cell": "C3"
+   },
+   {
+    "field": "brand",
+    "cell": "E3"
+   },
+   {
+    "field": "model",
+    "cell": "I3"
+   },
+   {
+    "field": "machine_no",
+    "cell": "C4"
+   },
+   {
+    "field": "dept",
+    "cell": "E4"
+   },
+   {
+    "field": "owner",
+    "cell": "H4"
+   },
+   {
+    "table": "repairs",
+    "startRow": 7,
+    "maxRows": 10,
+    "cols": {
+     "req_no": "A",
+     "date": "B",
+     "fault": "C",
+     "action": "D",
+     "downtime": "F",
+     "by": "G",
+     "cost": "H",
+     "recorder": "I",
+     "note": "J"
+    }
+   }
+  ],
+  "sample": {
+   "machine": "เครื่องรีดลวด (EF001)",
+   "brand": "WIRE MAKER",
+   "model": "WSC70",
+   "machine_no": "EF001",
+   "dept": "PD ผลิต",
+   "owner": "เดชา ใจดี",
+   "repairs": [
+    {
+     "req_no": "015",
+     "date": "2026-11-06",
+     "fault": "มอเตอร์มีเสียงดัง",
+     "action": "เปลี่ยนลูกปืน 6205",
+     "downtime": "4 ชม.",
+     "by": "ภายใน",
+     "cost": 850,
+     "recorder": "วิชัย ซ่อมเก่ง"
+    },
+    {
+     "req_no": "018",
+     "date": "2026-11-20",
+     "fault": "คอนแทคเตอร์ไหม้",
+     "action": "เปลี่ยนคอนแทคเตอร์",
+     "downtime": "1 วัน",
+     "by": "ภายนอก",
+     "cost": 2600,
+     "recorder": "วิชัย ซ่อมเก่ง",
+     "note": "ประกัน 6 เดือน"
+    }
+   ]
+  },
+  "sheets": [
+   "FM-MN-005 Rev.0-Form"
+  ]
+ }
+}

@@ -1,0 +1,197 @@
+// ขึ้นทะเบียนเอกสารใหม่ (Master List) จากหน้าเว็บ — เฉพาะผู้มีสิทธิ์อนุมัติ มีผลทันทีโดยไม่ต้องรออนุมัติ
+//   ทะเบียนเดิมมาจาก data/manifest.json (อ่านอย่างเดียว) + แถวในตาราง doc_registry ที่เพิ่มจากหน้าเว็บ
+//   ไฟล์เก็บที่ storage/register/<รหัส>/<ชื่อไฟล์> และบันทึกเป็นเวอร์ชัน 1 พร้อม Rev./วันที่บังคับใช้/ผู้อนุมัติ
+use crate::eform::{self, AuthUser};
+use crate::{err, now_iso, NewVersion, S};
+use axum::{
+    extract::{Extension, Path, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::ops::Deref;
+use std::sync::atomic::{AtomicPtr, Ordering};
+
+pub const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS doc_registry(
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  dept TEXT NOT NULL,
+  dept_name TEXT NOT NULL,
+  rev TEXT NOT NULL,
+  eff TEXT NOT NULL,
+  file TEXT NOT NULL,
+  path TEXT NOT NULL,
+  ext TEXT NOT NULL,
+  added_by TEXT NOT NULL,
+  added_name TEXT NOT NULL,
+  added_at TEXT NOT NULL,
+  removed_at TEXT NOT NULL DEFAULT '');
+";
+
+/// ค่าที่อ่านได้ตลอดโดยไม่ต้องล็อก และเปลี่ยนทั้งก้อนได้ระหว่างระบบทำงาน
+/// ค่าเก่าไม่ถูกคืนหน่วยความจำ (ผู้อ่านอาจถือ reference อยู่) — เปลี่ยนเฉพาะตอนขึ้นทะเบียน/ถอนเอกสาร ซึ่งนานๆ ครั้ง
+pub struct Live<T: 'static>(AtomicPtr<T>);
+impl<T> Live<T> {
+    pub fn new(v: T) -> Self { Self(AtomicPtr::new(Box::into_raw(Box::new(v)))) }
+    fn set(&self, v: T) { self.0.store(Box::into_raw(Box::new(v)), Ordering::Release); }
+}
+impl<T> Deref for Live<T> {
+    type Target = T;
+    // ปลอดภัย: pointer มาจาก Box::into_raw และไม่เคยถูก free
+    fn deref(&self) -> &T { unsafe { &*self.0.load(Ordering::Acquire) } }
+}
+
+/// กันสองคนขึ้นทะเบียนพร้อมกันแล้วรายการหนึ่งหาย (อ่าน-แก้-เขียนทะเบียนทั้งก้อน)
+static WRITE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+fn publish(st: &S, manifest: Vec<Value>) {
+    let by_code: HashMap<String, Value> = manifest.iter().filter_map(|d| d["code"].as_str().map(|c| (c.to_string(), d.clone()))).collect();
+    st.by_code.set(by_code);
+    st.manifest.set(manifest);
+}
+
+fn row_doc(r: &tokio_postgres::Row) -> Value {
+    json!({
+        "code": r.get::<_, String>(0), "name": r.get::<_, String>(1), "type": r.get::<_, String>(2),
+        "dept": r.get::<_, String>(3), "deptName": r.get::<_, String>(4), "rev": r.get::<_, String>(5),
+        "eff": r.get::<_, String>(6), "file": r.get::<_, String>(7), "path": r.get::<_, String>(8), "ext": r.get::<_, String>(9),
+        "dup": 1, "unreg": false, "added": true, "addedBy": r.get::<_, String>(11), "addedCode": r.get::<_, String>(10), "addedAt": r.get::<_, String>(12),
+    })
+}
+const COLS: &str = "code,name,type,dept,dept_name,rev,eff,file,path,ext,added_by,added_name,added_at";
+
+/// ตอนเริ่มระบบ: ต่อเอกสารที่ขึ้นทะเบียนจากหน้าเว็บเข้ากับ manifest.json
+pub async fn load(st: &S) {
+    let Ok(c) = st.db.get().await else { return };
+    let Ok(rows) = c.query(&format!("SELECT {COLS} FROM doc_registry WHERE removed_at='' ORDER BY added_at"), &[]).await else { return };
+    if rows.is_empty() { return; }
+    let mut m: Vec<Value> = st.manifest.clone();
+    for r in &rows {
+        let d = row_doc(r);
+        if !st.by_code.contains_key(d["code"].as_str().unwrap_or("")) { m.push(d); }
+    }
+    publish(st, m);
+    println!("  📒 เอกสารที่ขึ้นทะเบียนจากหน้าเว็บ {} ฉบับ", rows.len());
+}
+
+/// รหัสเอกสาร: ตัวอักษรอังกฤษ/ตัวเลข คั่นด้วย - อย่างน้อย 2 ส่วน เช่น SD-HR-002, WI-PD-010
+fn clean_code(s: &str) -> Option<String> {
+    let c = s.trim().to_ascii_uppercase();
+    let parts: Vec<&str> = c.split('-').collect();
+    let ok = c.len() <= 30 && parts.len() >= 2 && parts.iter().all(|p| !p.is_empty() && p.chars().all(|ch| ch.is_ascii_alphanumeric()))
+        && parts[0].chars().all(|ch| ch.is_ascii_alphabetic());
+    ok.then_some(c)
+}
+
+fn clean_name(s: &str) -> String {
+    s.chars().filter(|c| !c.is_control() && *c != '/' && *c != '\\').collect::<String>().trim().trim_start_matches('.').trim().to_string()
+}
+
+#[derive(Deserialize)]
+#[allow(non_snake_case)]
+pub struct AddReq {
+    code: String,
+    name: String,
+    deptName: Option<String>,
+    rev: Option<String>,
+    eff: Option<String>,
+    filename: String,
+    dataBase64: Option<String>,
+    note: Option<String>,
+    pin: Option<String>,
+}
+
+/// POST /api/docs/register — ขึ้นทะเบียนเอกสารใหม่ (มีผลทันที)
+pub async fn add(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<AddReq>) -> Response {
+    if !eform::can_approve(&u.role) { return err(StatusCode::FORBIDDEN, "ขึ้นทะเบียนเอกสารใหม่ได้เฉพาะผู้มีสิทธิ์อนุมัติ"); }
+    let Some(code) = clean_code(&b.code) else { return err(StatusCode::BAD_REQUEST, "รหัสเอกสารไม่ถูกต้อง — ใช้รูปแบบเช่น SD-HR-002") };
+    let name = b.name.trim().to_string();
+    if name.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุชื่อเอกสาร"); }
+    let filename = clean_name(&b.filename);
+    let ext = filename.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+    if filename.is_empty() || ext.is_empty() || ext.len() > 8 || !ext.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return err(StatusCode::BAD_REQUEST, "ชื่อไฟล์ต้องมีนามสกุล เช่น .docx .pdf");
+    }
+    let bytes = match crate::decode_upload_bytes(b.dataBase64) { Ok(x) => x, Err(r) => return r };
+    let parts: Vec<&str> = code.split('-').collect();
+    let doc_type = parts[0].to_string();
+    let dept = parts[1].to_string();
+    // ชื่อฝ่าย: ใช้ชื่อเดิมในทะเบียนถ้ามีเอกสารของฝ่ายนี้อยู่แล้ว
+    let known_dept = st.manifest.iter().find(|d| d["dept"].as_str() == Some(dept.as_str())).and_then(|d| d["deptName"].as_str()).map(String::from);
+    let dept_name = b.deptName.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).or(known_dept);
+    let Some(dept_name) = dept_name else { return err(StatusCode::BAD_REQUEST, &format!("ยังไม่มีฝ่าย {dept} ในทะเบียน — กรุณาระบุชื่อฝ่าย")) };
+    let default_rev = if crate::revscan::uses_v(&code) { "v1.0" } else { "Rev.00" };
+    let rev = crate::revscan::to_doc_rev(&code, b.rev.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or(default_rev));
+    let eff = b.eff.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(crate::doccontrol::today_th);
+
+    let Ok(client) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
+
+    let _guard = WRITE.lock().await;
+    if st.by_code.contains_key(&code) { return err(StatusCode::CONFLICT, &format!("มีเอกสารรหัส {code} ในทะเบียนอยู่แล้ว — ถ้าจะออกฉบับใหม่ให้เปิดเอกสารนั้นแล้วกดแก้ไข")); }
+    // รหัสที่เคยใช้แล้วถอนออก ห้ามใช้ซ้ำ (มีประวัติเวอร์ชันค้างอยู่)
+    if client.query_opt("SELECT 1 FROM versions WHERE doc_code=$1 LIMIT 1", &[&code]).await.ok().flatten().is_some() {
+        return err(StatusCode::CONFLICT, &format!("รหัส {code} เคยใช้ในระบบแล้ว — กรุณาใช้รหัสอื่น"));
+    }
+    let rel = format!("storage/register/{}/{}", code, filename);
+    let abs = st.docs_root.join(&rel);
+    if let Some(p) = abs.parent() { let _ = std::fs::create_dir_all(p); }
+    if let Err(e) = std::fs::write(&abs, &bytes) { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไฟล์ไม่ได้: {e}")); }
+    let now = now_iso();
+    let row = client.query_one(
+        &format!("INSERT INTO doc_registry({COLS}) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+                  ON CONFLICT(code) DO UPDATE SET name=$2,type=$3,dept=$4,dept_name=$5,rev=$6,eff=$7,file=$8,path=$9,ext=$10,added_by=$11,added_name=$12,added_at=$13,removed_at=''
+                  RETURNING {COLS}"),
+        &[&code, &name, &doc_type, &dept, &dept_name, &rev, &eff, &filename, &rel, &ext, &u.emp_code, &u.name, &now],
+    ).await;
+    let row = match row { Ok(r) => r, Err(e) => { let _ = std::fs::remove_file(&abs); return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกทะเบียนไม่ได้: {e}")); } };
+    let note = b.note.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "ขึ้นทะเบียนเอกสารใหม่".into());
+    let nv = NewVersion {
+        code: &code, filename: &filename, ext: &ext, source: "upload", note: &note,
+        signer_code: &u.emp_code, signer_name: &u.name, signer_role: &u.position,
+        rev: &rev, effective_date: &eff, change_id: 0, approved_by: &u.name, approved_at: &now,
+    };
+    if let Err(r) = crate::save_new_version(&st, &nv, &bytes, None).await {
+        let _ = client.execute("DELETE FROM doc_registry WHERE code=$1", &[&code]).await;
+        let _ = std::fs::remove_file(&abs);
+        return r;
+    }
+    let mut m: Vec<Value> = st.manifest.clone();
+    m.push(row_doc(&row));
+    publish(&st, m);
+    let _ = eform::audit(&client, &u, "doc_register", "document", &code, &format!("{code} {name} {rev}")).await;
+    crate::aichat::reindex_soon(&st);
+    Json(json!({ "ok": true, "code": code, "rev": rev, "eff": eff })).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct RemoveReq { reason: Option<String>, pin: Option<String> }
+
+/// POST /api/docs/:code/unregister — ถอนเอกสารที่ขึ้นทะเบียนผิด (เฉพาะที่เพิ่มจากหน้าเว็บ และยังไม่เคยออกฉบับใหม่)
+/// เอกสารที่ใช้งานจริงแล้วให้ใช้ "ยกเลิกใช้ (Obsolete)" แทน เพื่อเก็บประวัติ
+pub async fn remove(Path(code): Path<String>, State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<RemoveReq>) -> Response {
+    if !eform::can_approve(&u.role) { return err(StatusCode::FORBIDDEN, "ถอนทะเบียนได้เฉพาะผู้มีสิทธิ์อนุมัติ"); }
+    let reason = b.reason.unwrap_or_default().trim().to_string();
+    if reason.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุเหตุผล"); }
+    let Ok(client) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
+    let _guard = WRITE.lock().await;
+    let added = st.by_code.get(&code).map(|d| d["added"] == json!(true)).unwrap_or(false);
+    if !added { return err(StatusCode::BAD_REQUEST, "ถอนได้เฉพาะเอกสารที่ขึ้นทะเบียนจากหน้าเว็บ — เอกสารเดิมให้ใช้ยกเลิกใช้ (Obsolete)"); }
+    let versions: i64 = client.query_one("SELECT COUNT(*) FROM versions WHERE doc_code=$1", &[&code]).await.map(|r| r.get(0)).unwrap_or(0);
+    let changes: i64 = client.query_one("SELECT COUNT(*) FROM doc_changes WHERE doc_code=$1", &[&code]).await.map(|r| r.get(0)).unwrap_or(0);
+    if versions > 1 || changes > 0 { return err(StatusCode::CONFLICT, "เอกสารนี้มีการออกฉบับใหม่หรือคำขอแก้ไขแล้ว — ใช้ยกเลิกใช้ (Obsolete) แทน"); }
+    let _ = client.execute("UPDATE doc_registry SET removed_at=$2 WHERE code=$1", &[&code, &now_iso()]).await;
+    // ปล่อยรหัสให้ขึ้นทะเบียนใหม่ได้ (เช่น แนบไฟล์ผิด) — ไฟล์เดิมยังอยู่ใน storage
+    let _ = client.execute("DELETE FROM versions WHERE doc_code=$1", &[&code]).await;
+    let m: Vec<Value> = st.manifest.iter().filter(|d| d["code"].as_str() != Some(code.as_str())).cloned().collect();
+    publish(&st, m);
+    let _ = eform::audit(&client, &u, "doc_unregister", "document", &code, &reason).await;
+    crate::aichat::reindex_soon(&st);
+    Json(json!({ "ok": true })).into_response()
+}

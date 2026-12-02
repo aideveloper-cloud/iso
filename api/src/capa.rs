@@ -84,7 +84,8 @@ fn can_flags(u: &AuthUser, a: &Value) -> Value {
     json!({
         "edit": OPEN[..2].contains(&st.as_str()) && work,
         "start": st == "open" && write && (assignee || approver),
-        "submit": st == "in_progress" && write && (assignee || approver),
+        // ไม่ต้องกด "เริ่มดำเนินการ" แยก — ส่งทวนสอบได้ตั้งแต่ใบเปิด (เริ่มเองเมื่อกรอกการแก้ไข)
+        "submit": OPEN[..2].contains(&st.as_str()) && write && (assignee || approver),
         "verify": st == "verify" && approver && (eform::is_admin(&u.role) || !assignee),
         "cancel": OPEN.contains(&st.as_str()) && approver,
     })
@@ -242,7 +243,12 @@ pub async fn update(Path(id): Path<i64>, State(st): State<S>, Extension(u): Exte
     if b.fields.kind.is_some() { return bad("เปลี่ยนประเภทใบไม่ได้"); }
     let before = a.clone();
     if let Err(r) = apply(&c, &st, &mut a, b.fields).await { return r; }
+    // เริ่มลงมือแก้แล้ว (กรอกการแก้ไขเฉพาะหน้า/สาเหตุ/มาตรการ/ความคืบหน้า) → เปลี่ยนเป็นกำลังดำเนินการเอง
+    let started = s(&a, "status") == "open"
+        && ["containment", "rootCause", "actionTaken", "progress"].iter().any(|k| before[*k] != a[*k]);
+    if started { a["status"] = json!("in_progress"); }
     if let Err(r) = save(&c, &a, b.version).await { return r; }
+    if started { step(&c, id, "start", &u, "เริ่มดำเนินการ (อัตโนมัติเมื่อบันทึกการแก้ไข)").await; }
     let changed: Vec<&str> = ["title", "detail", "dept", "docCode", "source", "assigneeCode", "priority", "dueDate", "containment", "rcaMethod", "rootCause", "actionTaken", "progress", "verifyDue", "riskReview", "linkedRef"]
         .into_iter().filter(|k| before[*k] != a[*k]).collect();
     if !changed.is_empty() {

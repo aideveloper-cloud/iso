@@ -1,0 +1,120 @@
+{
+ "form_code": "FM-MR-001",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "ตารางพิจารณาประเด็นภายในและภายนอก",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "กรรมการผู้จัดการ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "dept",
+   "label": "แผนก",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "dept"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "swot",
+   "label": "ปัจจัยภายใน / ปัจจัยภายนอก",
+   "required": true,
+   "maxRows": 6,
+   "minRows": 1,
+   "columns": [
+    {
+     "key": "strength",
+     "label": "จุดแข็ง (Strength)(+)",
+     "type": "text"
+    },
+    {
+     "key": "weakness",
+     "label": "จุดอ่อน (Weakness)(-)",
+     "type": "text"
+    },
+    {
+     "key": "opportunity",
+     "label": "โอกาส (Opportunity)(+)",
+     "type": "text"
+    },
+    {
+     "key": "threat",
+     "label": "อุปสรรค (Threat)(-)",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "8b73ad9c4b35caf6889d9cbb20010cbb6041601cd04320f845a884601b513d96",
+  "clear": [
+   "B5:F10"
+  ],
+  "map": [
+   {
+    "field": "dept",
+    "cell": "F2"
+   },
+   {
+    "table": "swot",
+    "startRow": 5,
+    "maxRows": 6,
+    "cols": {
+     "strength": "B",
+     "weakness": "C",
+     "opportunity": "E",
+     "threat": "F"
+    }
+   },
+   {
+    "cell": "B12",
+    "text": "       {@preparedName}"
+   },
+   {
+    "cell": "B13",
+    "text": "{@submittedAt:short}"
+   },
+   {
+    "step": "approve",
+    "name": "E12",
+    "date": "E13"
+   }
+  ],
+  "sample": {
+   "dept": "PD ผลิต",
+   "swot": [
+    {
+     "strength": "เครื่องจักรผลิตตะแกรงเป็นของบริษัทเอง",
+     "weakness": "พนักงานใหม่ยังขาดทักษะ",
+     "opportunity": "ความต้องการรั้วในงานโครงการเพิ่มขึ้น",
+     "threat": "ราคาลวดเหล็กผันผวน"
+    },
+    {
+     "strength": "ควบคุมคุณภาพได้ทุกขั้นตอน",
+     "weakness": "เครื่องจักรบางเครื่องเก่า",
+     "opportunity": "ระบบอัตโนมัติช่วยลดต้นทุน",
+     "threat": "ขาดแคลนแรงงานฝีมือ"
+    },
+    {
+     "strength": "ทีมงานประสบการณ์สูง",
+     "weakness": "",
+     "opportunity": "",
+     "threat": "กฎหมายสิ่งแวดล้อมเข้มงวดขึ้น"
+    }
+   ]
+  },
+  "sheets": [
+   "FM-MR-001 Rev.0"
+  ],
+  "dropTextboxes": true
+ }
+}

@@ -1,0 +1,830 @@
+{
+ "form_code": "FM-MR-012",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "Audit Check List",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ตัวแทนฝ่ายบริหารคุณภาพ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "dept",
+   "label": "หน่วยงาน",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "qmr",
+     "label": "ฝ่ายบริหารคุณภาพ Top Management / MR"
+    },
+    {
+     "value": "dcc",
+     "label": "ควบคุมเอกสาร DCC"
+    },
+    {
+     "value": "sa",
+     "label": "ฝ่ายขาย Sales"
+    },
+    {
+     "value": "hr",
+     "label": "ทรัพยากรบุคคล HR"
+    },
+    {
+     "value": "pu",
+     "label": "จัดซื้อ PU"
+    },
+    {
+     "value": "wh",
+     "label": "คลังสินค้า WH/Store"
+    },
+    {
+     "value": "pd",
+     "label": "ฝ่ายผลิต PD"
+    },
+    {
+     "value": "qc",
+     "label": "ควบคุมคุณภาพ QC"
+    },
+    {
+     "value": "mt",
+     "label": "ซ่อมบำรุง MT"
+    }
+   ]
+  },
+  {
+   "key": "round",
+   "label": "ครั้งที่",
+   "type": "lookup",
+   "required": true,
+   "span": 3,
+   "source": "list:audit_round"
+  },
+  {
+   "key": "audit_date",
+   "label": "วันที่ตรวจ",
+   "type": "date",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "auditee",
+   "label": "ผู้ถูกตรวจ ( Auditee )",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "employee"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "items",
+   "label": "รายการการตรวจติดตาม (AUDIT CHECK LIST) — หน้า 1",
+   "required": true,
+   "maxRows": 19,
+   "columns": [
+    {
+     "key": "no",
+     "label": "ลำดับ",
+     "type": "text"
+    },
+    {
+     "key": "question",
+     "label": "รายการตรวจติดตาม (List of Question) — ตั้งต้นตามแบบฟอร์ม QMR แก้/ลบ/เพิ่มได้",
+     "type": "text"
+    },
+    {
+     "key": "clause",
+     "label": "ข้อกำหนด",
+     "type": "text"
+    },
+    {
+     "key": "result",
+     "label": "ผลการตรวจติดตาม (Result of Audit)",
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "ผล (C สอดคล้อง / NC ไม่สอดคล้อง / RISK ความเสี่ยง / OFI โอกาสในการปรับปรุง)",
+     "type": "select",
+     "options": [
+      {
+       "value": "C",
+       "label": "C"
+      },
+      {
+       "value": "NC",
+       "label": "NC"
+      },
+      {
+       "value": "RISK",
+       "label": "RISK"
+      },
+      {
+       "value": "OFI",
+       "label": "OFI"
+      }
+     ]
+    }
+   ],
+   "presetRows": [
+    {
+     "no": "1",
+     "question": "ระบบบริหารคุณภาพ",
+     "clause": "4.4"
+    },
+    {
+     "question": " - มีการพิจารณาบริบทหรือไม่ อย่างไร ขอดูเอกสาร?",
+     "clause": "4.1"
+    },
+    {
+     "question": " - มีการพิจารณาความต้องการและความคาดหวังของผู้มี",
+     "clause": "4.2"
+    },
+    {
+     "question": "ส่วนได้ส่วนเสียหรือไม่ ขอดูเอกสาร?"
+    },
+    {
+     "question": " - มีการระบุขอบเขตของระบบบริหารคุณภาพไว้ที่ไหน",
+     "clause": "4.3"
+    },
+    {},
+    {
+     "no": "2",
+     "question": "ความเป็นผู้นำ"
+    },
+    {
+     "question": " - มีการกำหนดนโยบายคุณภาพไว้อย่างไรและการสื่อสารหรือไม่",
+     "clause": "5.2 / 7.4"
+    },
+    {
+     "question": " - มีการกำหนดบทบาทหน้าที่และมอบหมายหน้าที่อย่างไร",
+     "clause": "5.3"
+    },
+    {},
+    {
+     "no": "3",
+     "question": "การพิจารณาความเสี่ยง",
+     "clause": "6.1"
+    },
+    {
+     "question": " - มีการพิจารณาความเสี่ยงและโอกาสหรือไม่ ขอดูเอกสาร ?"
+    },
+    {
+     "question": "และมีการจัดการความเสี่ยงอย่างไร"
+    },
+    {
+     "no": "4",
+     "question": "วัตถุประสงค์คุณภาพ",
+     "clause": "6.2"
+    },
+    {},
+    {
+     "question": " - มีการกำหนดวัตถุประสงค์คุณภาพหรือไม่ ? ขอดูเอกสาร"
+    },
+    {},
+    {},
+    {
+     "question": "และมีการวางแผนให้บรรลุวัตถุประสงค์อย่างไร ? ขอดูเอกสาร"
+    }
+   ]
+  },
+  {
+   "key": "items2",
+   "label": "รายการการตรวจติดตาม (AUDIT CHECK LIST) — หน้า 2 (ต่อ)",
+   "required": false,
+   "maxRows": 15,
+   "columns": [
+    {
+     "key": "no",
+     "label": "ลำดับ",
+     "type": "text"
+    },
+    {
+     "key": "question",
+     "label": "รายการตรวจติดตาม (List of Question) — ตั้งต้นตามแบบฟอร์ม QMR แก้/ลบ/เพิ่มได้",
+     "type": "text"
+    },
+    {
+     "key": "clause",
+     "label": "ข้อกำหนด",
+     "type": "text"
+    },
+    {
+     "key": "result",
+     "label": "ผลการตรวจติดตาม (Result of Audit)",
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "ผล (C สอดคล้อง / NC ไม่สอดคล้อง / RISK ความเสี่ยง / OFI โอกาสในการปรับปรุง)",
+     "type": "select",
+     "options": [
+      {
+       "value": "C",
+       "label": "C"
+      },
+      {
+       "value": "NC",
+       "label": "NC"
+      },
+      {
+       "value": "RISK",
+       "label": "RISK"
+      },
+      {
+       "value": "OFI",
+       "label": "OFI"
+      }
+     ]
+    }
+   ],
+   "presetRows": [
+    {
+     "no": "5",
+     "question": "การตรวจติดตามคุณภาพภายใน",
+     "clause": "9.2"
+    },
+    {
+     "question": " - มีการวางแผนการตรวจประเมินภายในหรือไม่ ? ขอดูแผน"
+    },
+    {
+     "question": " - มีการเลือกผู้ตรวจประเมินอย่างไร เกณฑ์ในการคัดเลือก"
+    },
+    {
+     "question": " - ขอดูหลักฐานการตรวจประเมิน"
+    },
+    {
+     "question": " - ขอดูผลการตรวจประเมิน"
+    },
+    {
+     "no": "6",
+     "question": "การประชุมทบทวนฝ่ายบริหาร",
+     "clause": "9.3"
+    },
+    {
+     "question": " - มีการประชุมทบทวนฝ่ายบริหารหรือไม่ วางแผนอย่างไร ?"
+    },
+    {
+     "question": " - ขอดูผลของการประชุมทบทวนฝ่ายบริหาร"
+    },
+    {},
+    {
+     "no": "7",
+     "question": "การวิเคราะห์ การแก้ไข และป้องกัน",
+     "clause": "10.2"
+    },
+    {
+     "question": " - มีการแก้ไขปรับปรุงอย่างไรเมื่อพบสิ่งที่ไม่เป็นไปตาม"
+    },
+    {
+     "question": "ข้อกำหนด"
+    },
+    {
+     "no": "8",
+     "question": "การปรับปรุงอย่างต่อเนื่อง",
+     "clause": "10.3"
+    },
+    {
+     "question": " - มีการทบทวนปรับปรุงคุณภาพอย่างต่อเนื่องอย่างไร"
+    },
+    {}
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "f80a89f4d84c94eda9195c4ef5675c85ba4d669c0ee0ee1fc953afbfe7316d3d",
+  "clear": [
+   {
+    "sheet": "QMR",
+    "range": "B8:L26"
+   },
+   {
+    "sheet": "QMR",
+    "range": "B35:L49"
+   },
+   {
+    "sheet": "QMR",
+    "range": "D4:D4"
+   },
+   {
+    "sheet": "QMR",
+    "range": "G4:G4"
+   },
+   {
+    "sheet": "QMR",
+    "range": "D31:D31"
+   },
+   {
+    "sheet": "QMR",
+    "range": "G31:G31"
+   },
+   {
+    "sheet": "DCC ",
+    "range": "G4:G4"
+   },
+   {
+    "sheet": "DCC ",
+    "range": "J4:J5"
+   },
+   {
+    "sheet": "DCC ",
+    "range": "D5:G5"
+   },
+   {
+    "sheet": "DCC ",
+    "range": "F8:L23"
+   },
+   {
+    "sheet": "SA",
+    "range": "G4:G4"
+   },
+   {
+    "sheet": "SA",
+    "range": "J4:J5"
+   },
+   {
+    "sheet": "SA",
+    "range": "D5:G5"
+   },
+   {
+    "sheet": "SA",
+    "range": "F9:L27"
+   },
+   {
+    "sheet": "HR",
+    "range": "G4:G4"
+   },
+   {
+    "sheet": "HR",
+    "range": "J4:J5"
+   },
+   {
+    "sheet": "HR",
+    "range": "D5:G5"
+   },
+   {
+    "sheet": "HR",
+    "range": "F9:L27"
+   },
+   {
+    "sheet": "PU",
+    "range": "G4:G4"
+   },
+   {
+    "sheet": "PU",
+    "range": "J4:J5"
+   },
+   {
+    "sheet": "PU",
+    "range": "D5:G5"
+   },
+   {
+    "sheet": "PU",
+    "range": "F9:L24"
+   },
+   {
+    "sheet": "WH",
+    "range": "G4:G4"
+   },
+   {
+    "sheet": "WH",
+    "range": "J4:J5"
+   },
+   {
+    "sheet": "WH",
+    "range": "D5:G5"
+   },
+   {
+    "sheet": "WH",
+    "range": "F9:L21"
+   },
+   {
+    "sheet": "PD",
+    "range": "G4:G4"
+   },
+   {
+    "sheet": "PD",
+    "range": "J4:J5"
+   },
+   {
+    "sheet": "PD",
+    "range": "D5:G5"
+   },
+   {
+    "sheet": "PD",
+    "range": "F9:L16"
+   },
+   {
+    "sheet": "QC",
+    "range": "G4:G4"
+   },
+   {
+    "sheet": "QC",
+    "range": "J4:J5"
+   },
+   {
+    "sheet": "QC",
+    "range": "D5:G5"
+   },
+   {
+    "sheet": "QC",
+    "range": "F9:L20"
+   },
+   {
+    "sheet": "MT",
+    "range": "G4:G4"
+   },
+   {
+    "sheet": "MT",
+    "range": "J4:J5"
+   },
+   {
+    "sheet": "MT",
+    "range": "D5:G5"
+   },
+   {
+    "sheet": "MT",
+    "range": "F8:L19"
+   }
+  ],
+  "map": [
+   {
+    "field": "dept",
+    "cell": "D4",
+    "values": {
+     "qmr": "ฝ่ายบริหารคุณภาพ Top Management / MR",
+     "dcc": "ควบคุมเอกสาร DCC",
+     "sa": "ฝ่ายขาย Sales",
+     "hr": "ทรัพยากรบุคคล HR",
+     "pu": "จัดซื้อ PU",
+     "wh": "คลังสินค้า WH/Store",
+     "pd": "ฝ่ายผลิต PD",
+     "qc": "ควบคุมคุณภาพ QC",
+     "mt": "ซ่อมบำรุง MT"
+    },
+    "sheet": "QMR"
+   },
+   {
+    "meta": "preparedName",
+    "cell": "G4",
+    "sheet": "QMR"
+   },
+   {
+    "field": "round",
+    "cell": "J4",
+    "sheet": "QMR"
+   },
+   {
+    "cell": "B5",
+    "text": "ผู้ถูกตรวจ : ( Auditee ) : {auditee}",
+    "sheet": "QMR"
+   },
+   {
+    "field": "audit_date",
+    "cell": "J5",
+    "sheet": "QMR"
+   },
+   {
+    "field": "dept",
+    "cell": "D31",
+    "values": {
+     "qmr": "ฝ่ายบริหารคุณภาพ Top Management / MR",
+     "dcc": "ควบคุมเอกสาร DCC",
+     "sa": "ฝ่ายขาย Sales",
+     "hr": "ทรัพยากรบุคคล HR",
+     "pu": "จัดซื้อ PU",
+     "wh": "คลังสินค้า WH/Store",
+     "pd": "ฝ่ายผลิต PD",
+     "qc": "ควบคุมคุณภาพ QC",
+     "mt": "ซ่อมบำรุง MT"
+    },
+    "sheet": "QMR"
+   },
+   {
+    "meta": "preparedName",
+    "cell": "G31",
+    "sheet": "QMR"
+   },
+   {
+    "field": "round",
+    "cell": "J31",
+    "sheet": "QMR"
+   },
+   {
+    "cell": "B32",
+    "text": "ผู้ถูกตรวจ : ( Auditee ) : {auditee}",
+    "sheet": "QMR"
+   },
+   {
+    "field": "audit_date",
+    "cell": "J32",
+    "sheet": "QMR"
+   },
+   {
+    "table": "items",
+    "startRow": 8,
+    "maxRows": 19,
+    "cols": {
+     "no": "B",
+     "question": "C",
+     "clause": "E",
+     "result": "F",
+     "status": {
+      "col": "I",
+      "values": {
+       "C": "√",
+       "NC": "",
+       "RISK": "",
+       "OFI": ""
+      }
+     }
+    },
+    "sheet": "QMR"
+   },
+   {
+    "table": "items",
+    "sheet": "QMR",
+    "startRow": 8,
+    "maxRows": 19,
+    "cols": {
+     "status": {
+      "col": "J",
+      "values": {
+       "C": "",
+       "NC": "√",
+       "RISK": "",
+       "OFI": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "items",
+    "sheet": "QMR",
+    "startRow": 8,
+    "maxRows": 19,
+    "cols": {
+     "status": {
+      "col": "K",
+      "values": {
+       "C": "",
+       "NC": "",
+       "RISK": "√",
+       "OFI": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "items",
+    "sheet": "QMR",
+    "startRow": 8,
+    "maxRows": 19,
+    "cols": {
+     "status": {
+      "col": "L",
+      "values": {
+       "C": "",
+       "NC": "",
+       "RISK": "",
+       "OFI": "√"
+      }
+     }
+    }
+   },
+   {
+    "table": "items2",
+    "startRow": 35,
+    "maxRows": 15,
+    "cols": {
+     "no": "B",
+     "question": "C",
+     "clause": "E",
+     "result": "F",
+     "status": {
+      "col": "I",
+      "values": {
+       "C": "√",
+       "NC": "",
+       "RISK": "",
+       "OFI": ""
+      }
+     }
+    },
+    "sheet": "QMR"
+   },
+   {
+    "table": "items2",
+    "sheet": "QMR",
+    "startRow": 35,
+    "maxRows": 15,
+    "cols": {
+     "status": {
+      "col": "J",
+      "values": {
+       "C": "",
+       "NC": "√",
+       "RISK": "",
+       "OFI": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "items2",
+    "sheet": "QMR",
+    "startRow": 35,
+    "maxRows": 15,
+    "cols": {
+     "status": {
+      "col": "K",
+      "values": {
+       "C": "",
+       "NC": "",
+       "RISK": "√",
+       "OFI": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "items2",
+    "sheet": "QMR",
+    "startRow": 35,
+    "maxRows": 15,
+    "cols": {
+     "status": {
+      "col": "L",
+      "values": {
+       "C": "",
+       "NC": "",
+       "RISK": "",
+       "OFI": "√"
+      }
+     }
+    }
+   },
+   {
+    "sheet": "SA",
+    "cell": "B5",
+    "text": "ผู้ถูกตรวจ ( Auditee )  :"
+   }
+  ],
+  "sample": {
+   "dept": "qmr",
+   "round": "1/2569",
+   "audit_date": "2026-11-20",
+   "auditee": "ศิฎาบงกช สุขใจ",
+   "items": [
+    {
+     "no": "1",
+     "question": "ระบบบริหารคุณภาพ",
+     "clause": "4.4",
+     "result": "Ref.QM-MR-001 Rev.0 Quality Manual",
+     "status": "C"
+    },
+    {
+     "question": " - มีการพิจารณาบริบทหรือไม่ อย่างไร ขอดูเอกสาร?",
+     "clause": "4.1",
+     "result": "Evidence : FM-MR-001 Rev.0 ทบทวนเมื่อ 5/10/2569",
+     "status": "C"
+    },
+    {
+     "question": " - มีการพิจารณาความต้องการและความคาดหวังของผู้มี",
+     "clause": "4.2",
+     "result": "Evidence : FM-MR-002 Rev.0 ตารางความคาดหวัง",
+     "status": "C"
+    },
+    {
+     "question": "ส่วนได้ส่วนเสียหรือไม่ ขอดูเอกสาร?"
+    },
+    {
+     "question": " - มีการระบุขอบเขตของระบบบริหารคุณภาพไว้ที่ไหน",
+     "clause": "4.3",
+     "result": "Ref.QM-MR-001 ขอบเขต: ผลิตและจำหน่ายรั้วตะแกรงเหล็ก",
+     "status": "C"
+    },
+    {},
+    {
+     "no": "2",
+     "question": "ความเป็นผู้นำ"
+    },
+    {
+     "question": " - มีการกำหนดนโยบายคุณภาพไว้อย่างไรและการสื่อสารหรือไม่",
+     "clause": "5.2 / 7.4",
+     "result": "ประกาศนโยบาย ไม่พบการสื่อสารที่หน่วยงาน WH",
+     "status": "NC"
+    },
+    {
+     "question": " - มีการกำหนดบทบาทหน้าที่และมอบหมายหน้าที่อย่างไร",
+     "clause": "5.3",
+     "result": "ผังองค์กรยังไม่ปรับปรุงตามโครงสร้างใหม่",
+     "status": "RISK"
+    },
+    {},
+    {
+     "no": "3",
+     "question": "การพิจารณาความเสี่ยง",
+     "clause": "6.1",
+     "result": "Ref.QP-MR-001 Rev.0",
+     "status": "C"
+    },
+    {
+     "question": " - มีการพิจารณาความเสี่ยงและโอกาสหรือไม่ ขอดูเอกสาร ?",
+     "result": "ควรเพิ่มความเสี่ยงด้านซัพพลายเออร์รายเดียว",
+     "status": "OFI"
+    },
+    {
+     "question": "และมีการจัดการความเสี่ยงอย่างไร"
+    },
+    {
+     "no": "4",
+     "question": "วัตถุประสงค์คุณภาพ",
+     "clause": "6.2",
+     "result": "FM-MR-004 Rev.0 วัตถุประสงค์คุณภาพ",
+     "status": "C"
+    },
+    {},
+    {
+     "question": " - มีการกำหนดวัตถุประสงค์คุณภาพหรือไม่ ? ขอดูเอกสาร"
+    },
+    {},
+    {},
+    {
+     "question": "และมีการวางแผนให้บรรลุวัตถุประสงค์อย่างไร ? ขอดูเอกสาร"
+    }
+   ],
+   "items2": [
+    {
+     "no": "5",
+     "question": "การตรวจติดตามคุณภาพภายใน",
+     "clause": "9.2",
+     "result": "Ref.QP-MR-004 Rev.0 การตรวจติดตามคุณภาพภายใน",
+     "status": "C"
+    },
+    {
+     "question": " - มีการวางแผนการตรวจประเมินภายในหรือไม่ ? ขอดูแผน",
+     "result": "Ref.FM-MR-010 Rev.0 Internal Quality Plan"
+    },
+    {
+     "question": " - มีการเลือกผู้ตรวจประเมินอย่างไร เกณฑ์ในการคัดเลือก"
+    },
+    {
+     "question": " - ขอดูหลักฐานการตรวจประเมิน"
+    },
+    {
+     "question": " - ขอดูผลการตรวจประเมิน"
+    },
+    {
+     "no": "6",
+     "question": "การประชุมทบทวนฝ่ายบริหาร",
+     "clause": "9.3",
+     "result": "Ref.QP-MR-003 Rev.0",
+     "status": "C"
+    },
+    {
+     "question": " - มีการประชุมทบทวนฝ่ายบริหารหรือไม่ วางแผนอย่างไร ?"
+    },
+    {
+     "question": " - ขอดูผลของการประชุมทบทวนฝ่ายบริหาร",
+     "result": "Evidence : FM-MR-008 Rev.0 ประชุม 4/12/2569"
+    },
+    {},
+    {
+     "no": "7",
+     "question": "การวิเคราะห์ การแก้ไข และป้องกัน",
+     "clause": "10.2",
+     "result": "Ref.QP-MR-005 Rev.0",
+     "status": "NC"
+    },
+    {
+     "question": " - มีการแก้ไขปรับปรุงอย่างไรเมื่อพบสิ่งที่ไม่เป็นไปตาม"
+    },
+    {
+     "question": "ข้อกำหนด"
+    },
+    {
+     "no": "8",
+     "question": "การปรับปรุงอย่างต่อเนื่อง",
+     "clause": "10.3",
+     "result": "มีแผนขยายโรงงาน",
+     "status": "OFI"
+    },
+    {
+     "question": " - มีการทบทวนปรับปรุงคุณภาพอย่างต่อเนื่องอย่างไร"
+    },
+    {}
+   ]
+  },
+  "sheets": [
+   "QMR"
+  ]
+ }
+}

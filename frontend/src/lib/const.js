@@ -41,3 +41,35 @@ export function sortByField(rows, key, asc) {
     return asc ? dir : -dir
   })
 }
+
+// ประเภทเอกสารหลัก + ประเภทที่ขึ้นทะเบียนเพิ่มจากหน้าเว็บ (เช่น SD)
+export const TYPES = ['QM', 'QP', 'WI', 'FM']
+export const TYPE_LABEL = { QM: 'คู่มือคุณภาพ', QP: 'ระเบียบปฏิบัติ', WI: 'วิธีปฏิบัติงาน', FM: 'แบบฟอร์ม', SD: 'เอกสารสนับสนุน' }
+export const typesOf = (docs) => [...TYPES, ...[...new Set(docs.map((d) => d.type))].filter((t) => t && !TYPES.includes(t)).sort()]
+export const typeLabel = (t) => TYPE_LABEL[t] || t
+export const deptsOf = (docs) => [...DEPTS, ...[...new Set(docs.map((d) => d.dept))].filter((d) => d && !DEPTS.includes(d)).sort()]
+export const deptLabel = (dp, docs = []) => DEPTNAME[dp] || docs.find((d) => d.dept === dp)?.deptName || dp
+
+// แบบฟอร์มที่มีเมนูของระบบทำงานแทนแล้ว — ไม่ให้กรอกซ้ำใน "บันทึกแบบฟอร์ม" (เลือกแล้วพาไปเมนูนั้น)
+// [แท็บในระบบ, ชื่อเมนู]
+export const MODULE_FORMS = {
+  'FM-MR-003': ['risk', 'ความเสี่ยงและโอกาส'],
+  'FM-MR-004': ['kpi', 'วัตถุประสงค์คุณภาพ (KPI)'],
+  'FM-MR-006': ['kpi', 'วัตถุประสงค์คุณภาพ (KPI)'],
+  'FM-MR-007': ['mr', 'ทบทวนฝ่ายบริหาร'],
+  'FM-MR-008': ['mr', 'ทบทวนฝ่ายบริหาร'],
+  'FM-MR-009': ['mr', 'ทบทวนฝ่ายบริหาร'],
+  'FM-MR-010': ['ia', 'ตรวจติดตามภายใน'],
+  'FM-MR-011': ['ia', 'ตรวจติดตามภายใน'],
+  'FM-MR-012': ['ia', 'ตรวจติดตามภายใน'],
+  'FM-MR-013': ['ia', 'ตรวจติดตามภายใน'],
+  'FM-MR-014': ['act', 'CAR / DAR / PAR'],
+  'FM-MR-015': ['act', 'CAR / DAR / PAR'],
+  'FM-QC-005': ['cal', 'เครื่องมือวัดและสอบเทียบ'],
+  'FM-QC-006': ['cal', 'เครื่องมือวัดและสอบเทียบ'],
+  'FM-QC-007': ['cal', 'เครื่องมือวัดและสอบเทียบ'],
+  'FM-QC-008': ['cal', 'เครื่องมือวัดและสอบเทียบ'],
+  'FM-PU-001': ['sup', 'ผู้ขายและการประเมิน'],
+  'FM-PU-002': ['sup', 'ผู้ขายและการประเมิน'],
+  'FM-PU-004': ['sup', 'ผู้ขายและการประเมิน'],
+}

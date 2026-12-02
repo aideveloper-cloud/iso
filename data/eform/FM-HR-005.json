@@ -1,0 +1,726 @@
+{
+ "form_code": "FM-HR-005",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "On the Job Training (OJT)",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้จัดการแผนก / ผู้จัดการฝ่าย (รับรองผลการประเมิน)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "ojtType",
+   "label": "ประเภท OJT",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "new",
+     "label": "OJT พนักงานใหม่"
+    },
+    {
+     "value": "upskill",
+     "label": "OJT เพิ่มทักษะ หรือโอนย้ายหน้าที่"
+    }
+   ]
+  },
+  {
+   "key": "trainee",
+   "label": "ชื่อผู้เข้ารับการอบรม",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "employee",
+   "fill": {
+    "position": "position",
+    "dept": "dept"
+   }
+  },
+  {
+   "key": "position",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "required": true,
+   "span": 6
+  },
+  {
+   "key": "dept",
+   "label": "สังกัด",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "dept"
+  },
+  {
+   "key": "startDate",
+   "label": "วันที่เริ่มอบรม",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "endDate",
+   "label": "วันที่สิ้นสุดการอบรม",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "secEval",
+   "label": "ภาพรวมการประเมินผล OJT — ผ่าน / ไม่ผ่าน (การปรับปรุงแก้ไข: วันที่ที่ผ่านการอบรม)",
+   "type": "section"
+  },
+  {
+   "key": "sec1",
+   "label": "1 ความรู้ ความเข้าใจ",
+   "type": "section"
+  },
+  {
+   "key": "e11",
+   "no": "1.1",
+   "label": "เข้าใจ เนื้อหาการสอน บทบาท และกระบวนการทำงาน",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "pass",
+     "label": "ผ่าน"
+    },
+    {
+     "value": "fail",
+     "label": "ไม่ผ่าน"
+    }
+   ],
+   "noteKey": "e11_fix",
+   "noteLabel": "การปรับปรุงแก้ไข (วันที่ที่ผ่านการอบรม)"
+  },
+  {
+   "key": "e12",
+   "no": "1.2",
+   "label": "ตอบคำถามผู้สอนได้",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "pass",
+     "label": "ผ่าน"
+    },
+    {
+     "value": "fail",
+     "label": "ไม่ผ่าน"
+    }
+   ],
+   "noteKey": "e12_fix",
+   "noteLabel": "การปรับปรุงแก้ไข (วันที่ที่ผ่านการอบรม)"
+  },
+  {
+   "key": "e13",
+   "no": "1.3",
+   "label": "สามารถนำสิ่งที่สอนมาประยุกต์ใช้ในการทำงานได้",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "pass",
+     "label": "ผ่าน"
+    },
+    {
+     "value": "fail",
+     "label": "ไม่ผ่าน"
+    }
+   ],
+   "noteKey": "e13_fix",
+   "noteLabel": "การปรับปรุงแก้ไข (วันที่ที่ผ่านการอบรม)"
+  },
+  {
+   "key": "e14",
+   "no": "1.4",
+   "label": "สามารถกรอกแบบฟอร์มต่างๆ ได้",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "pass",
+     "label": "ผ่าน"
+    },
+    {
+     "value": "fail",
+     "label": "ไม่ผ่าน"
+    }
+   ],
+   "noteKey": "e14_fix",
+   "noteLabel": "การปรับปรุงแก้ไข (วันที่ที่ผ่านการอบรม)"
+  },
+  {
+   "key": "sec2",
+   "label": "2 ทักษะ",
+   "type": "section"
+  },
+  {
+   "key": "e21",
+   "no": "2.1",
+   "label": "สามารถใช้โปรแกรม อุปกรณ์ เครื่องมือที่เกี่ยวข้องกับการทำงานได้",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "pass",
+     "label": "ผ่าน"
+    },
+    {
+     "value": "fail",
+     "label": "ไม่ผ่าน"
+    }
+   ],
+   "noteKey": "e21_fix",
+   "noteLabel": "การปรับปรุงแก้ไข (วันที่ที่ผ่านการอบรม)"
+  },
+  {
+   "key": "e22",
+   "no": "2.2",
+   "label": "สามารถปฏิบัติงานได้จริง เมื่อให้ปฏิบัติงานด้วยตนเอง",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "pass",
+     "label": "ผ่าน"
+    },
+    {
+     "value": "fail",
+     "label": "ไม่ผ่าน"
+    }
+   ],
+   "noteKey": "e22_fix",
+   "noteLabel": "การปรับปรุงแก้ไข (วันที่ที่ผ่านการอบรม)"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "jd",
+   "label": "เรียนรู้ บทบาทความรับผิดชอบงานจาก Job Description",
+   "required": true,
+   "maxRows": 5,
+   "columns": [
+    {
+     "key": "topic",
+     "label": "หัวข้อการฝึกอบรม OJT",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "hours",
+     "label": "จำนวน ชม.",
+     "type": "number"
+    },
+    {
+     "key": "trainer",
+     "label": "ผู้สอนงาน",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "doc",
+     "label": "ศึกษาเอกสาร",
+     "type": "check"
+    },
+    {
+     "key": "teach",
+     "label": "สอน",
+     "type": "check"
+    },
+    {
+     "key": "practice",
+     "label": "ปฏิบัติจริง",
+     "type": "check"
+    }
+   ]
+  },
+  {
+   "key": "flow",
+   "label": "เรียนรู้ Work Flow การทำงาน เช่น ขั้นตอนการทำงานต่าง ๆ",
+   "required": false,
+   "maxRows": 3,
+   "columns": [
+    {
+     "key": "topic",
+     "label": "หัวข้อการฝึกอบรม OJT",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "hours",
+     "label": "จำนวน ชม.",
+     "type": "number"
+    },
+    {
+     "key": "trainer",
+     "label": "ผู้สอนงาน",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "doc",
+     "label": "ศึกษาเอกสาร",
+     "type": "check"
+    },
+    {
+     "key": "teach",
+     "label": "สอน",
+     "type": "check"
+    },
+    {
+     "key": "practice",
+     "label": "ปฏิบัติจริง",
+     "type": "check"
+    }
+   ]
+  },
+  {
+   "key": "manual",
+   "label": "เรียนรู้ คู่มือการทำงานและแบบฟอร์มที่เกี่ยวข้อง",
+   "required": false,
+   "maxRows": 5,
+   "columns": [
+    {
+     "key": "topic",
+     "label": "หัวข้อการฝึกอบรม OJT",
+     "type": "lookup",
+     "required": true,
+     "source": "document"
+    },
+    {
+     "key": "hours",
+     "label": "จำนวน ชม.",
+     "type": "number"
+    },
+    {
+     "key": "trainer",
+     "label": "ผู้สอนงาน",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "doc",
+     "label": "ศึกษาเอกสาร",
+     "type": "check"
+    },
+    {
+     "key": "teach",
+     "label": "สอน",
+     "type": "check"
+    },
+    {
+     "key": "practice",
+     "label": "ปฏิบัติจริง",
+     "type": "check"
+    }
+   ]
+  },
+  {
+   "key": "tools",
+   "label": "เรียนรู้ โปรแกรม, อุปกรณ์ หรือเครื่องมือที่ควรรู้ในการทำงาน",
+   "required": false,
+   "maxRows": 3,
+   "columns": [
+    {
+     "key": "topic",
+     "label": "หัวข้อการฝึกอบรม OJT",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "hours",
+     "label": "จำนวน ชม.",
+     "type": "number"
+    },
+    {
+     "key": "trainer",
+     "label": "ผู้สอนงาน",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "doc",
+     "label": "ศึกษาเอกสาร",
+     "type": "check"
+    },
+    {
+     "key": "teach",
+     "label": "สอน",
+     "type": "check"
+    },
+    {
+     "key": "practice",
+     "label": "ปฏิบัติจริง",
+     "type": "check"
+    }
+   ]
+  },
+  {
+   "key": "tech",
+   "label": "เรียนรู้ เทคนิคการทำงานต่าง ๆ เช่น ภาษา, ข้อควรระวัง เป็นต้น",
+   "required": false,
+   "maxRows": 3,
+   "columns": [
+    {
+     "key": "topic",
+     "label": "หัวข้อการฝึกอบรม OJT",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "hours",
+     "label": "จำนวน ชม.",
+     "type": "number"
+    },
+    {
+     "key": "trainer",
+     "label": "ผู้สอนงาน",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "doc",
+     "label": "ศึกษาเอกสาร",
+     "type": "check"
+    },
+    {
+     "key": "teach",
+     "label": "สอน",
+     "type": "check"
+    },
+    {
+     "key": "practice",
+     "label": "ปฏิบัติจริง",
+     "type": "check"
+    }
+   ]
+  },
+  {
+   "key": "practice",
+   "label": "เรียนรู้ การปฏิบัติงานจริง",
+   "required": false,
+   "maxRows": 4,
+   "columns": [
+    {
+     "key": "topic",
+     "label": "หัวข้อการฝึกอบรม OJT",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "hours",
+     "label": "จำนวน ชม.",
+     "type": "number"
+    },
+    {
+     "key": "trainer",
+     "label": "ผู้สอนงาน",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "doc",
+     "label": "ศึกษาเอกสาร",
+     "type": "check"
+    },
+    {
+     "key": "teach",
+     "label": "สอน",
+     "type": "check"
+    },
+    {
+     "key": "practice",
+     "label": "ปฏิบัติจริง",
+     "type": "check"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-HR-005.xlsx",
+  "sourceSha": "3d9b43ab76dd0313273ba3b4f7b2bf0718167a759e601904ba62ebdf037dbd5c",
+  "map": [
+   {
+    "cell": "A3",
+    "text": "{ojtType=new?(✓)|□} OJT พนักงานใหม่                    {ojtType=upskill?(✓)|□} OJT เพิ่มทักษะ หรือโอนย้ายหน้าที่"
+   },
+   {
+    "cell": "A4",
+    "text": " ชื่อผู้เข้ารับการอบรม {trainee}  ตำแหน่ง {position}  สังกัด {dept}  วันที่เริ่มอบรม {startDate:short}  วันที่สิ้นสุดการอบรม {endDate:short}"
+   },
+   {
+    "table": "jd",
+    "startRow": 8,
+    "maxRows": 5,
+    "cols": {
+     "topic": "B",
+     "hours": "C",
+     "trainer": "D",
+     "doc": "E",
+     "teach": "F",
+     "practice": "G"
+    }
+   },
+   {
+    "table": "flow",
+    "startRow": 14,
+    "maxRows": 3,
+    "cols": {
+     "topic": "B",
+     "hours": "C",
+     "trainer": "D",
+     "doc": "E",
+     "teach": "F",
+     "practice": "G"
+    }
+   },
+   {
+    "table": "manual",
+    "startRow": 18,
+    "maxRows": 5,
+    "cols": {
+     "topic": "B",
+     "hours": "C",
+     "trainer": "D",
+     "doc": "E",
+     "teach": "F",
+     "practice": "G"
+    }
+   },
+   {
+    "table": "tools",
+    "startRow": 24,
+    "maxRows": 3,
+    "cols": {
+     "topic": "B",
+     "hours": "C",
+     "trainer": "D",
+     "doc": "E",
+     "teach": "F",
+     "practice": "G"
+    }
+   },
+   {
+    "table": "tech",
+    "startRow": 28,
+    "maxRows": 3,
+    "cols": {
+     "topic": "B",
+     "hours": "C",
+     "trainer": "D",
+     "doc": "E",
+     "teach": "F",
+     "practice": "G"
+    }
+   },
+   {
+    "table": "practice",
+    "startRow": 32,
+    "maxRows": 4,
+    "cols": {
+     "topic": "B",
+     "hours": "C",
+     "trainer": "D",
+     "doc": "E",
+     "teach": "F",
+     "practice": "G"
+    }
+   },
+   {
+    "field": "e11",
+    "option": "pass",
+    "cell": "C38",
+    "text": "✓"
+   },
+   {
+    "field": "e11",
+    "option": "fail",
+    "cell": "D38",
+    "text": "✓"
+   },
+   {
+    "field": "e11_fix",
+    "cell": "E38"
+   },
+   {
+    "field": "e12",
+    "option": "pass",
+    "cell": "C39",
+    "text": "✓"
+   },
+   {
+    "field": "e12",
+    "option": "fail",
+    "cell": "D39",
+    "text": "✓"
+   },
+   {
+    "field": "e12_fix",
+    "cell": "E39"
+   },
+   {
+    "field": "e13",
+    "option": "pass",
+    "cell": "C40",
+    "text": "✓"
+   },
+   {
+    "field": "e13",
+    "option": "fail",
+    "cell": "D40",
+    "text": "✓"
+   },
+   {
+    "field": "e13_fix",
+    "cell": "E40"
+   },
+   {
+    "field": "e14",
+    "option": "pass",
+    "cell": "C41",
+    "text": "✓"
+   },
+   {
+    "field": "e14",
+    "option": "fail",
+    "cell": "D41",
+    "text": "✓"
+   },
+   {
+    "field": "e14_fix",
+    "cell": "E41"
+   },
+   {
+    "field": "e21",
+    "option": "pass",
+    "cell": "C43",
+    "text": "✓"
+   },
+   {
+    "field": "e21",
+    "option": "fail",
+    "cell": "D43",
+    "text": "✓"
+   },
+   {
+    "field": "e21_fix",
+    "cell": "E43"
+   },
+   {
+    "field": "e22",
+    "option": "pass",
+    "cell": "C44",
+    "text": "✓"
+   },
+   {
+    "field": "e22",
+    "option": "fail",
+    "cell": "D44",
+    "text": "✓"
+   },
+   {
+    "field": "e22_fix",
+    "cell": "E44"
+   },
+   {
+    "cell": "A48",
+    "text": "ลงชื่อ {@approveName} ผู้จัดการแผนก / ผู้จัดการฝ่าย",
+    "fill": "..........................................................."
+   },
+   {
+    "cell": "C49",
+    "text": "ลงชื่อ {@preparedName} ผู้ทำหน้าที่อบรม"
+   }
+  ],
+  "sample": {
+   "ojtType": "new",
+   "trainee": "นางสาวทดลอง ระบบงาน",
+   "position": "ธุรการฝ่ายขาย",
+   "dept": "SA ขายและการตลาด",
+   "startDate": "2026-11-02",
+   "endDate": "2026-11-13",
+   "jd": [
+    {
+     "topic": "บทบาทหน้าที่ธุรการฝ่ายขายตาม JD",
+     "hours": 2,
+     "trainer": "นางสาวสมใจ ขายดี",
+     "doc": true,
+     "teach": true
+    },
+    {
+     "topic": "การรับคำสั่งซื้อจากลูกค้า",
+     "hours": 3,
+     "trainer": "นายพี่เลี้ยง ตัวอย่าง",
+     "teach": true,
+     "practice": true
+    },
+    {
+     "topic": "การออกใบเสนอราคา",
+     "hours": 2,
+     "trainer": "นายพี่เลี้ยง ตัวอย่าง",
+     "doc": true,
+     "practice": true
+    }
+   ],
+   "flow": [
+    {
+     "topic": "ขั้นตอนเปิดใบสั่งขายถึงส่งของ",
+     "hours": 2,
+     "trainer": "นางสาวสมใจ ขายดี",
+     "doc": true,
+     "teach": true
+    }
+   ],
+   "manual": [
+    {
+     "topic": "FM-SA-002",
+     "hours": 1,
+     "trainer": "นายพี่เลี้ยง ตัวอย่าง",
+     "doc": true
+    }
+   ],
+   "tools": [
+    {
+     "topic": "โปรแกรมบัญชี/ระบบขาย",
+     "hours": 4,
+     "trainer": "นายไอที ตัวอย่าง",
+     "teach": true,
+     "practice": true
+    }
+   ],
+   "tech": [
+    {
+     "topic": "การสื่อสารกับลูกค้าทางโทรศัพท์",
+     "hours": 1,
+     "trainer": "นางสาวสมใจ ขายดี",
+     "teach": true
+    }
+   ],
+   "practice": [
+    {
+     "topic": "ปฏิบัติงานรับคำสั่งซื้อจริง 5 วัน",
+     "hours": 40,
+     "trainer": "นายพี่เลี้ยง ตัวอย่าง",
+     "practice": true
+    }
+   ],
+   "e11": "pass",
+   "e12": "pass",
+   "e13": "fail",
+   "e13_fix": "ผ่านแล้ว 20/11/2569",
+   "e14": "pass",
+   "e21": "pass",
+   "e22": "pass"
+  },
+  "sheets": [
+   "FM-HR-005 Rev.0"
+  ]
+ }
+}

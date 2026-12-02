@@ -438,7 +438,7 @@ pub async fn evaluate(st: &S) -> Value {
     let Ok(c) = st.db.get().await else { return json!({ "error": "เชื่อมต่อฐานข้อมูลไม่ได้" }) };
     let ctl = doccontrol::control_map(st).await;
     let mut reg: HashMap<String, (String, bool)> = HashMap::new(); // code → (Rev. ทะเบียน, ยกเลิกใช้)
-    for d in &st.manifest {
+    for d in st.manifest.iter() {
         let code = d["code"].as_str().unwrap_or("").to_string();
         let mut o = d.clone();
         ctl.apply(&code, &mut o);
@@ -460,7 +460,7 @@ pub async fn evaluate(st: &S) -> Value {
     // เลข Rev. ในไฟล์ / ชื่อไฟล์ / การอ้างถึงเอกสารอื่น
     let mut issues: Vec<Value> = vec![];
     let (mut scanned, mut unscannable) = (0, 0);
-    for d in &st.manifest {
+    for d in st.manifest.iter() {
         let code = d["code"].as_str().unwrap_or("").to_string();
         let Some((reg_rev, obsolete)) = reg.get(&code).cloned() else { continue };
         if obsolete { continue; }

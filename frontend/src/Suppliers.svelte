@@ -146,9 +146,12 @@
   }
 </script>
 
-<div class="cat-head">
-  <h2 class="cat-title inline-flex items-center gap-2"><Icon name="truck" size={20} /> ผู้ขายและการประเมิน</h2>
-  <p class="cat-desc">ISO 9001:2015 ข้อ 8.4 — ทะเบียนผู้ให้บริการภายนอกที่อนุมัติ · เกณฑ์ประเมิน คุณภาพ 40% · การส่งมอบ 30% · ราคา 15% · บริการ 15% → เกรด A ≥ 85 · B 70–84 · C 50–69 · D &lt; 50 · ประเมินซ้ำตามรอบ</p>
+<div class="cat-head has-act">
+  <div class="min-w-0">
+    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="truck" size={20} /> ผู้ขายและการประเมิน</h2>
+    <p class="cat-desc">ISO 9001:2015 ข้อ 8.4 — ทะเบียนผู้ให้บริการภายนอกที่อนุมัติ · เกณฑ์ประเมิน คุณภาพ 40% · การส่งมอบ 30% · ราคา 15% · บริการ 15% → เกรด A ≥ 85 · B 70–84 · C 50–69 · D &lt; 50 · ประเมินซ้ำตามรอบ</p>
+  </div>
+  <div class="cat-act">{#if me && me.role !== 'viewer'}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={openCreate}><Icon name="plus" size={15} /> ขึ้นทะเบียนผู้ขาย</button>{/if}</div>
 </div>
 
 <div class="stat-row">
@@ -161,10 +164,6 @@
 
 <div class="type-tabs">
   <div class="relative flex-1 max-w-[420px]"><span class="search-ic"><Icon name="search" size={16} /></span><input class="cat-search !mb-0 pl-[38px]" placeholder="ค้นหารหัส ชื่อ สินค้า/บริการ ผู้ติดต่อ…" bind:value={q} /></div>
-  <span class="flex-1"></span>
-  {#if me && me.role !== 'viewer'}
-    <button class="mbtn accent inline-flex items-center gap-1.5" on:click={openCreate}><Icon name="plus" size={15} /> ขึ้นทะเบียนผู้ขาย</button>
-  {/if}
 </div>
 <div class="dept-chips">
   {#each FILTERS as [k, label]}<button class="dept-chip {filter === k ? 'active' : ''}" on:click={() => (filter = k)}>{label} <span class="dc-n">{counts[k]}</span></button>{/each}

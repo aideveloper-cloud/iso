@@ -100,7 +100,7 @@
             {#if s.location}<span class="mnote !m-0">{s.location}</span>{/if}
           </div>
           <div class="font-bold text-[13px]">{s.issue}</div>
-          <div class="text-[13px] mt-1">{s.suggestion}</div>
+          <div class="text-[13px] mt-1 whitespace-pre-line">{s.suggestion}</div>
           {#if s.find}
             <div class="ai-diff">
               <div><span class="lbl">เดิม</span><del>{s.find}</del></div>

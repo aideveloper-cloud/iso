@@ -1,0 +1,300 @@
+{
+ "form_code": "FM-PU-006",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ใบขอเบิก",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ตรวจสอบ"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติให้เบิก"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "requester",
+   "label": "ชื่อผู้ขอเบิก",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "employee",
+   "fill": {
+    "dept": "dept"
+   }
+  },
+  {
+   "key": "reqDate",
+   "label": "วันที่ขอเบิก",
+   "type": "date",
+   "required": true
+  },
+  {
+   "key": "dept",
+   "label": "แผนกที่ขอเบิก",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "dept"
+  },
+  {
+   "key": "recorder",
+   "label": "ผู้บันทึก",
+   "type": "lookup",
+   "source": "employee"
+  },
+  {
+   "key": "purpose",
+   "label": "วัตถุประสงค์ในการเบิก",
+   "type": "text",
+   "span": 8
+  },
+  {
+   "key": "receiveDate",
+   "label": "วันที่รับของ",
+   "type": "date"
+  },
+  {
+   "key": "category",
+   "label": "ประเภท",
+   "type": "checkbox",
+   "required": true,
+   "options": [
+    {
+     "value": "raw",
+     "label": "วัตถุดิบ"
+    },
+    {
+     "value": "factory",
+     "label": "วัสดุสิ้นเปลืองในโรงงาน"
+    },
+    {
+     "value": "asset",
+     "label": "ทรัพย์สินถาวร"
+    },
+    {
+     "value": "goods",
+     "label": "สินค้า"
+    },
+    {
+     "value": "office",
+     "label": "วัสดุสิ้นเปลืองสำนักงาน"
+    },
+    {
+     "value": "other",
+     "label": "อื่นๆ"
+    }
+   ],
+   "otherKey": "categoryOther",
+   "span": 12
+  },
+  {
+   "key": "receiver",
+   "label": "ผู้รับของ",
+   "type": "lookup",
+   "source": "employee"
+  },
+  {
+   "key": "receivedAt",
+   "label": "วันที่รับของ (ลงนาม)",
+   "type": "date"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "items",
+   "label": "รายการ",
+   "required": true,
+   "maxRows": 22,
+   "columns": [
+    {
+     "key": "assetCode",
+     "label": "รหัสทรัพย์สิน",
+     "type": "text"
+    },
+    {
+     "key": "product",
+     "label": "รายการ (PRODUCT)",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "qty",
+     "label": "จำนวน (QTY)",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "price",
+     "label": "ราคา/หน่วย",
+     "type": "number"
+    },
+    {
+     "key": "amount",
+     "label": "จำนวนเงิน",
+     "type": "number"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-PU-006.xlsx",
+  "sourceSha": "b8a6a90a5c9eff2ce7754edd21e549b8fa3a17d04895044f6faa27bc250f1317",
+  "map": [
+   {
+    "field": "requester",
+    "cell": "D9"
+   },
+   {
+    "field": "reqDate",
+    "cell": "K9"
+   },
+   {
+    "field": "dept",
+    "cell": "D10"
+   },
+   {
+    "field": "recorder",
+    "cell": "K10"
+   },
+   {
+    "field": "purpose",
+    "cell": "E11"
+   },
+   {
+    "field": "receiveDate",
+    "cell": "K11"
+   },
+   {
+    "field": "category",
+    "option": "raw",
+    "cell": "C12",
+    "text": "✓"
+   },
+   {
+    "field": "category",
+    "option": "factory",
+    "cell": "E12",
+    "text": "✓"
+   },
+   {
+    "field": "category",
+    "option": "asset",
+    "cell": "H12",
+    "text": "✓"
+   },
+   {
+    "field": "category",
+    "option": "goods",
+    "cell": "C13",
+    "text": "✓"
+   },
+   {
+    "field": "category",
+    "option": "office",
+    "cell": "E13",
+    "text": "✓"
+   },
+   {
+    "field": "category",
+    "option": "other",
+    "cell": "H13",
+    "text": "✓"
+   },
+   {
+    "cell": "I13",
+    "text": "อื่นๆ {categoryOther}",
+    "fill": "........................................................"
+   },
+   {
+    "table": "items",
+    "startRow": 17,
+    "maxRows": 22,
+    "cols": {
+     "#": "B",
+     "assetCode": "D",
+     "product": "E",
+     "qty": "I",
+     "price": "K",
+     "amount": "L"
+    }
+   },
+   {
+    "cell": "B41",
+    "text": "( {@preparedName} )",
+    "fill": "                              "
+   },
+   {
+    "cell": "E41",
+    "text": "( {receiver} )",
+    "fill": "                              "
+   },
+   {
+    "cell": "H41",
+    "text": "( {@reviewName} )",
+    "fill": "                              "
+   },
+   {
+    "cell": "K41",
+    "text": "( {@approveName} )",
+    "fill": "                              "
+   },
+   {
+    "cell": "B42",
+    "text": "{@submittedAt:short}",
+    "fill": "............/............./............."
+   },
+   {
+    "cell": "E42",
+    "text": "{receivedAt:short}",
+    "fill": "............/............./............."
+   },
+   {
+    "cell": "H42",
+    "text": "{@reviewAt:short}",
+    "fill": "............/............./............."
+   },
+   {
+    "cell": "K42",
+    "text": "{@approveAt:short}",
+    "fill": "............/............./............."
+   }
+  ],
+  "sample": {
+   "requester": "สมหญิง ใจงาม",
+   "reqDate": "2026-11-06",
+   "dept": "QC ควบคุมคุณภาพ",
+   "recorder": "มาลี ธุรการ",
+   "purpose": "ใช้ตรวจวัดลวดในห้อง QC",
+   "receiveDate": "2026-11-10",
+   "category": [
+    "raw",
+    "other"
+   ],
+   "categoryOther": "อุปกรณ์วัด",
+   "receiver": "สมชาย รับของ",
+   "receivedAt": "2026-11-10",
+   "items": [
+    {
+     "assetCode": "",
+     "product": "เวอร์เนียร์ดิจิทัล 150 มม.",
+     "qty": "2",
+     "price": "1,850",
+     "amount": "3,700"
+    },
+    {
+     "assetCode": "AS-0012",
+     "product": "ถุงมือผ้า",
+     "qty": "10 คู่",
+     "price": "25",
+     "amount": "250"
+    }
+   ]
+  }
+ }
+}

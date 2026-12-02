@@ -1,13 +1,12 @@
 <script>
   import { onMount, createEventDispatcher } from 'svelte'
   import { api } from './lib/api.js'
-  import { DEPTS, DEPTNAME, matchesQuery } from './lib/const.js'
+  import { DEPTS, DEPTNAME, matchesQuery, typesOf, typeLabel } from './lib/const.js'
   import Icon from './Icon.svelte'
   export let docs = []
   const dispatch = createEventDispatcher()
 
-  const TYPES = ['QM', 'QP', 'WI', 'FM']
-  const TYPE_LABEL = { QM: 'คู่มือคุณภาพ', QP: 'ระเบียบปฏิบัติ', WI: 'วิธีปฏิบัติงาน', FM: 'แบบฟอร์ม' }
+  $: TYPES = typesOf(docs)
 
   let q = '', ft = '', fd = '', onlyIssues = false
   let actions = []
@@ -25,7 +24,6 @@
     if (d.openChange) list.push({ t: `${d.openChange.refNo} รออนุมัติ`, c: 'warn' })
     if (d.unreg) list.push({ t: 'นอกทะเบียน', c: 'warn' })
     if (d.missing) list.push({ t: 'ไฟล์หาย', c: 'red' })
-    if (d.dup > 1) list.push({ t: `ไฟล์ซ้ำ ${d.dup}`, c: 'warn' })
     if (openByDoc[d.code]) list.push({ t: `CAR/DAR/PAR ค้าง ${openByDoc[d.code]}`, c: 'red' })
     return list
   }
@@ -62,7 +60,7 @@
 
 <div class="controls no-print">
   <div class="search-wrap"><span class="search-ic"><Icon name="search" size={16} /></span><input placeholder="ค้นหา รหัส หรือ ชื่อเอกสาร..." bind:value={q} /></div>
-  <select bind:value={ft}><option value="">ทุกประเภท</option>{#each TYPES as t}<option value={t}>{TYPE_LABEL[t]} ({t})</option>{/each}</select>
+  <select bind:value={ft}><option value="">ทุกประเภท</option>{#each TYPES as t}<option value={t}>{typeLabel(t)} ({t})</option>{/each}</select>
   <select bind:value={fd}><option value="">ทุกแผนก</option>{#each DEPTS as d}<option value={d}>{DEPTNAME[d]}</option>{/each}</select>
   <label class="issue-toggle"><input type="checkbox" bind:checked={onlyIssues} /> เฉพาะที่มีประเด็น</label>
   {#if q || ft || fd || onlyIssues}<button class="clearbtn inline-flex items-center gap-1.5" on:click={clearFilters}><Icon name="x" size={14} /> ล้าง</button>{/if}

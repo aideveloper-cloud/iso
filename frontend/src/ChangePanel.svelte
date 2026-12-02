@@ -146,7 +146,7 @@
     {/if}
     {#if !can.approve && change.status === 'approve'}
       <span class="mnote">
-        {change.preparedBy === me?.empCode ? 'รอผู้อื่นอนุมัติ — ผู้จัดทำลงนามขั้นนี้เองไม่ได้' : 'รอผู้อนุมัติลงนาม'}
+        รอผู้อนุมัติลงนาม
       </span>
     {/if}
   </div>

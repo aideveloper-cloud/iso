@@ -71,9 +71,12 @@
   }
 </script>
 
-<div class="cat-head">
-  <h2 class="cat-title inline-flex items-center gap-2"><Icon name="user" size={20} /> Training matrix</h2>
-  <p class="cat-desc">ISO 9001:2015 ข้อ 7.2 — กำหนดว่าแต่ละแผนก/ตำแหน่งต้องผ่านการอบรมหรือรับทราบเอกสารอะไร แล้วดูว่าใครยังขาด · ข้อมูลจาก FM-HR-008 การรับทราบเอกสาร และบันทึกการอบรมนอกระบบ</p>
+<div class="cat-head has-act">
+  <div class="min-w-0">
+    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="user" size={20} /> Training matrix</h2>
+    <p class="cat-desc">ISO 9001:2015 ข้อ 7.2 — กำหนดว่าแต่ละแผนก/ตำแหน่งต้องผ่านการอบรมหรือรับทราบเอกสารอะไร แล้วดูว่าใครยังขาด · ข้อมูลจาก FM-HR-008 การรับทราบเอกสาร และบันทึกการอบรมนอกระบบ</p>
+  </div>
+  <div class="cat-act">{#if data?.canManage}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => newRecord()}><Icon name="plus" size={15} /> บันทึกการอบรม</button>{/if}</div>
 </div>
 {#if err}<div class="merr"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
 {#if msg}<div class="save-ok">{msg}</div>{/if}
@@ -89,7 +92,6 @@
     <div class="subtabs">
       {#each [['matrix', 'Matrix'], ['reqs', `ข้อกำหนดการอบรม (${reqs.length})`]] as [k, l]}<button class="st-btn {view === k ? 'active' : ''}" on:click={() => (view = k)}>{l}</button>{/each}
       <span class="flex-1"></span>
-      <button class="mbtn inline-flex items-center gap-1.5" on:click={() => newRecord()}><Icon name="plus" size={14} /> บันทึกการอบรม</button>
     </div>
   {/if}
 

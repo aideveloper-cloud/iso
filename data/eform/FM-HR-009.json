@@ -1,0 +1,939 @@
+{
+ "form_code": "FM-HR-009",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "แบบให้คะแนนสอบสัมภาษณ์",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้ตรวจสอบ/ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "candidate",
+   "label": "ชื่อผู้สมัคร",
+   "type": "text",
+   "required": true,
+   "span": 6
+  },
+  {
+   "key": "position",
+   "label": "ตำแหน่งที่สมัคร",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:position"
+  },
+  {
+   "key": "company",
+   "label": "บริษัท",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "interviewDate",
+   "label": "วันที่สัมภาษณ์",
+   "type": "date",
+   "required": true,
+   "span": 6
+  },
+  {
+   "key": "sec1",
+   "label": "ส่วนที่ 1. ประเมินพฤติกรรม: กรุณาระบุผลคะแนนการประเมินผลสัมภาษณ์ในแต่ละหัวข้อ โดยเรียงลำดับคะแนนจากน้อยไปหามาก (คะแนน 1–5)",
+   "type": "section"
+  },
+  {
+   "key": "q1",
+   "no": "1",
+   "label": "บุคลิกลักษณะ: รูปร่างหน้าตา การวางตัว ความเป็นผู้ใหญ่ กิริยามารยาท การแต่งตัว การเตรียมตัว ความกระฉับกระเฉง",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "q2",
+   "no": "2",
+   "label": "คุณวุฒิการศึกษา: ความเหมาะสมของสาขาวิชากับงาน ประโยชน์ที่ใช้งานได้ ระดับการศึกษาที่เหมาะสมกับตำแหน่ง",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "q3",
+   "no": "3",
+   "label": "ประสบการณ์: ความเข้าใจในงาน ทักษะความชำนาญ เทคนิคที่เกี่ยวข้อง ขีดความสามารถที่มี การปรับใช้งาน",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "q4",
+   "no": "4",
+   "label": "ความเชื่อมั่น ปฎิภาณไหวพริบ: การริเริ่มสร้างสรรค์ ความฉลาดเฉลียว การแก้ไขปัญหา ความมีเหตุมีผล การสื่อความหมาย การโน้มน้าวใจ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "q5",
+   "no": "5",
+   "label": "ความสนใจในตำแหน่ง: ความรอบรู้ในงาน ความชำนาญเทคนิคที่เกี่ยวข้อง ความตั้งใจจริงต่องาน แรงจูงใจ ความทะเยอทะยาน",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "q6",
+   "no": "6",
+   "label": "พฤติกรรม/การแสดงออก: การปรับตัว อุปนิสัย มนุษย์สัมพันธ์ การทำงานกับผู้อื่น ความละเอียดรอบคอบ การควบคุมอารมณ์ได้ ความสุจริต",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "q7",
+   "no": "7",
+   "label": "ความวางใจได้/ทำงานโดยอิสระ: ความน่าเชื่อถือและความรับผิดชอบในงาน",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "q8",
+   "no": "8",
+   "label": "ความเป็นผู้นำ/การเผชิญแรงกดดัน: ความสามารถในการตัดสินใจในสถานการณ์ที่มีแรงกดดัน และการแก้ไขปัญหาเฉพาะหน้า",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "q9",
+   "no": "9",
+   "label": "การบริหาร/การวางแผนงาน: ความสามารถในการวางแผนงาน การจัดการเวลา รวมถึงการใช้ทรัพยากรอย่างเหมาะสม",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "q10",
+   "no": "10",
+   "label": "วิสัยทัศน์มองไกล/มุ่งมั่นความสำเร็จ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "1",
+     "label": "1"
+    },
+    {
+     "value": "2",
+     "label": "2"
+    },
+    {
+     "value": "3",
+     "label": "3"
+    },
+    {
+     "value": "4",
+     "label": "4"
+    },
+    {
+     "value": "5",
+     "label": "5"
+    }
+   ]
+  },
+  {
+   "key": "total",
+   "label": "รวมคะแนน (เต็ม 50)",
+   "type": "number",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "sec2",
+   "label": "ส่วนที่ 2. การทดสอบอื่นๆ",
+   "type": "section"
+  },
+  {
+   "key": "typingTh",
+   "label": "ความสามารถพิเศษ/ ผลการทดสอบ พิมพ์ดีดไทย (คำ/นาที)",
+   "type": "number",
+   "span": 6
+  },
+  {
+   "key": "typingEn",
+   "label": "พิมพ์อังกฤษ (คำ/นาที)",
+   "type": "number",
+   "span": 6
+  },
+  {
+   "key": "computer",
+   "label": "การใช้คอมพิวเตอร์",
+   "type": "lookup",
+   "source": "list:computer_skill",
+   "multiple": true
+  },
+  {
+   "key": "language",
+   "label": "การทดสอบภาษา (ระบุภาษา)",
+   "type": "lookup",
+   "source": "list:language",
+   "multiple": true
+  },
+  {
+   "key": "opinion",
+   "label": "ความเห็นต่อผู้สมัคร",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "suitable",
+     "label": "เหมาะสมกับตำแหน่งที่สมัคร"
+    },
+    {
+     "value": "reserve",
+     "label": "สำรองอันดับที่"
+    },
+    {
+     "value": "unsuitable",
+     "label": "ยังไม่เหมาะสมกับตำแหน่งที่สมัคร"
+    }
+   ]
+  },
+  {
+   "key": "reserveNo",
+   "label": "สำรองอันดับที่",
+   "type": "number",
+   "span": 3
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "docx",
+  "source": "docs/_fill/FM-HR-009.docx",
+  "sourceSha": "b32c8881c92b869367b307a6839654d88f2de4f678f7b17f7f76c68ce1b47d94",
+  "map": [
+   {
+    "step": "approve",
+    "date": {
+     "after": "..................................................",
+     "nth": 3
+    }
+   },
+   {
+    "meta": "submittedAt",
+    "after": "วันที่",
+    "nth": 1
+   },
+   {
+    "field": "opinion",
+    "option": "unsuitable",
+    "anchor": "ยังไม่เหมาะสมกับตำแหน่งที่สมัคร",
+    "find": "f09d",
+    "with": "f0d6"
+   },
+   {
+    "step": "approve",
+    "position": {
+     "after": ".............................................",
+     "nth": 3
+    }
+   },
+   {
+    "meta": "preparedPosition",
+    "after": "ตำแหน่ง",
+    "nth": 4
+   },
+   {
+    "field": "opinion",
+    "option": "reserve",
+    "anchor": "สำรองอันดับที่",
+    "find": "f09d",
+    "with": "f0d6"
+   },
+   {
+    "field": "reserveNo",
+    "after": "สำรองอันดับที่"
+   },
+   {
+    "step": "approve",
+    "name": {
+     "after": ".......................................................",
+     "nth": 2
+    }
+   },
+   {
+    "field": "opinion",
+    "option": "suitable",
+    "anchor": "เหมาะสมกับตำแหน่งที่สมัคร",
+    "find": "f09d",
+    "with": "f0d6"
+   },
+   {
+    "meta": "preparedName",
+    "after": "ชื่อ",
+    "nth": 3
+   },
+   {
+    "field": "language",
+    "after": "ระบุภาษา"
+   },
+   {
+    "field": "computer",
+    "after": "การใช้คอมพิวเตอร์"
+   },
+   {
+    "field": "typingEn",
+    "after": "พิมพ์อังกฤษ"
+   },
+   {
+    "field": "typingTh",
+    "after": "พิมพ์ดีดไทย"
+   },
+   {
+    "field": "total",
+    "docTable": 0,
+    "row": 12,
+    "col": 1
+   },
+   {
+    "field": "q10",
+    "option": "5",
+    "docTable": 0,
+    "row": 11,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q10",
+    "option": "4",
+    "docTable": 0,
+    "row": 11,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q10",
+    "option": "3",
+    "docTable": 0,
+    "row": 11,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q10",
+    "option": "2",
+    "docTable": 0,
+    "row": 11,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q10",
+    "option": "1",
+    "docTable": 0,
+    "row": 11,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q9",
+    "option": "5",
+    "docTable": 0,
+    "row": 10,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q9",
+    "option": "4",
+    "docTable": 0,
+    "row": 10,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q9",
+    "option": "3",
+    "docTable": 0,
+    "row": 10,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q9",
+    "option": "2",
+    "docTable": 0,
+    "row": 10,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q9",
+    "option": "1",
+    "docTable": 0,
+    "row": 10,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q8",
+    "option": "5",
+    "docTable": 0,
+    "row": 9,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q8",
+    "option": "4",
+    "docTable": 0,
+    "row": 9,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q8",
+    "option": "3",
+    "docTable": 0,
+    "row": 9,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q8",
+    "option": "2",
+    "docTable": 0,
+    "row": 9,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q8",
+    "option": "1",
+    "docTable": 0,
+    "row": 9,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q7",
+    "option": "5",
+    "docTable": 0,
+    "row": 8,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q7",
+    "option": "4",
+    "docTable": 0,
+    "row": 8,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q7",
+    "option": "3",
+    "docTable": 0,
+    "row": 8,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q7",
+    "option": "2",
+    "docTable": 0,
+    "row": 8,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q7",
+    "option": "1",
+    "docTable": 0,
+    "row": 8,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q6",
+    "option": "5",
+    "docTable": 0,
+    "row": 7,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q6",
+    "option": "4",
+    "docTable": 0,
+    "row": 7,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q6",
+    "option": "3",
+    "docTable": 0,
+    "row": 7,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q6",
+    "option": "2",
+    "docTable": 0,
+    "row": 7,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q6",
+    "option": "1",
+    "docTable": 0,
+    "row": 7,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q5",
+    "option": "5",
+    "docTable": 0,
+    "row": 6,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q5",
+    "option": "4",
+    "docTable": 0,
+    "row": 6,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q5",
+    "option": "3",
+    "docTable": 0,
+    "row": 6,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q5",
+    "option": "2",
+    "docTable": 0,
+    "row": 6,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q5",
+    "option": "1",
+    "docTable": 0,
+    "row": 6,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q4",
+    "option": "5",
+    "docTable": 0,
+    "row": 5,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q4",
+    "option": "4",
+    "docTable": 0,
+    "row": 5,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q4",
+    "option": "3",
+    "docTable": 0,
+    "row": 5,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q4",
+    "option": "2",
+    "docTable": 0,
+    "row": 5,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q4",
+    "option": "1",
+    "docTable": 0,
+    "row": 5,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q3",
+    "option": "5",
+    "docTable": 0,
+    "row": 4,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q3",
+    "option": "4",
+    "docTable": 0,
+    "row": 4,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q3",
+    "option": "3",
+    "docTable": 0,
+    "row": 4,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q3",
+    "option": "2",
+    "docTable": 0,
+    "row": 4,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q3",
+    "option": "1",
+    "docTable": 0,
+    "row": 4,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q2",
+    "option": "5",
+    "docTable": 0,
+    "row": 3,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q2",
+    "option": "4",
+    "docTable": 0,
+    "row": 3,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q2",
+    "option": "3",
+    "docTable": 0,
+    "row": 3,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q2",
+    "option": "2",
+    "docTable": 0,
+    "row": 3,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q2",
+    "option": "1",
+    "docTable": 0,
+    "row": 3,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q1",
+    "option": "5",
+    "docTable": 0,
+    "row": 2,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q1",
+    "option": "4",
+    "docTable": 0,
+    "row": 2,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q1",
+    "option": "3",
+    "docTable": 0,
+    "row": 2,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q1",
+    "option": "2",
+    "docTable": 0,
+    "row": 2,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q1",
+    "option": "1",
+    "docTable": 0,
+    "row": 2,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "interviewDate",
+    "after": "วันที่สัมภาษณ์",
+    "format": "long"
+   },
+   {
+    "field": "company",
+    "after": "บริษัท"
+   },
+   {
+    "field": "position",
+    "after": "ตำแหน่งที่สมัคร"
+   },
+   {
+    "field": "candidate",
+    "after": "ชื่อผู้สมัคร"
+   }
+  ],
+  "sample": {
+   "candidate": "นายสมมติ ทดสอบระบบ",
+   "position": "เจ้าหน้าที่ฝ่ายขาย",
+   "company": "บริษัท เค การ์เด้น แอนด์ เฟนซ์ จำกัด",
+   "interviewDate": "2026-11-06",
+   "q1": "4",
+   "q2": "3",
+   "q3": "5",
+   "q4": "4",
+   "q5": "2",
+   "q6": "4",
+   "q7": "3",
+   "q8": "1",
+   "q9": "4",
+   "q10": "5",
+   "total": 35,
+   "typingTh": 35,
+   "typingEn": 28,
+   "computer": [
+    "Word",
+    "Excel"
+   ],
+   "language": [
+    "อังกฤษ"
+   ],
+   "opinion": "reserve",
+   "reserveNo": 2
+  }
+ }
+}

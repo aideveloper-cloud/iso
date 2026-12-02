@@ -1,5 +1,6 @@
 // ควบคุมการเปลี่ยนแปลงเอกสาร (Document Change Control, ISO 9001:2015 ข้อ 7.5.2–7.5.3)
 //   คำขอเปลี่ยนแปลง (DCR): ผู้จัดทำส่งไฟล์ฉบับร่าง → ผู้อนุมัติ → มีผลบังคับใช้ (สร้างเวอร์ชันใหม่ + Rev. ใหม่)
+//   ผู้ส่งที่มีสิทธิ์อนุมัติ (approver/admin) → มีผลทันทีตอนส่ง ไม่ต้องรอใคร (ยังบันทึกเป็น DCR และขั้นอนุมัติครบ)
 //   ทุกขั้นลงนามด้วยผู้ใช้ที่ login + กรอก PIN ซ้ำ และบันทึก SHA-256 ของไฟล์ที่ลงนาม
 //   ยกเลิกใช้ (Obsolete) / นำกลับมาใช้ — กันการนำเอกสารที่ไม่ใช้แล้วไปใช้โดยไม่ตั้งใจ
 use crate::eform::{self, AuthUser};
@@ -92,13 +93,12 @@ fn change_json(r: &tokio_postgres::Row) -> Value {
     })
 }
 
-/// สิทธิ์ของผู้ใช้ต่อคำขอนี้ — ผู้จัดทำอนุมัติคำขอของตนเองไม่ได้ (ยกเว้นผู้ดูแลระบบ ตามกติกาเดียวกับ e-form)
+/// สิทธิ์ของผู้ใช้ต่อคำขอนี้ — ผู้มีสิทธิ์อนุมัติอนุมัติได้ทุกคำขอ รวมถึงของตนเอง (ส่งเองก็มีผลทันทีอยู่แล้ว)
 fn can_flags(u: &AuthUser, ch: &Value) -> Value {
     let status = ch["status"].as_str().unwrap_or("");
     let own = ch["preparedBy"].as_str() == Some(u.emp_code.as_str());
-    let other = eform::is_admin(&u.role) || !own;
     json!({
-        "approve": status == "approve" && eform::can_approve(&u.role) && other,
+        "approve": status == "approve" && eform::can_approve(&u.role),
         "resubmit": status == "returned" && own,
         "cancel": is_open(status) && (own || eform::is_admin(&u.role)),
     })
@@ -221,7 +221,7 @@ pub async fn control_map(st: &S) -> ControlMap {
     m
 }
 
-async fn current_rev(st: &S, c: &impl deadpool_postgres::GenericClient, code: &str) -> String {
+pub(crate) async fn current_rev(st: &S, c: &impl deadpool_postgres::GenericClient, code: &str) -> String {
     let r = c.query_opt("SELECT rev FROM versions WHERE doc_code=$1 AND rev<>'' ORDER BY version DESC LIMIT 1", &[&code]).await.ok().flatten();
     match r {
         Some(r) => r.get(0),
@@ -335,6 +335,56 @@ async fn draft_of(st: &S, client: &impl deadpool_postgres::GenericClient, u: &Au
     }
 }
 
+/// ทำให้คำขอมีผลบังคับใช้: สร้างเวอร์ชัน + Rev. ใหม่, แจกจ่ายให้รับทราบ, เรียกคืนสำเนาฉบับเก่า
+async fn make_effective(st: &S, client: &impl deadpool_postgres::GenericClient, id: i64, ch: &Value, bytes: &[u8], u: &AuthUser, now: &str) -> Result<(), Response> {
+    let code = ch["docCode"].as_str().unwrap_or("").to_string();
+    let origin = st.by_code.get(&code).and_then(|d| d["path"].as_str()).filter(|p| !p.is_empty()).map(|p| st.docs_root.join(p));
+    let eff = today_th();
+    // ชื่อไฟล์ของ Rev. ใหม่ระบุเลข Rev. ใหม่ (ไฟล์ร่างมักใช้ชื่อเดิมที่ยังเป็น Rev. ก่อนหน้า)
+    let filename = crate::revscan::rename_rev(ch["filename"].as_str().unwrap_or(""), ch["newRev"].as_str().unwrap_or(""));
+    let new_rev = ch["newRev"].as_str().unwrap_or("");
+    let nv = NewVersion {
+        code: &code,
+        filename: &filename,
+        ext: ch["ext"].as_str().unwrap_or(""),
+        source: ch["source"].as_str().unwrap_or("upload"),
+        note: ch["note"].as_str().unwrap_or(""),
+        signer_code: ch["preparedBy"].as_str().unwrap_or(""),
+        signer_name: ch["preparedName"].as_str().unwrap_or(""),
+        signer_role: ch["preparedPosition"].as_str().unwrap_or(""),
+        rev: new_rev,
+        effective_date: &eff,
+        change_id: id,
+        approved_by: &u.name,
+        approved_at: now,
+    };
+    let (version, _) = crate::save_new_version(st, &nv, bytes, origin.as_deref()).await?;
+    let _ = client.execute("UPDATE doc_changes SET version=$2,closed_at=$3 WHERE id=$1", &[&id, &version, &now]).await;
+    // แจกจ่าย Rev. ใหม่: ส่งคำขอรับทราบให้ทุกคนในรายชื่อ (7.5.3)
+    crate::acks::on_effective(st, client, &code, version, new_rev, &u.name).await;
+    crate::aichat::reindex_soon(st);
+    // สำเนาที่พิมพ์/ดาวน์โหลดของฉบับเก่าต้องเรียกคืน (7.5.3.2 d)
+    crate::revcontrol::on_effective(client, &code, version, new_rev).await;
+    Ok(())
+}
+
+/// ผู้ส่งมีสิทธิ์อนุมัติ → มีผลทันทีโดยไม่ต้องรอคนอื่น (ลงนาม PIN ครั้งเดียวตอนส่ง, ยังเก็บประวัติ DCR ครบ)
+async fn self_approve(st: &S, client: &impl deadpool_postgres::GenericClient, u: &AuthUser, id: i64) -> Result<(), Response> {
+    if !eform::can_approve(&u.role) { return Ok(()); }
+    let Some((ch, stored)) = load_change(client, id).await else { return Ok(()) };
+    let bytes = fs::read(changes_dir(st).join(&stored)).map_err(|_| err(StatusCode::INTERNAL_SERVER_ERROR, "ไม่พบไฟล์ฉบับร่างในระบบ"))?;
+    let now = now_iso();
+    let n = client.execute("UPDATE doc_changes SET status='effective',updated_at=$2 WHERE id=$1 AND status='approve'", &[&id, &now]).await.unwrap_or(0);
+    if n == 0 { return Ok(()); }
+    if let Err(r) = make_effective(st, client, id, &ch, &bytes, u, &now).await {
+        let _ = client.execute("UPDATE doc_changes SET status='approve',updated_at=$2 WHERE id=$1", &[&id, &now]).await;
+        return Err(r);
+    }
+    add_step(client, id, "approve", "pass", u, "อนุมัติทันที (ผู้ส่งมีสิทธิ์อนุมัติ)", ch["sha256"].as_str().unwrap_or("")).await;
+    let _ = eform::audit(client, u, "dcr_self_approve", "doc_change", &id.to_string(), ch["refNo"].as_str().unwrap_or("")).await;
+    Ok(())
+}
+
 /// ส่งคำขอเปลี่ยนแปลงเอกสาร (ผู้จัดทำลงนาม) → รออนุมัติ
 pub async fn create(Path(code): Path<String>, State(st): State<S>, Extension(u): Extension<AuthUser>, Json(mut b): Json<ChangeReq>) -> Response {
     let Some(doc) = st.by_code.get(&code).cloned() else { return err(StatusCode::NOT_FOUND, "ไม่พบเอกสาร") };
@@ -387,7 +437,9 @@ pub async fn create(Path(code): Path<String>, State(st): State<S>, Extension(u):
     };
     add_step(&client, id, "submit", "submit", &u, &reason, &sha).await;
     if let Some(eid) = b.editId { crate::editsession::finish(&st, &client, eid).await; }
+    crate::editsession::drop_stale(&st, &client, &code, &u.emp_code).await;
     let _ = eform::audit(&client, &u, "dcr_submit", "doc_change", &id.to_string(), &format!("{ref_no} {code} {from_rev}→{new_rev}")).await;
+    if let Err(r) = self_approve(&st, &client, &u, id).await { return r; }
     detail_resp(&st, &u, id).await
 }
 
@@ -406,7 +458,7 @@ pub async fn act(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extensi
     let can = can_flags(&u, &ch);
     let step = match status.as_str() {
         "approve" if can["approve"] == json!(true) => "approve",
-        "approve" => return err(StatusCode::FORBIDDEN, "ไม่มีสิทธิ์อนุมัติ (ผู้จัดทำอนุมัติคำขอของตนเองไม่ได้)"),
+        "approve" => return err(StatusCode::FORBIDDEN, "ไม่มีสิทธิ์อนุมัติ"),
         _ => return err(StatusCode::BAD_REQUEST, "คำขอนี้ไม่ได้อยู่ในขั้นรออนุมัติ"),
     };
     if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
@@ -428,39 +480,9 @@ pub async fn act(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extensi
     if n == 0 { return err(StatusCode::CONFLICT, "คำขอนี้ถูกดำเนินการไปแล้ว — โหลดหน้าใหม่"); }
 
     if next == "effective" {
-        let code = ch["docCode"].as_str().unwrap_or("").to_string();
-        let origin = st.by_code.get(&code).and_then(|d| d["path"].as_str()).filter(|p| !p.is_empty()).map(|p| st.docs_root.join(p));
-        let eff = today_th();
-        // ชื่อไฟล์ของ Rev. ใหม่ระบุเลข Rev. ใหม่ (ไฟล์ร่างมักใช้ชื่อเดิมที่ยังเป็น Rev. ก่อนหน้า)
-        let filename = crate::revscan::rename_rev(ch["filename"].as_str().unwrap_or(""), ch["newRev"].as_str().unwrap_or(""));
-        let nv = NewVersion {
-            code: &code,
-            filename: &filename,
-            ext: ch["ext"].as_str().unwrap_or(""),
-            source: ch["source"].as_str().unwrap_or("upload"),
-            note: ch["note"].as_str().unwrap_or(""),
-            signer_code: ch["preparedBy"].as_str().unwrap_or(""),
-            signer_name: ch["preparedName"].as_str().unwrap_or(""),
-            signer_role: ch["preparedPosition"].as_str().unwrap_or(""),
-            rev: ch["newRev"].as_str().unwrap_or(""),
-            effective_date: &eff,
-            change_id: id,
-            approved_by: &u.name,
-            approved_at: &now,
-        };
-        match crate::save_new_version(&st, &nv, &bytes, origin.as_deref()).await {
-            Ok((version, _)) => {
-                let _ = client.execute("UPDATE doc_changes SET version=$2,closed_at=$3 WHERE id=$1", &[&id, &version, &now]).await;
-                // แจกจ่าย Rev. ใหม่: ส่งคำขอรับทราบให้ทุกคนในรายชื่อ (7.5.3)
-                crate::acks::on_effective(&st, &client, &code, version, ch["newRev"].as_str().unwrap_or(""), &u.name).await;
-                crate::aichat::reindex_soon(&st);
-                // สำเนาที่พิมพ์/ดาวน์โหลดของฉบับเก่าต้องเรียกคืน (7.5.3.2 d)
-                crate::revcontrol::on_effective(&client, &code, version, ch["newRev"].as_str().unwrap_or("")).await;
-            }
-            Err(r) => {
-                let _ = client.execute("UPDATE doc_changes SET status='approve',updated_at=$2 WHERE id=$1", &[&id, &now]).await;
-                return r;
-            }
+        if let Err(r) = make_effective(&st, &client, id, &ch, &bytes, &u, &now).await {
+            let _ = client.execute("UPDATE doc_changes SET status='approve',updated_at=$2 WHERE id=$1", &[&id, &now]).await;
+            return r;
         }
     }
     let action = if pass { "pass" } else { "return" };
@@ -510,6 +532,7 @@ pub async fn resubmit(Path(id): Path<i64>, State(st): State<S>, Extension(u): Ex
     add_step(&client, id, "submit", "resubmit", &u, &reason, &sha).await;
     if let Some(eid) = b.editId { crate::editsession::finish(&st, &client, eid).await; }
     let _ = eform::audit(&client, &u, "dcr_resubmit", "doc_change", &id.to_string(), ch["refNo"].as_str().unwrap_or("")).await;
+    if let Err(r) = self_approve(&st, &client, &u, id).await { return r; }
     detail_resp(&st, &u, id).await
 }
 
@@ -555,7 +578,10 @@ pub async fn doc_changes(Path(code): Path<String>, State(st): State<S>, Extensio
 pub async fn list(State(st): State<S>, Extension(u): Extension<AuthUser>) -> Response {
     let Ok(client) = st.db.get().await else { return db_err() };
     match client.query(&format!("SELECT {DCOLS} FROM doc_changes ORDER BY id DESC LIMIT 1000"), &[]).await {
-        Ok(rows) => Json(Value::Array(rows.iter().map(|r| with_doc(&st, &u, change_json(r))).collect())).into_response(),
+        Ok(rows) => {
+            let access = crate::acks::doc_access(&st, &u).await;
+            Json(Value::Array(rows.iter().map(change_json).filter(|ch| access.can(&st, ch["docCode"].as_str().unwrap_or(""))).map(|ch| with_doc(&st, &u, ch)).collect())).into_response()
+        }
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
     }
 }

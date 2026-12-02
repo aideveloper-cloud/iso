@@ -1,0 +1,552 @@
+{
+ "form_code": "FM-PU-004",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "แบบประเมินผู้ให้บริการภายนอก",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้จัดการแผนกจัดซื้อ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "supplier",
+   "label": "ชื่อผู้ส่งมอบ",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "supplier"
+  },
+  {
+   "key": "product_type",
+   "label": "ประเภทสินค้า",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:material"
+  },
+  {
+   "key": "eval_date",
+   "label": "วันที่ประเมิน",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "sec_s",
+   "label": "เกณฑ์การประเมิน (5 = ดีมาก … 1 = ปรับปรุง)",
+   "type": "section"
+  },
+  {
+   "key": "s1",
+   "label": "1. คุณภาพของสินค้าที่ส่งมอบ",
+   "type": "radio",
+   "required": true,
+   "span": 8,
+   "options": [
+    {
+     "value": "5",
+     "label": "ดีมาก(5)"
+    },
+    {
+     "value": "4",
+     "label": "ดี(4)"
+    },
+    {
+     "value": "3",
+     "label": "ปานกลาง(3)"
+    },
+    {
+     "value": "2",
+     "label": "พอใช้(2)"
+    },
+    {
+     "value": "1",
+     "label": "ปรับปรุง(1)"
+    }
+   ]
+  },
+  {
+   "key": "n1",
+   "label": "หมายเหตุ",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "s2",
+   "label": "2. ส่งมอบสินค้าได้ครบตามรายการ",
+   "type": "radio",
+   "required": true,
+   "span": 8,
+   "options": [
+    {
+     "value": "5",
+     "label": "ดีมาก(5)"
+    },
+    {
+     "value": "4",
+     "label": "ดี(4)"
+    },
+    {
+     "value": "3",
+     "label": "ปานกลาง(3)"
+    },
+    {
+     "value": "2",
+     "label": "พอใช้(2)"
+    },
+    {
+     "value": "1",
+     "label": "ปรับปรุง(1)"
+    }
+   ]
+  },
+  {
+   "key": "n2",
+   "label": "หมายเหตุ",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "s3",
+   "label": "3. ส่งมอบสินค้าได้ตรงตามกำหนดเวลา",
+   "type": "radio",
+   "required": true,
+   "span": 8,
+   "options": [
+    {
+     "value": "5",
+     "label": "ดีมาก(5)"
+    },
+    {
+     "value": "4",
+     "label": "ดี(4)"
+    },
+    {
+     "value": "3",
+     "label": "ปานกลาง(3)"
+    },
+    {
+     "value": "2",
+     "label": "พอใช้(2)"
+    },
+    {
+     "value": "1",
+     "label": "ปรับปรุง(1)"
+    }
+   ]
+  },
+  {
+   "key": "n3",
+   "label": "หมายเหตุ",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "s4",
+   "label": "4. การเปลี่ยนคืนสินค้า",
+   "type": "radio",
+   "required": true,
+   "span": 8,
+   "options": [
+    {
+     "value": "5",
+     "label": "ดีมาก(5)"
+    },
+    {
+     "value": "4",
+     "label": "ดี(4)"
+    },
+    {
+     "value": "3",
+     "label": "ปานกลาง(3)"
+    },
+    {
+     "value": "2",
+     "label": "พอใช้(2)"
+    },
+    {
+     "value": "1",
+     "label": "ปรับปรุง(1)"
+    }
+   ]
+  },
+  {
+   "key": "n4",
+   "label": "หมายเหตุ",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "s5",
+   "label": "5. การรับประกันคุณภาพสินค้า",
+   "type": "radio",
+   "required": true,
+   "span": 8,
+   "options": [
+    {
+     "value": "5",
+     "label": "ดีมาก(5)"
+    },
+    {
+     "value": "4",
+     "label": "ดี(4)"
+    },
+    {
+     "value": "3",
+     "label": "ปานกลาง(3)"
+    },
+    {
+     "value": "2",
+     "label": "พอใช้(2)"
+    },
+    {
+     "value": "1",
+     "label": "ปรับปรุง(1)"
+    }
+   ]
+  },
+  {
+   "key": "n5",
+   "label": "หมายเหตุ",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "score_total",
+   "label": "รวมคะแนน (เต็ม 25)",
+   "type": "number",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "score_pct",
+   "label": "คิดเป็น % (คะแนนรวม × 100 ÷ 25)",
+   "type": "number",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "result",
+   "label": "ผลการประเมิน",
+   "type": "radio",
+   "required": true,
+   "span": 12,
+   "options": [
+    {
+     "value": "pass",
+     "label": "ผ่าน"
+    },
+    {
+     "value": "fix",
+     "label": "ไม่ผ่านพิจารณาแก้ไขปรับปรุง"
+    },
+    {
+     "value": "cancel",
+     "label": "ยกเลิก"
+    }
+   ]
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "docx",
+  "source": "docs/_fill/FM-PU-004.docx",
+  "sourceSha": "742040548fe763bf4c2ac29735178faffd3400c537a71825ca2f5e598a1c711e",
+  "map": [
+   {
+    "field": "supplier",
+    "after": "ผู้ส่งมอบ",
+    "nth": 1
+   },
+   {
+    "field": "product_type",
+    "after": "ประเภทสินค้า"
+   },
+   {
+    "field": "eval_date",
+    "after": "วันที่ประเมิน",
+    "format": "long"
+   },
+   {
+    "field": "s1",
+    "option": "5",
+    "docTable": 0,
+    "row": 3,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "s1",
+    "option": "4",
+    "docTable": 0,
+    "row": 3,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "s1",
+    "option": "3",
+    "docTable": 0,
+    "row": 3,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "s1",
+    "option": "2",
+    "docTable": 0,
+    "row": 3,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "s1",
+    "option": "1",
+    "docTable": 0,
+    "row": 3,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "n1",
+    "docTable": 0,
+    "row": 3,
+    "col": 6
+   },
+   {
+    "field": "s2",
+    "option": "5",
+    "docTable": 0,
+    "row": 4,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "s2",
+    "option": "4",
+    "docTable": 0,
+    "row": 4,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "s2",
+    "option": "3",
+    "docTable": 0,
+    "row": 4,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "s2",
+    "option": "2",
+    "docTable": 0,
+    "row": 4,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "s2",
+    "option": "1",
+    "docTable": 0,
+    "row": 4,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "n2",
+    "docTable": 0,
+    "row": 4,
+    "col": 6
+   },
+   {
+    "field": "s3",
+    "option": "5",
+    "docTable": 0,
+    "row": 5,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "s3",
+    "option": "4",
+    "docTable": 0,
+    "row": 5,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "s3",
+    "option": "3",
+    "docTable": 0,
+    "row": 5,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "s3",
+    "option": "2",
+    "docTable": 0,
+    "row": 5,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "s3",
+    "option": "1",
+    "docTable": 0,
+    "row": 5,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "n3",
+    "docTable": 0,
+    "row": 5,
+    "col": 6
+   },
+   {
+    "field": "s4",
+    "option": "5",
+    "docTable": 0,
+    "row": 6,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "s4",
+    "option": "4",
+    "docTable": 0,
+    "row": 6,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "s4",
+    "option": "3",
+    "docTable": 0,
+    "row": 6,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "s4",
+    "option": "2",
+    "docTable": 0,
+    "row": 6,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "s4",
+    "option": "1",
+    "docTable": 0,
+    "row": 6,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "n4",
+    "docTable": 0,
+    "row": 6,
+    "col": 6
+   },
+   {
+    "field": "s5",
+    "option": "5",
+    "docTable": 0,
+    "row": 7,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "s5",
+    "option": "4",
+    "docTable": 0,
+    "row": 7,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "s5",
+    "option": "3",
+    "docTable": 0,
+    "row": 7,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "s5",
+    "option": "2",
+    "docTable": 0,
+    "row": 7,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "s5",
+    "option": "1",
+    "docTable": 0,
+    "row": 7,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "n5",
+    "docTable": 0,
+    "row": 7,
+    "col": 6
+   },
+   {
+    "docTable": 0,
+    "row": 8,
+    "col": 6,
+    "text": "{score_total} ({score_pct}%)",
+    "fill": ""
+   },
+   {
+    "field": "result",
+    "option": "pass",
+    "anchor": "ผ่าน"
+   },
+   {
+    "field": "result",
+    "option": "fix",
+    "anchor": "ไม่ผ่าน"
+   },
+   {
+    "field": "result",
+    "option": "cancel",
+    "anchor": "ยกเลิก"
+   },
+   {
+    "meta": "preparedName",
+    "after": "ผู้ประเมิน"
+   },
+   {
+    "docTable": 0,
+    "row": 10,
+    "col": 1,
+    "text": "{@approveName}   {@approveAt:short}",
+    "fill": ""
+   }
+  ],
+  "sample": {
+   "supplier": "บริษัท สยามลวดเหล็ก จำกัด",
+   "product_type": "ลวดกัลวาไนซ์",
+   "eval_date": "2026-11-06",
+   "s1": "5",
+   "s2": "4",
+   "s3": "4",
+   "s4": "3",
+   "n4": "เปลี่ยนคืน 1 ครั้ง",
+   "s5": "5",
+   "score_total": 21,
+   "score_pct": 84,
+   "result": "pass"
+  }
+ }
+}

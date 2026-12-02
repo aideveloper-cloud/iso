@@ -19,6 +19,11 @@ pub const SCHEMA: &str = "
 ALTER TABLE IF EXISTS employees ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '';
 ALTER TABLE IF EXISTS employees ADD COLUMN IF NOT EXISTS notify_email BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE IF EXISTS employees ADD COLUMN IF NOT EXISTS notify_sent TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS notify_seen(
+  emp_code TEXT NOT NULL,
+  item_key TEXT NOT NULL,
+  seen_at TEXT NOT NULL,
+  PRIMARY KEY(emp_code, item_key));
 ";
 
 /// งานที่ครบกำหนดภายในกี่วันนับเป็น "ใกล้ครบกำหนด"
@@ -35,7 +40,9 @@ fn urgency(due: &str, today: &str) -> &'static str {
 }
 
 fn item(kind: &str, tab: &str, refno: &str, title: &str, detail: String, due: &str, level: &str) -> Value {
-    json!({ "kind": kind, "tab": tab, "ref": refno, "title": title, "detail": detail, "due": due, "level": level })
+    // key: งานเดียวกันที่ระดับเดิม = รายการเดิม · เปลี่ยนเป็นใกล้ครบกำหนด/เลยกำหนด = แจ้งใหม่อีกครั้ง
+    let key = crate::sha256_hex(format!("{kind}|{refno}|{title}|{level}").as_bytes())[..24].to_string();
+    json!({ "key": key, "kind": kind, "tab": tab, "ref": refno, "title": title, "detail": detail, "due": due, "level": level })
 }
 
 /// งานทั้งหมดที่รอผู้ใช้คนนี้ — เรียงจากเลยกำหนด → ใกล้ครบกำหนด → อื่น ๆ
@@ -45,6 +52,14 @@ pub async fn items(st: &S, u: &AuthUser) -> Vec<Value> {
     let Ok(c) = st.db.get().await else { return out };
     let me = u.emp_code.as_str();
 
+    // คำสั่งแก้ไขผ่านผู้ช่วย AI (เช่นจาก ChatGPT/Dots) ที่รอผู้ใช้ยืนยัน — รายการหมดอายุใน 30 นาที
+    let since = (chrono::Utc::now() - chrono::Duration::minutes(30)).to_rfc3339();
+    if let Ok(rows) = c.query("SELECT id,summary,channel FROM ai_actions WHERE emp_code=$1 AND status='proposed' AND created_at>$2 ORDER BY id", &[&me, &since]).await {
+        for r in rows {
+            let (id, summary, ch): (i64, String, String) = (r.get(0), r.get(1), r.get(2));
+            out.push(item("ai", "home", &id.to_string(), &format!("รอยืนยัน: {summary}"), format!("คำสั่งผ่านผู้ช่วย AI{} · กดเพื่อตรวจและยืนยัน (หมดอายุใน 30 นาที)", if ch.starts_with("mcp") { " (ChatGPT)" } else { "" }), "", "soon"));
+        }
+    }
     // คำขอเปลี่ยนแปลงเอกสาร (DCR) ที่รออนุมัติ
     for ch in crate::doccontrol::pending_items(st, u).await {
         let code = s(&ch, "docCode");
@@ -111,7 +126,7 @@ pub async fn items(st: &S, u: &AuthUser) -> Vec<Value> {
                     out.push(item("capa", "act", &refno, &format!("ทวนสอบประสิทธิผล {kind}: {title}"), String::new(), &vdue, urgency(&vdue, &today)));
                 }
             } else if assignee == me {
-                let step = if status == "open" { "เริ่มดำเนินการ" } else { "ดำเนินการแก้ไข" };
+                let step = "ดำเนินการแก้ไข";
                 out.push(item("capa", "act", &refno, &format!("{step} {kind}: {title}"), String::new(), &due, urgency(&due, &today)));
             }
         }
@@ -216,6 +231,11 @@ pub async fn items(st: &S, u: &AuthUser) -> Vec<Value> {
         if p["poorNoCar"].as_i64().unwrap_or(0) > 0 {
             out.push(item("sup", "sup", &code, &format!("ผลประเมินผู้ขายต่ำ ยังไม่เปิด CAR: {code} {name}"), format!("เกรดล่าสุด {}", s(&p, "lastGrade")), "", "todo"));
         }
+    }
+
+    // ใบตรวจ QC: รอตรวจทาน (ผู้อนุมัติที่ไม่ใช่ผู้ตรวจ) · ถูกส่งกลับ/ร่างค้าง/ไม่ผ่านรอตรวจซ้ำ (ผู้ตรวจ)
+    for t in crate::qc::tasks(&c, u).await {
+        out.push(item("qc", "qc", &s(&t, "refNo"), &s(&t, "title"), s(&t, "detail"), "", t["level"].as_str().unwrap_or("todo")));
     }
 
     let rank = |l: &str| match l { "overdue" => 0, "soon" => 1, _ => 2 };
@@ -325,17 +345,37 @@ pub async fn digest_loop(st: S) {
 // ---------- handlers ----------
 
 pub async fn list(State(st): State<S>, Extension(u): Extension<AuthUser>) -> Response {
-    let list = items(&st, &u).await;
-    let (email, on) = match st.db.get().await {
-        Ok(c) => c.query_opt("SELECT email,notify_email FROM employees WHERE emp_code=$1", &[&u.emp_code]).await.ok().flatten()
-            .map(|r| (r.get::<_, String>(0), r.get::<_, bool>(1))).unwrap_or_default(),
-        Err(_) => (String::new(), false),
+    let mut list = items(&st, &u).await;
+    let (email, on, seen) = match st.db.get().await {
+        Ok(c) => {
+            let (e, o) = c.query_opt("SELECT email,notify_email FROM employees WHERE emp_code=$1", &[&u.emp_code]).await.ok().flatten()
+                .map(|r| (r.get::<_, String>(0), r.get::<_, bool>(1))).unwrap_or_default();
+            let seen: std::collections::HashSet<String> = c.query("SELECT item_key FROM notify_seen WHERE emp_code=$1", &[&u.emp_code]).await
+                .map(|rows| rows.iter().map(|r| r.get::<_, String>(0)).collect()).unwrap_or_default();
+            (e, o, seen)
+        }
+        Err(_) => (String::new(), false, Default::default()),
     };
+    for x in list.iter_mut() { let k = s(x, "key"); x["seen"] = json!(seen.contains(&k)); }
     let count = |l: &str| list.iter().filter(|x| x["level"] == json!(l)).count();
+    let unseen = list.iter().filter(|x| x["seen"] != json!(true)).count();
     Json(json!({
-        "items": list, "overdue": count("overdue"), "soon": count("soon"),
+        "items": list, "overdue": count("overdue"), "soon": count("soon"), "unseen": unseen,
         "email": email, "emailOn": on, "smtp": smtp_config().is_some(),
     })).into_response()
+}
+
+/// เปิดกระดิ่ง/หน้างานของฉันแล้ว = เห็นงานทั้งหมดแล้ว — ตัวเลขแดงหาย (งานยังอยู่ในรายการจนกว่าจะทำเสร็จ)
+/// เก็บเฉพาะ key ของงานที่ยังค้างอยู่ตอนนี้ งานที่เสร็จไปแล้วถูกล้างออก
+pub async fn mark_seen(State(st): State<S>, Extension(u): Extension<AuthUser>) -> Response {
+    let keys: Vec<String> = items(&st, &u).await.iter().map(|x| s(x, "key")).collect();
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let now = crate::now_iso();
+    let _ = c.execute("DELETE FROM notify_seen WHERE emp_code=$1 AND NOT (item_key = ANY($2))", &[&u.emp_code, &keys]).await;
+    for k in &keys {
+        let _ = c.execute("INSERT INTO notify_seen(emp_code,item_key,seen_at) VALUES($1,$2,$3) ON CONFLICT DO NOTHING", &[&u.emp_code, k, &now]).await;
+    }
+    Json(json!({ "ok": true, "unseen": 0 })).into_response()
 }
 
 #[derive(Deserialize)]

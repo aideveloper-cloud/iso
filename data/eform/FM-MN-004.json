@@ -1,0 +1,335 @@
+{
+ "form_code": "FM-MN-004",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "ใบแจ้งซ่อม",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "หน.แผนก/หน.ฝ่าย/ผจก.ฝ่าย (หน่วยงานที่แจ้งซ่อม)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "date",
+   "label": "วัน/เดือน/ปี",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "time",
+   "label": "เวลา",
+   "type": "time",
+   "span": 4
+  },
+  {
+   "key": "machine",
+   "label": "ชื่อเครื่องจักร",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "list:machine"
+  },
+  {
+   "key": "machine_code",
+   "label": "รหัสเครื่องจักร (กรอกเมื่อชื่อที่เลือกยังไม่มีรหัส)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "location",
+   "label": "สถานที่ตั้ง",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "dept",
+   "label": "แผนก/ฝ่าย",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "dept"
+  },
+  {
+   "key": "problem",
+   "label": "อาการสาเหตุที่เสีย/ปัญหาที่เกิด (โดยละเอียด)",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "problem2",
+   "label": "อาการ/ปัญหา (ต่อ)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec_eng",
+   "label": "ฝ่ายวิศวกรรม",
+   "type": "section"
+  },
+  {
+   "key": "eng_name",
+   "label": "ลงชื่อ (ฝ่ายวิศวกรรม)",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee"
+  },
+  {
+   "key": "eng_date",
+   "label": "วันที่ (ฝ่ายวิศวกรรม)",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "assignee",
+   "label": "มอบหมายผู้รับผิดชอบ",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee"
+  },
+  {
+   "key": "sec_sum",
+   "label": "สรุปงานซ่อม/สร้าง",
+   "type": "section"
+  },
+  {
+   "key": "worker1",
+   "label": "ผู้ปฏิบัติงาน 1)",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee"
+  },
+  {
+   "key": "worker2",
+   "label": "ผู้ปฏิบัติงาน 2)",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee"
+  },
+  {
+   "key": "worker3",
+   "label": "ผู้ปฏิบัติงาน 3)",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee"
+  },
+  {
+   "key": "materials",
+   "label": "รายการวัสดุที่ใช้",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "materials2",
+   "label": "รายการวัสดุที่ใช้ (ต่อ)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "po_no",
+   "label": "ใบสั่งซื้อเลขที่",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "done_date",
+   "label": "วันที่ดำเนินการแล้วเสร็จ",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "cost",
+   "label": "ค่าใช้จ่ายรวมทั้งสิ้น (บาท)",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "sec_acc",
+   "label": "เฉพาะแผนก/ฝ่ายที่แจ้งซ่อม — ผู้ตรวจรับงาน",
+   "type": "section"
+  },
+  {
+   "key": "accept_name",
+   "label": "ลงชื่อผู้ตรวจรับงาน",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee"
+  },
+  {
+   "key": "accept_role",
+   "label": "ตำแหน่งผู้ตรวจรับงาน",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "unit",
+     "label": "หน.หน่วย"
+    },
+    {
+     "value": "sec",
+     "label": "หน.แผนก"
+    },
+    {
+     "value": "div",
+     "label": "หน.ฝ่าย"
+    },
+    {
+     "value": "mgr",
+     "label": "ผจก.ฝ่าย"
+    }
+   ]
+  },
+  {
+   "key": "accept_date",
+   "label": "วันที่ตรวจรับ",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "remark",
+   "label": "หมายเหตุ",
+   "type": "text",
+   "span": 12
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "05f9dd89cbb5ed8a31c3c54271744dcb81824d002cd64178381dfe0390620195",
+  "map": [
+   {
+    "cell": "A3",
+    "text": " วัน/เดือน/ปี {date:d}/{date:m}/{date:yyyy}"
+   },
+   {
+    "cell": "E3",
+    "text": "เวลา {time} น."
+   },
+   {
+    "cell": "G3",
+    "text": "เลขที่ {@refNo}"
+   },
+   {
+    "cell": "A4",
+    "text": " ชื่อเครื่องจักร / รหัสเครื่องจักร"
+   },
+   {
+    "cell": "E4",
+    "text": "{machine}  {machine_code}",
+    "fill": ""
+   },
+   {
+    "cell": "I4",
+    "text": "สถานที่ตั้ง {location}"
+   },
+   {
+    "cell": "A5",
+    "text": " ผู้แจ้ง {@preparedName}"
+   },
+   {
+    "cell": "E5",
+    "text": "แผนก/ฝ่าย {dept}"
+   },
+   {
+    "field": "problem",
+    "cell": "A7",
+    "prefix": " "
+   },
+   {
+    "field": "problem2",
+    "cell": "A8",
+    "prefix": " "
+   },
+   {
+    "cell": "A10",
+    "text": " ลงชื่อ {@approveName}"
+   },
+   {
+    "cell": "A11",
+    "text": " วันที่ {@approveAt:short}"
+   },
+   {
+    "cell": "F10",
+    "text": "ลงชื่อ {eng_name}"
+   },
+   {
+    "cell": "F11",
+    "text": "วันที่ {eng_date:short}"
+   },
+   {
+    "cell": "F12",
+    "text": "มอบหมายผู้รับผิดชอบ {assignee}"
+   },
+   {
+    "cell": "A14",
+    "text": " ผู้ปฏิบัติงาน 1) {worker1}  2) {worker2}  3) {worker3}"
+   },
+   {
+    "cell": "A15",
+    "text": " รายการวัสดุที่ใช้ {materials}"
+   },
+   {
+    "field": "materials2",
+    "cell": "A16",
+    "prefix": " "
+   },
+   {
+    "cell": "A18",
+    "text": " ใบสั่งซื้อเลขที่ {po_no}"
+   },
+   {
+    "cell": "A19",
+    "text": " วันที่ดำเนินการแล้วเสร็จวันที่ {done_date:short}"
+   },
+   {
+    "cell": "F19",
+    "text": "ค่าใช้จ่ายรวมทั้งสิ้น {cost} บาท"
+   },
+   {
+    "cell": "A22",
+    "text": " ลงชื่อ {accept_name} {accept_role=unit?หน.หน่วย|}{accept_role=sec?หน.แผนก|}{accept_role=div?หน.ฝ่าย|}{accept_role=mgr?ผจก.ฝ่าย|}"
+   },
+   {
+    "cell": "H22",
+    "text": "วันที่ {accept_date:short}"
+   },
+   {
+    "cell": "A23",
+    "text": " หมายเหตุ {remark}"
+   }
+  ],
+  "sample": {
+   "date": "2026-11-06",
+   "time": "09:30",
+   "machine": "เครื่องรีดลวด (EF001)",
+   "machine_code": "",
+   "location": "อาคารผลิต 1",
+   "dept": "PD ผลิต",
+   "problem": "มอเตอร์ขับลูกกลิ้งมีเสียงดังผิดปกติ และหยุดทำงานเป็นช่วง ๆ",
+   "problem2": "พบกลิ่นไหม้บริเวณกล่องควบคุม",
+   "eng_name": "สมชาย ช่างดี",
+   "eng_date": "2026-11-06",
+   "assignee": "วิชัย ซ่อมเก่ง",
+   "worker1": "วิชัย ซ่อมเก่ง",
+   "worker2": "สมศักดิ์ มือดี",
+   "worker3": "ประยุทธ ขยัน",
+   "materials": "ลูกปืน 6205 จำนวน 2 ลูก, คอนแทคเตอร์ 1 ตัว",
+   "materials2": "จาระบี 1 กระป๋อง",
+   "po_no": "PO-6911-015",
+   "done_date": "2026-11-08",
+   "cost": "3,450",
+   "accept_name": "ประเสริฐ ดีมาก",
+   "accept_date": "2026-11-09",
+   "accept_role": "div",
+   "remark": "ทดสอบเดินเครื่อง 2 ชม. ปกติ"
+  },
+  "clear": [
+   "E4"
+  ]
+ }
+}

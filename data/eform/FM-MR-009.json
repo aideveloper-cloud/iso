@@ -1,0 +1,181 @@
+{
+ "form_code": "FM-MR-009",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "รายงานการติดตามวาระการประชุม",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "meeting_no",
+   "label": "ครั้งที่ (เช่น 1/69)",
+   "type": "text",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "meeting_date",
+   "label": "ในวันที่",
+   "type": "date",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "time_from",
+   "label": "เวลาเริ่มประชุม",
+   "type": "time",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "time_to",
+   "label": "ถึงเวลา",
+   "type": "time",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "place",
+   "label": "ณ (สถานที่)",
+   "type": "text",
+   "required": true,
+   "span": 12
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "items",
+   "label": "วาระที่ติดตาม",
+   "required": true,
+   "maxRows": 15,
+   "minRows": 1,
+   "columns": [
+    {
+     "key": "topic",
+     "label": "หัวข้อ วาระการประชุม",
+     "type": "lookup",
+     "required": true,
+     "source": "list:mr_agenda"
+    },
+    {
+     "key": "detail",
+     "label": "รายละเอียด",
+     "type": "text"
+    },
+    {
+     "key": "duration",
+     "label": "ระยะเวลา",
+     "type": "text"
+    },
+    {
+     "key": "owner",
+     "label": "ผู้รับผิดชอบ",
+     "type": "lookup",
+     "source": "list:responsible"
+    },
+    {
+     "key": "status",
+     "label": "สรุปผลการดำเนินการ",
+     "type": "select",
+     "options": [
+      {
+       "value": "done",
+       "label": "สำเร็จ"
+      },
+      {
+       "value": "doing",
+       "label": "ดำเนินการ"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "9506cd8919c47ba8516af1fbae953e5d826b0faa2561d77ca6a9e1f2fbc9721d",
+  "clear": [
+   "A7:G21"
+  ],
+  "map": [
+   {
+    "cell": "C2",
+    "text": "  ครั้งที่ {meeting_no}  ในวันที่ {meeting_date:d} {meeting_date:month} {meeting_date:yyyy}"
+   },
+   {
+    "cell": "C3",
+    "text": "เวลาเริ่มประชุม  เวลา {time_from}-{time_to} น.  ณ.{place}"
+   },
+   {
+    "table": "items",
+    "startRow": 7,
+    "maxRows": 15,
+    "cols": {
+     "#": "A",
+     "topic": "B",
+     "detail": "C",
+     "duration": "D",
+     "owner": "E",
+     "status": {
+      "col": "F",
+      "values": {
+       "done": "✓",
+       "doing": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "items",
+    "startRow": 7,
+    "maxRows": 15,
+    "cols": {
+     "status": {
+      "col": "G",
+      "values": {
+       "done": "",
+       "doing": "✓"
+      }
+     }
+    }
+   }
+  ],
+  "sample": {
+   "meeting_no": "1/69",
+   "meeting_date": "2026-11-06",
+   "time_from": "09.00",
+   "time_to": "12.00",
+   "place": "ห้องประชุมเล็ก",
+   "items": [
+    {
+     "topic": "ความเพียงพอของทรัพยากร",
+     "detail": "สรรหาหัวหน้าแผนกผลิตภายในเดือน ธันวาคม 2569",
+     "duration": "1 เดือน",
+     "owner": "ฝ่ายบุคคล",
+     "status": "doing"
+    },
+    {
+     "topic": "ผลการเฝ้าตรวจและการวัด",
+     "detail": "สอบเทียบเครื่องมือวัดให้ครบตามแผน",
+     "duration": "2 สัปดาห์",
+     "owner": "ฝ่าย QC",
+     "status": "done"
+    },
+    {
+     "topic": "ความสามารถของผู้จัดหาภายนอก",
+     "detail": "ออก NCR ผู้ขายที่ไม่ผ่านเกณฑ์",
+     "duration": "1 เดือน",
+     "owner": "ฝ่ายจัดซื้อ",
+     "status": "done"
+    }
+   ]
+  }
+ }
+}

@@ -158,8 +158,7 @@
       "required": true,
       "docs": [
         "QP-PD-001",
-        "FM-PD-001",
-        "FM-PD-002"
+        "FM-PD-001"
       ]
     },
     {

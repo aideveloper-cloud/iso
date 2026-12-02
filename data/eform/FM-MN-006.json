@@ -1,0 +1,214 @@
+{
+ "form_code": "FM-MN-006",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "ใบตรวจเช็คบำรุงรักษา",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "machine",
+   "label": "ชื่อเครื่องจักร",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:machine"
+  },
+  {
+   "key": "model",
+   "label": "รุ่น /Model",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "machine_no",
+   "label": "Machine No.",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "dept",
+   "label": "หน่วยงาน",
+   "type": "lookup",
+   "span": 4,
+   "source": "dept"
+  },
+  {
+   "key": "owner",
+   "label": "ผู้รับผิดชอบ",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee"
+  },
+  {
+   "key": "remark",
+   "label": "หมายเหตุ",
+   "type": "text",
+   "span": 12
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "items",
+   "label": "รายการตรวจสอบ (ติ๊กความถี่ และผลตรวจเช็ค ผ่าน หรือ ไม่ผ่าน)",
+   "required": true,
+   "maxRows": 19,
+   "minRows": 1,
+   "columns": [
+    {
+     "key": "item",
+     "label": "รายการตรวจสอบ",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "f3",
+     "label": "ความถี่ 3 เดือน",
+     "type": "check"
+    },
+    {
+     "key": "f6",
+     "label": "ความถี่ 6 เดือน",
+     "type": "check"
+    },
+    {
+     "key": "f12",
+     "label": "ความถี่ 12 เดือน",
+     "type": "check"
+    },
+    {
+     "key": "pass",
+     "label": "ผ่าน",
+     "type": "check"
+    },
+    {
+     "key": "fail",
+     "label": "ไม่ผ่าน",
+     "type": "check"
+    },
+    {
+     "key": "problem",
+     "label": "รายละเอียดของปัญหาที่พบ",
+     "type": "text"
+    },
+    {
+     "key": "note",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ],
+   "presetRows": [
+    {
+     "item": "น้ำมันเครื่อง"
+    },
+    {
+     "item": "ไส้กรองน้ำมันเครื่อง"
+    },
+    {
+     "item": "แบตเตอรี่"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "3b4a789fabe6a22ed7fe4b55f3d8d1024430e5168c1b57ed229c4e933e68d870",
+  "clear": [
+   "D4:D8",
+   "B12:K30"
+  ],
+  "map": [
+   {
+    "field": "machine",
+    "cell": "D4"
+   },
+   {
+    "field": "model",
+    "cell": "D5"
+   },
+   {
+    "field": "machine_no",
+    "cell": "D6"
+   },
+   {
+    "field": "dept",
+    "cell": "D7"
+   },
+   {
+    "field": "owner",
+    "cell": "D8"
+   },
+   {
+    "table": "items",
+    "startRow": 12,
+    "maxRows": 19,
+    "cols": {
+     "#": "B",
+     "item": "C",
+     "f3": "E",
+     "f6": "F",
+     "f12": "G",
+     "pass": "H",
+     "fail": "I",
+     "problem": "J",
+     "note": "K"
+    }
+   },
+   {
+    "cell": "B31",
+    "text": "หมายเหตุ :  {remark}",
+    "fill": ""
+   },
+   {
+    "cell": "F31",
+    "text": " ผู้ตรวจสอบ : {@preparedName} วันที่ {@submittedAt:short}"
+   },
+   {
+    "cell": "F32",
+    "text": "ตำแหน่ง {@preparedPosition}"
+   }
+  ],
+  "sample": {
+   "machine": "รถโฟล์คลิฟท์ 2.5 ตัน (KG009)",
+   "model": "Toyota 2.5 ton",
+   "machine_no": "KG009",
+   "dept": "WH คลังสินค้า",
+   "owner": "วิริยะ ขยันงาน",
+   "remark": "นัดเปลี่ยนไส้กรองอากาศรอบหน้า",
+   "items": [
+    {
+     "item": "น้ำมันเครื่อง",
+     "f6": true,
+     "pass": true
+    },
+    {
+     "item": "ไส้กรองน้ำมันเครื่อง",
+     "f6": true,
+     "pass": true
+    },
+    {
+     "item": "ไส้กรองอากาศ",
+     "f3": true,
+     "fail": true,
+     "problem": "ไส้กรองอุดตัน",
+     "note": "สั่งซื้อแล้ว"
+    },
+    {
+     "item": "แบตเตอรี่",
+     "f12": true,
+     "pass": true
+    }
+   ]
+  },
+  "sheets": [
+   "FM-MN-006"
+  ]
+ }
+}

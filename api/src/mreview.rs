@@ -177,27 +177,39 @@ fn input_complete(i: &Value) -> bool {
     reviewed && (na || (!recs.is_empty() && recs.iter().all(|r| r["evidence"].as_array().map(|e| !e.is_empty()).unwrap_or(false))))
 }
 
+/// ความพร้อมส่งอนุมัติ — แบบง่าย: ข้อมูลนำเข้า 13 หัวข้อระบบดึงมาให้ (แสดงเพื่อพิจารณา ไม่บังคับทีละหัวข้อ)
+/// ที่บังคับมีแค่ มติ/งานติดตามอย่างน้อยหนึ่งงาน พร้อมผู้รับผิดชอบและกำหนดเสร็จทุกงาน
+/// ตอนลงนามส่งอนุมัติ ระบบบันทึกว่าที่ประชุมพิจารณาข้อมูลนำเข้าทุกหัวข้อแล้ว (mark_considered)
 pub fn completeness(m: &Value, actions: &[Value]) -> Value {
     let inputs = m["inputs"].as_array().cloned().unwrap_or_default();
     let mut checks = vec![];
     for (key, title, _) in TOPICS {
         let i = inputs.iter().find(|x| x["key"] == json!(key)).cloned().unwrap_or(json!({}));
-        let pass = input_complete(&i);
-        let reason = if !i["reviewed"].as_bool().unwrap_or(false) { "ยังไม่ได้ทบทวน".to_string() }
-            else if !pass { "ข้อมูลหรือหลักฐานยังไม่ครบ".to_string() }
-            else if !s(&i, "notApplicable").trim().is_empty() { format!("ไม่เกี่ยวข้อง: {}", s(&i, "notApplicable")) }
-            else { "ทบทวนแล้ว · มีหลักฐานอ้างอิง".to_string() };
-        checks.push(json!({ "key": key, "title": title, "pass": pass, "reason": reason }));
+        let n = i["records"].as_array().map(|r| r.len()).unwrap_or(0);
+        let na = !s(&i, "notApplicable").trim().is_empty();
+        let has = n > 0 || na || input_complete(&i);
+        let reason = if na { format!("ไม่เกี่ยวข้อง: {}", s(&i, "notApplicable")) }
+            else if n > 0 { format!("มีข้อมูล {n} รายการ") }
+            else { "ยังไม่มีข้อมูลในระบบ — เพิ่มเองได้ถ้ามี".to_string() };
+        checks.push(json!({ "key": key, "title": title, "pass": has, "required": false, "reason": reason }));
     }
     let live: Vec<&Value> = actions.iter().filter(|a| a["status"] != json!("cancelled")).collect();
-    checks.push(json!({ "key": "decisions", "title": "มติของฝ่ายบริหาร", "pass": inputs.iter().any(|i| !s(i, "decision").trim().is_empty()), "reason": "บันทึกมติอย่างน้อยหนึ่งหัวข้อ" }));
-    checks.push(json!({ "key": "actions", "title": "งานติดตามจากมติ", "pass": !live.is_empty(), "reason": "บันทึกงานติดตามอย่างน้อยหนึ่งงาน" }));
-    checks.push(json!({ "key": "owners", "title": "ผู้รับผิดชอบงาน", "pass": !live.is_empty() && live.iter().all(|a| !s(a, "ownerCode").is_empty()), "reason": "ระบุผู้รับผิดชอบ (พนักงานในระบบ) ทุกงาน" }));
-    checks.push(json!({ "key": "dueDates", "title": "กำหนดเสร็จ", "pass": !live.is_empty() && live.iter().all(|a| !s(a, "dueDate").is_empty()), "reason": "ระบุกำหนดเสร็จทุกงาน" }));
-    let n = checks.len();
-    let passed = checks.iter().filter(|c| c["pass"] == json!(true)).count();
+    checks.push(json!({ "key": "actions", "title": "มติและงานติดตาม", "required": true, "pass": !live.is_empty(), "reason": "บันทึกมติ/งานติดตามอย่างน้อยหนึ่งงาน" }));
+    checks.push(json!({ "key": "owners", "title": "ผู้รับผิดชอบงาน", "required": true, "pass": !live.is_empty() && live.iter().all(|a| !s(a, "ownerCode").is_empty()), "reason": "ระบุผู้รับผิดชอบ (พนักงานในระบบ) ทุกงาน" }));
+    checks.push(json!({ "key": "dueDates", "title": "กำหนดเสร็จ", "required": true, "pass": !live.is_empty() && live.iter().all(|a| !s(a, "dueDate").is_empty()), "reason": "ระบุกำหนดเสร็จทุกงาน" }));
+    let req: Vec<&Value> = checks.iter().filter(|c| c["required"] == json!(true)).collect();
+    let passed = req.iter().filter(|c| c["pass"] == json!(true)).count();
     let reviewed = checks[..13].iter().filter(|c| c["pass"] == json!(true)).count();
-    json!({ "checks": checks, "percent": ((passed as f64) / (n as f64) * 100.0).round() as i64, "reviewed": reviewed, "passed": passed, "total": n })
+    json!({ "checks": checks, "percent": ((passed as f64) / (req.len() as f64) * 100.0).round() as i64, "reviewed": reviewed, "passed": passed, "total": req.len() })
+}
+
+/// ที่ประชุมพิจารณาข้อมูลนำเข้าทุกหัวข้อแล้ว — บันทึกผู้พิจารณาให้หัวข้อที่ยังไม่ได้ทำเครื่องหมาย
+fn mark_considered(inputs: &mut Value, who: &str, at: &str) {
+    if let Some(arr) = inputs.as_array_mut() {
+        for i in arr.iter_mut() {
+            if !i["reviewed"].as_bool().unwrap_or(false) { i["reviewed"] = json!(true); i["reviewedBy"] = json!(who); i["reviewedAt"] = json!(at); }
+        }
+    }
 }
 
 /// ประเด็นที่ควรหยิบยกในที่ประชุม — KPI ไม่ถึงเป้า, สถานะวิกฤต, ไม่มีหลักฐาน, งานเลยกำหนด
@@ -207,9 +219,7 @@ fn insights(m: &Value, actions: &[Value]) -> Vec<Value> {
     for i in m["inputs"].as_array().cloned().unwrap_or_default() {
         let key = s(&i, "key");
         let recs = i["records"].as_array().cloned().unwrap_or_default();
-        if recs.is_empty() && s(&i, "notApplicable").trim().is_empty() {
-            out.push(json!({ "topic": key, "level": "unreviewed", "text": "ยังไม่มีข้อมูลหรือหลักฐานเพียงพอ", "sources": [] }));
-        }
+        // หัวข้อที่ยังไม่มีข้อมูลแสดงในรายการหัวข้ออยู่แล้ว — ไม่ซ้ำในประเด็นที่ควรหยิบยก
         for r in recs {
             let mut notes = vec![];
             let mut level = s(&r, "status");
@@ -733,7 +743,7 @@ pub async fn act(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extensi
     let comment = clip(&b.comment.unwrap_or_default(), 2000);
     let (stage, next) = match (status.as_str(), b.action.as_str()) {
         ("draft", "submit") if can["submit"] == json!(true) => ("prepared", "approve"),
-        ("draft", "submit") => return bad(if can_write(&u) { "ยังทบทวนข้อมูลนำเข้า มติ หรืองานติดตามไม่ครบ 100%" } else { "บัญชีผู้อ่านอย่างเดียวส่งไม่ได้" }),
+        ("draft", "submit") => return bad(if can_write(&u) { "ยังไม่มีมติ/งานติดตาม หรือบางงานยังไม่ระบุผู้รับผิดชอบ/กำหนดเสร็จ" } else { "บัญชีผู้อ่านอย่างเดียวส่งไม่ได้" }),
         ("approve", "approve") if can["approve"] == json!(true) => ("approved", "monitoring"),
         ("approve", "return") if can["approve"] == json!(true) => ("approved", "draft"),
         ("monitoring", "close") if can["close"] == json!(true) => ("closed", "closed"),
@@ -744,15 +754,28 @@ pub async fn act(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extensi
     if b.action == "return" && comment.is_empty() { return bad("กรุณาระบุเหตุผลที่ตีกลับ"); }
     if let Err(r) = eform::verify_pin(&st, &c, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
 
+    // ส่งอนุมัติ = ที่ประชุมพิจารณาข้อมูลนำเข้าครบทุกหัวข้อแล้ว (บันทึกพร้อมกับการเปลี่ยนสถานะ)
+    let mut m = m;
+    let mut ver = b.version;
+    if b.action == "submit" {
+        let mut inputs = m["inputs"].clone();
+        mark_considered(&mut inputs, &u.name, &now_iso());
+        if inputs != m["inputs"] {
+            let text = inputs.to_string();
+            if let Err(r) = bump(&c, id, ver, "inputs=$3", &[&text]).await { return r; }
+            ver += 1;
+            m["inputs"] = inputs;
+        }
+    }
     // ลายเซ็นผูกกับเนื้อหา ณ ขณะลงนาม (ข้อมูลนำเข้า + งานติดตาม)
     let snapshot = json!({ "meeting": { "refNo": m["refNo"], "revision": m["revision"], "period": m["period"], "meetDate": m["meetDate"], "chair": m["chair"], "attendees": m["attendees"] },
                            "inputs": m["inputs"], "actions": actions });
     let snap_text = snapshot.to_string();
     let sha = sha256_hex(snap_text.as_bytes());
     let res = if next == "monitoring" {
-        bump(&c, id, b.version, "status=$3,approved_snapshot=$4", &[&next, &snap_text]).await
+        bump(&c, id, ver, "status=$3,approved_snapshot=$4", &[&next, &snap_text]).await
     } else {
-        bump(&c, id, b.version, "status=$3", &[&next]).await
+        bump(&c, id, ver, "status=$3", &[&next]).await
     };
     if let Err(r) = res { return r; }
     let action = if b.action == "return" { "return" } else { b.action.as_str() };

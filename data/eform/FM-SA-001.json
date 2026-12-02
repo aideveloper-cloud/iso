@@ -1,0 +1,1417 @@
+{
+ "form_code": "FM-SA-001",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ใบสำรวจความพึงพอใจของลูกค้า",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้จัดการฝ่ายขาย"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "company",
+   "label": "ชื่อบริษัท",
+   "type": "lookup",
+   "required": true,
+   "span": 8,
+   "source": "list:customer"
+  },
+  {
+   "key": "sent_date",
+   "label": "วันที่ส่งใบสำรวจฯ",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "sec_s1",
+   "label": "(1) ด้านการบริการของแผนกขาย — เกณฑ์คะแนน (5) ดีมาก (4) ดี (3) มาตรฐาน (2) พอใช้ (1) ปรับปรุง",
+   "type": "section"
+  },
+  {
+   "key": "s1_1",
+   "no": "1",
+   "label": "ความสะดวกในการติดต่อสื่อสาร",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s1_1_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s1_2",
+   "no": "2",
+   "label": "กริยามารยาทของเจ้าหน้าที่ขาย / พนักงานประสานงานขาย",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s1_2_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s1_3",
+   "no": "3",
+   "label": "ความถูกต้องตรงประเด็นของเจ้าหน้าที่ที่ให้ข้อมูลด้านผลิตภัณฑ์",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s1_3_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s1_4",
+   "no": "4",
+   "label": "การให้ความร่วมมือ และประสานงานของเจ้าหน้าที่ที่ติดต่อด้วย",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s1_4_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s1_5",
+   "no": "5",
+   "label": "ความรวดเร็วในการเสนอราคา",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s1_5_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s1_6",
+   "no": "6",
+   "label": "ความรวดเร็วในการตอบกลับ และแก้ไขปัญหา",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s1_6_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s1_7",
+   "no": "7",
+   "label": "ภาพรวมในการให้บริการ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s1_7_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s1_total",
+   "label": "รวมคะแนน (1) ด้านการบริการของแผนกขาย",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "sec_s2",
+   "label": "(2) ด้านคุณภาพของสินค้า — เกณฑ์คะแนน (5) ดีมาก (4) ดี (3) มาตรฐาน (2) พอใช้ (1) ปรับปรุง",
+   "type": "section"
+  },
+  {
+   "key": "s2_1",
+   "no": "1",
+   "label": "ความถูกต้องตรงตามข้อกำหนดของลูกค้า",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s2_1_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s2_2",
+   "no": "2",
+   "label": "ความพอใจในสินค้า",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s2_2_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s2_3",
+   "no": "3",
+   "label": "คุณภาพสินค้าเทียบกับราคา",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s2_3_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s2_total",
+   "label": "รวมคะแนน (2) ด้านคุณภาพของสินค้า",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "sec_s3",
+   "label": "(3) ด้านการส่งมอบสินค้า — เกณฑ์คะแนน (5) ดีมาก (4) ดี (3) มาตรฐาน (2) พอใช้ (1) ปรับปรุง",
+   "type": "section"
+  },
+  {
+   "key": "s3_1",
+   "no": "1",
+   "label": "การตรงต่อเวลาในการส่งมอบสินค้า",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s3_1_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s3_2",
+   "no": "2",
+   "label": "ความถูกต้อง-ครบถ้วนของจำนวนสินค้าที่ส่งมอบ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s3_2_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s3_3",
+   "no": "3",
+   "label": "กริยามารยาท และการแต่งกายของพนักงานรับ-ส่งสินค้า",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s3_3_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s3_total",
+   "label": "รวมคะแนน (3) ด้านการส่งมอบสินค้า",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "sec_s4",
+   "label": "(4) ด้านบรรจุภัณฑ์ — เกณฑ์คะแนน (5) ดีมาก (4) ดี (3) มาตรฐาน (2) พอใช้ (1) ปรับปรุง",
+   "type": "section"
+  },
+  {
+   "key": "s4_1",
+   "no": "1",
+   "label": "ความพึงพอใจต่อบรรจุภัณฑ์ หรือ Packing ที่ส่งมอบ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s4_1_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s4_2",
+   "no": "2",
+   "label": "การบรรจุหีบห่อ หรือ Packing อยู่ในสภาพสมบูรณ์",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s4_2_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s4_3",
+   "no": "3",
+   "label": "ความพึงพอใจต่อภาพโดยรวมของบรรจุภัณฑ์",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 มาตรฐาน"
+    },
+    {
+     "value": "2",
+     "label": "2 พอใช้"
+    },
+    {
+     "value": "1",
+     "label": "1 ปรับปรุง"
+    }
+   ],
+   "noteKey": "s4_3_note",
+   "noteLabel": "ระบุรายละเอียดเพิ่มเติม"
+  },
+  {
+   "key": "s4_total",
+   "label": "รวมคะแนน (4) ด้านบรรจุภัณฑ์",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "total_all",
+   "label": "รวมคะแนนทั้งหมด (1 ถึง 4) — คะแนนเต็ม 80 คะแนน",
+   "type": "number",
+   "span": 6
+  },
+  {
+   "key": "percent",
+   "label": "คิดเป็น %",
+   "type": "number",
+   "span": 6
+  },
+  {
+   "key": "expectation",
+   "label": "ความต้องการและความคาดหวัง (โปรดระบุ)",
+   "type": "textarea",
+   "span": 12
+  },
+  {
+   "key": "policy",
+   "label": "ท่านมีนโยบายอย่างไรในการคัดเลือกผู้ให้บริการด้านต่างๆ (√ หัวข้อ ได้มากกว่า 1 ข้อ)",
+   "type": "checkbox",
+   "span": 12,
+   "options": [
+    {
+     "value": "quality",
+     "label": "คุณภาพสินค้า"
+    },
+    {
+     "value": "credit",
+     "label": "เครดิตการชำระเงิน"
+    },
+    {
+     "value": "reputation",
+     "label": "ชื่อเสียงของบริษัทฯ"
+    },
+    {
+     "value": "price",
+     "label": "ราคาสินค้า"
+    },
+    {
+     "value": "qms",
+     "label": "ระบบคุณภาพของบริษัทฯ"
+    },
+    {
+     "value": "leadtime",
+     "label": "ระยะเวลาการส่งมอบสินค้า"
+    }
+   ]
+  },
+  {
+   "key": "informant",
+   "label": "ลงนามผู้ให้ข้อมูล (ชื่อ)",
+   "type": "text",
+   "required": true,
+   "span": 6
+  },
+  {
+   "key": "informant_pos",
+   "label": "ตำแหน่ง/หน่วยงาน",
+   "type": "text",
+   "span": 6
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "10e6bb4bca160ad0b9c710962d0229304a717a9bb915d8310ad57c8058022ab1",
+  "map": [
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "cell": "A4",
+    "text": "ชื่อบริษัท : {company}"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "sent_date",
+    "cell": "S4"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_1",
+    "option": "5",
+    "cell": "K8",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_1",
+    "option": "4",
+    "cell": "L8",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_1",
+    "option": "3",
+    "cell": "M8",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_1",
+    "option": "2",
+    "cell": "N8",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_1",
+    "option": "1",
+    "cell": "O8",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_1_note",
+    "cell": "P8"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_2",
+    "option": "5",
+    "cell": "K9",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_2",
+    "option": "4",
+    "cell": "L9",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_2",
+    "option": "3",
+    "cell": "M9",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_2",
+    "option": "2",
+    "cell": "N9",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_2",
+    "option": "1",
+    "cell": "O9",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_2_note",
+    "cell": "P9"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_3",
+    "option": "5",
+    "cell": "K10",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_3",
+    "option": "4",
+    "cell": "L10",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_3",
+    "option": "3",
+    "cell": "M10",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_3",
+    "option": "2",
+    "cell": "N10",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_3",
+    "option": "1",
+    "cell": "O10",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_3_note",
+    "cell": "P10"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_4",
+    "option": "5",
+    "cell": "K11",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_4",
+    "option": "4",
+    "cell": "L11",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_4",
+    "option": "3",
+    "cell": "M11",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_4",
+    "option": "2",
+    "cell": "N11",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_4",
+    "option": "1",
+    "cell": "O11",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_4_note",
+    "cell": "P11"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_5",
+    "option": "5",
+    "cell": "K12",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_5",
+    "option": "4",
+    "cell": "L12",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_5",
+    "option": "3",
+    "cell": "M12",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_5",
+    "option": "2",
+    "cell": "N12",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_5",
+    "option": "1",
+    "cell": "O12",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_5_note",
+    "cell": "P12"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_6",
+    "option": "5",
+    "cell": "K13",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_6",
+    "option": "4",
+    "cell": "L13",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_6",
+    "option": "3",
+    "cell": "M13",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_6",
+    "option": "2",
+    "cell": "N13",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_6",
+    "option": "1",
+    "cell": "O13",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_6_note",
+    "cell": "P13"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_7",
+    "option": "5",
+    "cell": "K14",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_7",
+    "option": "4",
+    "cell": "L14",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_7",
+    "option": "3",
+    "cell": "M14",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_7",
+    "option": "2",
+    "cell": "N14",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_7",
+    "option": "1",
+    "cell": "O14",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_7_note",
+    "cell": "P14"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s1_total",
+    "cell": "K15"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_1",
+    "option": "5",
+    "cell": "K16",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_1",
+    "option": "4",
+    "cell": "L16",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_1",
+    "option": "3",
+    "cell": "M16",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_1",
+    "option": "2",
+    "cell": "N16",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_1",
+    "option": "1",
+    "cell": "O16",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_1_note",
+    "cell": "P16"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_2",
+    "option": "5",
+    "cell": "K17",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_2",
+    "option": "4",
+    "cell": "L17",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_2",
+    "option": "3",
+    "cell": "M17",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_2",
+    "option": "2",
+    "cell": "N17",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_2",
+    "option": "1",
+    "cell": "O17",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_2_note",
+    "cell": "P17"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_3",
+    "option": "5",
+    "cell": "K18",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_3",
+    "option": "4",
+    "cell": "L18",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_3",
+    "option": "3",
+    "cell": "M18",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_3",
+    "option": "2",
+    "cell": "N18",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_3",
+    "option": "1",
+    "cell": "O18",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_3_note",
+    "cell": "P18"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s2_total",
+    "cell": "K21"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_1",
+    "option": "5",
+    "cell": "K22",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_1",
+    "option": "4",
+    "cell": "L22",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_1",
+    "option": "3",
+    "cell": "M22",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_1",
+    "option": "2",
+    "cell": "N22",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_1",
+    "option": "1",
+    "cell": "O22",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_1_note",
+    "cell": "P22"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_2",
+    "option": "5",
+    "cell": "K23",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_2",
+    "option": "4",
+    "cell": "L23",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_2",
+    "option": "3",
+    "cell": "M23",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_2",
+    "option": "2",
+    "cell": "N23",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_2",
+    "option": "1",
+    "cell": "O23",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_2_note",
+    "cell": "P23"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_3",
+    "option": "5",
+    "cell": "K24",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_3",
+    "option": "4",
+    "cell": "L24",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_3",
+    "option": "3",
+    "cell": "M24",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_3",
+    "option": "2",
+    "cell": "N24",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_3",
+    "option": "1",
+    "cell": "O24",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_3_note",
+    "cell": "P24"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s3_total",
+    "cell": "K27"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_1",
+    "option": "5",
+    "cell": "K28",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_1",
+    "option": "4",
+    "cell": "L28",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_1",
+    "option": "3",
+    "cell": "M28",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_1",
+    "option": "2",
+    "cell": "N28",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_1",
+    "option": "1",
+    "cell": "O28",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_1_note",
+    "cell": "P28"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_2",
+    "option": "5",
+    "cell": "K29",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_2",
+    "option": "4",
+    "cell": "L29",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_2",
+    "option": "3",
+    "cell": "M29",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_2",
+    "option": "2",
+    "cell": "N29",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_2",
+    "option": "1",
+    "cell": "O29",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_2_note",
+    "cell": "P29"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_3",
+    "option": "5",
+    "cell": "K30",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_3",
+    "option": "4",
+    "cell": "L30",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_3",
+    "option": "3",
+    "cell": "M30",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_3",
+    "option": "2",
+    "cell": "N30",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_3",
+    "option": "1",
+    "cell": "O30",
+    "text": "✓"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_3_note",
+    "cell": "P30"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "s4_total",
+    "cell": "K33"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "total_all",
+    "cell": "K34"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "percent",
+    "cell": "R34"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "expectation",
+    "cell": "A36"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "policy",
+    "option": "quality",
+    "cell": "C40",
+    "text": "[  ✓  ]"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "policy",
+    "option": "credit",
+    "cell": "H40",
+    "text": "[  ✓  ]"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "policy",
+    "option": "reputation",
+    "cell": "P40",
+    "text": "[  ✓  ]"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "policy",
+    "option": "price",
+    "cell": "C41",
+    "text": "[  ✓  ]"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "policy",
+    "option": "qms",
+    "cell": "H41",
+    "text": "[  ✓  ]"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "field": "policy",
+    "option": "leadtime",
+    "cell": "P41",
+    "text": "[  ✓  ]"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "cell": "A42",
+    "text": "ลงนามผู้ให้ข้อมูล : {informant}"
+   },
+   {
+    "sheet": " FM-SA-001 Rev.0-Form ",
+    "cell": "K42",
+    "text": "ตำแหน่ง/หน่วยงาน : {informant_pos}"
+   }
+  ],
+  "sample": {
+   "company": "บริษัท สวนสวย โฮมดีไซน์ จำกัด",
+   "sent_date": "2026-11-06",
+   "s1_1": "5",
+   "s1_2": "4",
+   "s1_3": "4",
+   "s1_4": "3",
+   "s1_5": "5",
+   "s1_6": "5",
+   "s1_7": "4",
+   "s2_1": "4",
+   "s2_2": "3",
+   "s2_3": "5",
+   "s3_1": "5",
+   "s3_2": "4",
+   "s3_3": "4",
+   "s4_1": "3",
+   "s4_2": "5",
+   "s4_3": "5",
+   "s1_1_note": "ติดต่อง่ายทางไลน์",
+   "s1_total": 31,
+   "s2_total": 13,
+   "s3_total": 13,
+   "s4_total": 12,
+   "total_all": 69,
+   "percent": 86.25,
+   "expectation": "ต้องการให้แจ้งกำหนดส่งล่วงหน้า 2 วัน",
+   "policy": [
+    "quality",
+    "price",
+    "leadtime"
+   ],
+   "informant": "คุณวิภา ศรีสุข",
+   "informant_pos": "ฝ่ายจัดซื้อ"
+  },
+  "sheets": [
+   " FM-SA-001 Rev.0-Form "
+  ]
+ }
+}

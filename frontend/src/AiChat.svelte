@@ -1,16 +1,24 @@
 <script>
   // แชทผู้ช่วย ISO (Agent) — ถามเรื่องขั้นตอน เอกสาร และงานค้างในระบบ · ตอบจากข้อมูลจริง (RAG + เครื่องมืออ่านข้อมูล) ดู api/src/aichat.rs
-  //   อ่านอย่างเดียว: การอนุมัติ/ลงนาม/แก้เอกสาร ผู้ใช้ทำเองในเมนูตามปกติ · รหัสเอกสารในคำตอบกดเปิดเอกสารได้
+  //   แก้ข้อมูลได้แบบ เสนอ → ผู้ใช้กดยืนยันในการ์ด (AiActionCard) · การอนุมัติ/ลงนาม ผู้ใช้ทำเองในเมนูตามปกติ · รหัสเอกสารในคำตอบกดเปิดเอกสารได้
   import { createEventDispatcher, tick } from 'svelte'
   import { api } from './lib/api.js'
   import Icon from './Icon.svelte'
+  import AiActionCard from './AiActionCard.svelte'
 
   export let docs = []
   const dispatch = createEventDispatcher()
 
   let open = false, chats = [], chatId = null, msgs = [], input = '', busy = false, err = '', showList = false
+  // เชื่อมต่อ ChatGPT / OpenAI Dots (MCP) — ดู api/src/mcp.rs
+  let showConn = false, conn = null, copied = false
+  async function loadConn() { try { conn = await api.connections() } catch (e) { conn = { items: [], mcpUrl: location.origin + '/mcp' } } }
+  async function toggleConn() { showConn = !showConn; showList = false; if (showConn) await loadConn() }
+  async function revokeConn(id) { if (!confirm('ยกเลิกการเชื่อมต่อนี้? ChatGPT จะต้องล็อกอินใหม่ก่อนใช้งาน')) return; await api.connectionRevoke(id); await loadConn() }
+  function copyUrl() { navigator.clipboard?.writeText(conn.mcpUrl).then(() => { copied = true; setTimeout(() => (copied = false), 1500) }) }
+  const thWhen = (s) => (s ? new Date(s).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
   let listEl, inputEl
-  const EXAMPLES = ['หาเอกสารขั้นตอนการปฏิบัติงานคลังสินค้า', 'ขั้นตอนขอแก้ไขเอกสารทำยังไง', 'ตอนนี้ฉันมีงานค้างอะไรบ้าง', 'CAR ที่ยังไม่ปิดมีอะไรบ้าง']
+  const EXAMPLES = ['หาเอกสารขั้นตอนการปฏิบัติงานคลังสินค้า', 'ตอนนี้ฉันมีงานค้างอะไรบ้าง', 'CAR ที่ยังไม่ปิดมีอะไรบ้าง', 'เลื่อนกำหนด CAR ของฉันเป็นสิ้นเดือนหน้า']
   $: known = new Set(docs.map((d) => d.code))
 
   async function toggle() {
@@ -72,13 +80,33 @@
   <div class="aic-panel" role="dialog" aria-label="ผู้ช่วย ISO">
     <header class="aic-head">
       <b>ผู้ช่วย ISO</b>
-      <span class="mut text-[11.5px]">ตอบจากเอกสารและข้อมูลในระบบ · อ่านอย่างเดียว</span>
+      <span class="mut text-[11.5px]">ตอบจากข้อมูลในระบบ · สั่งแก้ไขได้ (ต้องกดยืนยันก่อนบันทึก)</span>
       <span class="grow"></span>
-      <button class="mbtn gh !px-2" title="แชทก่อนหน้า" on:click={() => (showList = !showList)}><Icon name="clock" size={14} /></button>
+      <button class="mbtn gh !px-2" class:on={showConn} title="เชื่อมต่อ ChatGPT / OpenAI Dots" on:click={toggleConn}><Icon name="link" size={14} /></button>
+      <button class="mbtn gh !px-2" title="แชทก่อนหน้า" on:click={() => { showList = !showList; showConn = false }}><Icon name="clock" size={14} /></button>
       <button class="mbtn gh !px-2" title="แชทใหม่" on:click={newChat}><Icon name="plus" size={14} /></button>
     </header>
 
-    {#if showList}
+    {#if showConn}
+      <div class="aic-list aic-conn">
+        <h4>สั่งงานระบบ ISO จาก ChatGPT / OpenAI Dots</h4>
+        <ol>
+          <li>ใน ChatGPT เปิด <b>Settings → Plugins</b> (ต้องเปิด Developer mode) กด <b>+</b> → <b>Add custom MCP server</b></li>
+          <li>ใส่ URL นี้ <span class="aic-url"><code>{conn?.mcpUrl || '…'}</code><button class="mbtn gh !py-0 !px-2" on:click={copyUrl}>{copied ? 'คัดลอกแล้ว' : 'คัดลอก'}</button></span></li>
+          <li>ChatGPT เปิดหน้าล็อกอินของระบบ ISO → ใส่รหัสพนักงานและ PIN ของคุณ</li>
+        </ol>
+        <p class="mut">ChatGPT/Dots เห็นและทำได้เท่าที่บัญชีคุณมีสิทธิ์ · คำสั่งแก้ไขข้อมูลจะยังไม่บันทึก จนกว่าคุณเปิดลิงก์ที่ได้ (หรือกดที่กระดิ่ง) แล้วกด "ยืนยันบันทึก" ในระบบนี้ · งานที่ต้องลงนาม PIN ทำแทนไม่ได้</p>
+        <h4>การเชื่อมต่อของคุณ</h4>
+        {#if !conn}<p class="mut">กำลังโหลด…</p>
+        {:else if !conn.items.length}<p class="mut">ยังไม่มีแอปที่เชื่อมต่อ</p>
+        {:else}
+          {#each conn.items as c}
+            <div class="aic-li"><span class="grow"><b>{c.name || c.clientId}</b><br /><span class="mut text-[11.5px]">เชื่อมต่อ {thWhen(c.since)} · ใช้ล่าสุด {thWhen(c.lastUsed)}</span></span>
+              <button class="mbtn gh !py-0.5 text-danger" on:click={() => revokeConn(c.clientId)}>ยกเลิก</button></div>
+          {/each}
+        {/if}
+      </div>
+    {:else if showList}
       <div class="aic-list">
         {#each chats as c}
           <div class="aic-li" class:cur={c.id === chatId}>
@@ -93,16 +121,17 @@
       <div class="aic-msgs" bind:this={listEl}>
         {#if !msgs.length}
           <div class="aic-empty">
-            <p>หาเอกสาร ถามเรื่องขั้นตอนงาน ข้อกำหนด ISO หรืองานค้างของคุณได้เลย</p>
+            <p>หาเอกสาร ถามเรื่องขั้นตอนงาน ข้อกำหนด ISO งานค้าง หรือสั่งแก้ข้อมูล เช่น เลื่อนกำหนด CAR บันทึกผล KPI — ระบบแสดงค่าเดิม → ค่าใหม่ให้กดยืนยันก่อนบันทึกทุกครั้ง</p>
             {#each EXAMPLES as ex}<button class="aic-ex" on:click={() => ask(ex)}>{ex}</button>{/each}
           </div>
         {/if}
         {#each msgs as m}
           <div class="aic-msg {m.role}">
             <div class="aic-bubble">{#each parts(m.content) as p}{#if p.code}<a class="aic-code" href={docHref(p.code)} on:click|preventDefault={() => openDoc(p.code)}>{p.code}</a>{:else}{p.t}{/if}{/each}</div>
-            {#if m.sources?.length}
+            {#each (m.sources || []).filter((s) => s.source === 'action') as s (s.ref)}<AiActionCard id={s.ref} />{/each}
+            {#if m.sources?.some((s) => s.source !== 'action')}
               <div class="aic-src">
-                {#each m.sources as s}
+                {#each m.sources.filter((s) => s.source !== 'action') as s}
                   {#if s.source === 'ov'}<a class="aic-code" href={ovHref(s.ref)} title="เปิดไฟล์ในภาพรวมองค์กร" on:click|preventDefault={() => openOv(s.ref)}><Icon name="folder" size={11} /> {s.title}</a>
                   {:else if known.has(s.ref)}<a class="aic-code" href={docHref(s.ref)} title={s.title} on:click|preventDefault={() => openDoc(s.ref)}>{s.ref}</a>{/if}
                 {/each}

@@ -1,14 +1,18 @@
 <script>
   import { fmtWhen } from './lib/changeNote.js'
   import { createEventDispatcher } from 'svelte'
-  import { DEPTS, DEPTNAME, matchesQuery, sortByField } from './lib/const.js'
+  import { typesOf, typeLabel, deptsOf, deptLabel, matchesQuery, sortByField } from './lib/const.js'
+  import RegisterNew from './RegisterNew.svelte'
   import Icon from './Icon.svelte'
   export let docs = []
   export let jump = { n: 0, type: '', dept: '', unreg: false }
+  export let me = null
+  $: canRegister = ['approver', 'admin'].includes(me?.role)
+  let registering = false
   const dispatch = createEventDispatcher()
 
-  const TYPES = ['QM', 'QP', 'WI', 'FM']
-  const TYPE_LABEL = { QM: 'คู่มือคุณภาพ', QP: 'ระเบียบปฏิบัติ', WI: 'วิธีปฏิบัติงาน', FM: 'แบบฟอร์ม' }
+  $: TYPES = typesOf(docs)
+  $: DEPTS = deptsOf(docs)
 
   let q = '', activeType = 'all', fd = '', groupBy = 'type', sortKey = 'code', sortAsc = true
   let onlyUnreg = false
@@ -40,10 +44,10 @@
   // จัดกลุ่มตามแกนที่เลือก
   $: groups = groupBy === 'type'
     ? TYPES.filter((t) => activeType === 'all' || activeType === t)
-        .map((t) => ({ key: t, kind: 'type', label: TYPE_LABEL[t], items: sortRows(filtered.filter((d) => d.type === t)) }))
+        .map((t) => ({ key: t, kind: 'type', label: typeLabel(t), items: sortRows(filtered.filter((d) => d.type === t)) }))
         .filter((g) => g.items.length)
     : DEPTS
-        .map((dp) => ({ key: dp, kind: 'dept', label: DEPTNAME[dp], items: sortRows(filtered.filter((d) => d.dept === dp)) }))
+        .map((dp) => ({ key: dp, kind: 'dept', label: deptLabel(dp, docs), items: sortRows(filtered.filter((d) => d.dept === dp)) }))
         .filter((g) => g.items.length)
 
   function rowClass(d) {
@@ -60,7 +64,7 @@
   </button>
   {#each TYPES as t}
     <button class="type-tab t-{t} {activeType === t ? 'active' : ''}" on:click={() => (activeType = t)}>
-      <span class="tag {t}">{t}</span> {TYPE_LABEL[t]} <span class="tt-n">{typeCounts[t]}</span>
+      <span class="tag {t}">{t}</span> {typeLabel(t)} <span class="tt-n">{typeCounts[t]}</span>
     </button>
   {/each}
 </div>
@@ -75,14 +79,19 @@
   </div>
   <label class="issue-toggle"><input type="checkbox" bind:checked={onlyUnreg} /> นอกทะเบียน</label>
   {#if hasFilter()}<button class="clearbtn inline-flex items-center gap-1.5" on:click={clearFilters}><Icon name="x" size={14} /> ล้างตัวกรอง</button>{/if}
+  {#if canRegister}<button class="mbtn accent inline-flex items-center gap-1.5 ml-auto" on:click={() => (registering = true)}><Icon name="plus" size={14} /> ขึ้นทะเบียนเอกสารใหม่</button>{/if}
 </div>
+
+{#if registering}
+  <RegisterNew {docs} {me} on:cancel={() => (registering = false)} on:done={(e) => { registering = false; dispatch('registered', e.detail) }} />
+{/if}
 
 <!-- ชิปกรองแผนก -->
 <div class="dept-chips">
   <button class="dept-chip {fd === '' ? 'active' : ''}" on:click={() => (fd = '')}>ทุกแผนก <span class="dc-n">{deptBase.length}</span></button>
   {#each DEPTS as dp}
     {#if deptCounts[dp]}
-      <button class="dept-chip {fd === dp ? 'active' : ''}" on:click={() => (fd = fd === dp ? '' : dp)}>{DEPTNAME[dp]} <span class="dc-n">{deptCounts[dp]}</span></button>
+      <button class="dept-chip {fd === dp ? 'active' : ''}" on:click={() => (fd = fd === dp ? '' : dp)}>{deptLabel(dp, docs)} <span class="dc-n">{deptCounts[dp]}</span></button>
     {/if}
   {/each}
 </div>
@@ -109,8 +118,8 @@
         <tbody>
           {#each g.items as d (d.code)}
             <tr class={rowClass(d)} on:click={() => openDoc(d.code)}>
-              <td class="code">{d.code}{#if d.unreg} <span class="badge b-mut text-[9px]">นอกทะเบียน</span>{/if}{#if d.missing} <span class="badge b-mut text-[9px]">ไฟล์หาย</span>{/if}</td>
-              <td>{d.name}{#if d.dup > 1}<br /><span class="dupwarn inline-flex items-center gap-1"><Icon name="alert-triangle" size={12} /> มีไฟล์เก่าซ้ำ {d.dup} ไฟล์ในแฟ้มต้นฉบับ</span>{/if}{#if d.missing}<br /><span class="dupwarn inline-flex items-center gap-1"><Icon name="alert-triangle" size={12} /> ต้นฉบับหาย — อัปโหลดเวอร์ชันใหม่เข้าสู่ระบบ</span>{/if}</td>
+              <td class="code">{d.code}{#if d.added} <span class="badge b-mut text-[9px]" title="ขึ้นทะเบียนจากหน้าเว็บโดย {d.addedBy}">เพิ่มใหม่</span>{/if}{#if d.unreg} <span class="badge b-mut text-[9px]">นอกทะเบียน</span>{/if}{#if d.missing} <span class="badge b-mut text-[9px]">ไฟล์หาย</span>{/if}</td>
+              <td>{d.name}{#if d.missing}<br /><span class="dupwarn inline-flex items-center gap-1"><Icon name="alert-triangle" size={12} /> ต้นฉบับหาย — อัปโหลดเวอร์ชันใหม่เข้าสู่ระบบ</span>{/if}</td>
               {#if groupBy !== 'type'}<td><span class="tag {d.type}" title="กรองตามประเภท {d.type}" on:click|stopPropagation={() => (activeType = d.type)}>{d.type}</span></td>{/if}
               {#if groupBy !== 'dept'}<td class="dept-cell" title="กรองตามแผนก" on:click|stopPropagation={() => (fd = d.dept)}>{d.deptName}</td>{/if}
               <td>{d.rev}</td><td>{d.eff}</td>

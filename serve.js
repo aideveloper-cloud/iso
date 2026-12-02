@@ -23,6 +23,8 @@ Bun.serve({
 
     // proxy API (คง path เดิม)
     if (path.startsWith('/api')) return proxy(req, API)
+    // ChatGPT / OpenAI Dots: MCP server + OAuth (api/src/mcp.rs)
+    if (path === '/mcp' || path.startsWith('/oauth/') || path.startsWith('/.well-known/oauth-') || path === '/.well-known/openid-configuration') return proxy(req, API)
 
     // static + SPA fallback (จำกัด path ให้อยู่ใน DIST เท่านั้น กัน path traversal)
     let rel

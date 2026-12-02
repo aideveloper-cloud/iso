@@ -1,0 +1,3244 @@
+{
+ "form_code": "FM-HR-001",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ใบสมัครงาน",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้มีอำนาจอนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "appDate",
+   "label": "วันที่สมัคร",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "s1",
+   "label": "ประวัติส่วนตัว",
+   "type": "section"
+  },
+  {
+   "key": "nameTh",
+   "label": "ชื่อ-สกุล (ภาษาไทย)",
+   "type": "text",
+   "required": true,
+   "span": 6
+  },
+  {
+   "key": "nameEn",
+   "label": "Name in English",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "position",
+   "label": "สมัครงานในตำแหน่ง",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:position"
+  },
+  {
+   "key": "salary",
+   "label": "อัตราเงินเดือนที่ต้องการ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "degree",
+   "label": "วุฒิการศึกษา",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:education"
+  },
+  {
+   "key": "institute",
+   "label": "ชื่อสถาบัน",
+   "type": "text",
+   "span": 8
+  },
+  {
+   "key": "faculty",
+   "label": "คณะ",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "majorSub",
+   "label": "วิชาเอก",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "gpa",
+   "label": "คะแนนเฉลี่ย",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "nationality",
+   "label": "สัญชาติ",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:nationality"
+  },
+  {
+   "key": "race",
+   "label": "เชื้อชาติ",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:nationality"
+  },
+  {
+   "key": "religion",
+   "label": "ศาสนา",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:religion"
+  },
+  {
+   "key": "birthDate",
+   "label": "วันเดือนปีเกิด",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "age",
+   "label": "อายุ",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "birthProvince",
+   "label": "จังหวัด (ที่เกิด)",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:province"
+  },
+  {
+   "key": "height",
+   "label": "ส่วนสูง",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "weight",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "blood",
+   "label": "กรุ๊ปเลือด",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "A",
+     "label": "A"
+    },
+    {
+     "value": "B",
+     "label": "B"
+    },
+    {
+     "value": "AB",
+     "label": "AB"
+    },
+    {
+     "value": "O",
+     "label": "O"
+    }
+   ]
+  },
+  {
+   "key": "idNo",
+   "label": "บัตรประชาชน/บัตรข้าราชการเลขที่",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "idDistrict",
+   "label": "ออกให้ ณ อำเภอ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "idProvince",
+   "label": "จังหวัด (ที่ออกบัตร)",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:province"
+  },
+  {
+   "key": "idIssue",
+   "label": "วันที่ออกบัตร",
+   "type": "date",
+   "span": 6
+  },
+  {
+   "key": "idExpire",
+   "label": "วันที่หมดอายุ",
+   "type": "date",
+   "span": 6
+  },
+  {
+   "key": "regSec",
+   "label": "ที่อยู่ตามทะเบียนบ้าน",
+   "type": "section"
+  },
+  {
+   "key": "regNo",
+   "label": "เลขที่",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "regMoo",
+   "label": "หมู่",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "regRoad",
+   "label": "ถนน",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "regSub",
+   "label": "ตำบล/แขวง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "regDist",
+   "label": "อำเภอ/เขต",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "regProv",
+   "label": "จังหวัด",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:province"
+  },
+  {
+   "key": "regZip",
+   "label": "รหัสไปรษณีย์",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "regTel",
+   "label": "โทรศัพท์",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "curSec",
+   "label": "ที่อยู่ปัจจุบัน",
+   "type": "section"
+  },
+  {
+   "key": "curNo",
+   "label": "เลขที่",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "curMoo",
+   "label": "หมู่",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "curRoad",
+   "label": "ถนน",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "curSub",
+   "label": "ตำบล/แขวง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "curDist",
+   "label": "อำเภอ/เขต",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "curProv",
+   "label": "จังหวัด",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:province"
+  },
+  {
+   "key": "curZip",
+   "label": "รหัสไปรษณีย์",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "curTel",
+   "label": "โทรศัพท์",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "curMobile",
+   "label": "มือถือ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "housing",
+   "label": "บ้านที่อาศัยเป็น",
+   "type": "radio",
+   "options": [
+    {
+     "value": "family",
+     "label": "อาศัยกับครอบครัว"
+    },
+    {
+     "value": "own",
+     "label": "บ้านตัวเอง"
+    },
+    {
+     "value": "rent",
+     "label": "บ้านเช่า"
+    },
+    {
+     "value": "dorm",
+     "label": "หอพัก"
+    },
+    {
+     "value": "other",
+     "label": "อื่น ๆ"
+    }
+   ],
+   "otherKey": "housingOther"
+  },
+  {
+   "key": "housingOther",
+   "label": "อื่น ๆ ระบุ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "housingCost",
+   "label": "อัตราผ่อนบ้าน / เช่า (ต่อเดือน)",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "military",
+   "label": "ภาวะทางทหาร",
+   "type": "radio",
+   "options": [
+    {
+     "value": "exempt",
+     "label": "ได้รับการยกเว้น"
+    },
+    {
+     "value": "reserve",
+     "label": "ปลดเป็นทหารกองหนุน"
+    },
+    {
+     "value": "notyet",
+     "label": "ยังไม่ได้รับการเกณฑ์"
+    }
+   ]
+  },
+  {
+   "key": "militaryYear",
+   "label": "จะเกณฑ์ในปี",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "famSec",
+   "label": "สถานะทางครอบครัว",
+   "type": "section"
+  },
+  {
+   "key": "marital",
+   "label": "สถานะทางครอบครัว",
+   "type": "radio",
+   "options": [
+    {
+     "value": "single",
+     "label": "โสด"
+    },
+    {
+     "value": "married",
+     "label": "สมรส"
+    },
+    {
+     "value": "divorced",
+     "label": "หย่า"
+    },
+    {
+     "value": "widowed",
+     "label": "หม้าย"
+    },
+    {
+     "value": "separated",
+     "label": "แยกกันอยู่"
+    }
+   ]
+  },
+  {
+   "key": "spouseName",
+   "label": "ชื่อ-สกุล สามี/ภรรยา",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "spouseJob",
+   "label": "อาชีพ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "spouseWork",
+   "label": "ที่ทำงาน",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "spousePos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "spouseSalary",
+   "label": "เงินเดือน",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "spouseAddr",
+   "label": "ที่อยู่",
+   "type": "text",
+   "span": 8
+  },
+  {
+   "key": "spouseTel",
+   "label": "โทรศัพท์",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "children",
+   "label": "มีบุตร (คน)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "childrenStudy",
+   "label": "จำนวนบุตรที่กำลังศึกษา (คน)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "childrenPre",
+   "label": "จำนวนบุตรที่ยังไม่เข้าศึกษา (คน)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "childrenWith",
+   "label": "ปัจจุบันบุตรอยู่กับใคร",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:relationship"
+  },
+  {
+   "key": "parSec",
+   "label": "ประวัติครอบครัว",
+   "type": "section"
+  },
+  {
+   "key": "fatherName",
+   "label": "ชื่อ-สกุล บิดา",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "fatherStatus",
+   "label": "สถานะบิดา",
+   "type": "radio",
+   "span": 6,
+   "options": [
+    {
+     "value": "dead",
+     "label": "ถึงแก่กรรม"
+    },
+    {
+     "value": "alive",
+     "label": "มีชีวิตอยู่"
+    }
+   ]
+  },
+  {
+   "key": "fatherNat",
+   "label": "สัญชาติ (บิดา)",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:nationality"
+  },
+  {
+   "key": "fatherAge",
+   "label": "อายุ (บิดา)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "fatherJob",
+   "label": "อาชีพ (บิดา)",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "motherName",
+   "label": "ชื่อ-สกุล มารดา",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "motherStatus",
+   "label": "สถานะมารดา",
+   "type": "radio",
+   "span": 6,
+   "options": [
+    {
+     "value": "dead",
+     "label": "ถึงแก่กรรม"
+    },
+    {
+     "value": "alive",
+     "label": "มีชีวิตอยู่"
+    }
+   ]
+  },
+  {
+   "key": "motherNat",
+   "label": "สัญชาติ (มารดา)",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:nationality"
+  },
+  {
+   "key": "motherAge",
+   "label": "อายุ (มารดา)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "motherJob",
+   "label": "อาชีพ (มารดา)",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "fatherAddrNo",
+   "label": "ที่อยู่เลขที่ (บิดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "fatherMoo",
+   "label": "หมู่ (บิดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "fatherRoad",
+   "label": "ถนน (บิดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "fatherSub",
+   "label": "ตำบล/แขวง (บิดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "fatherDist",
+   "label": "อำเภอ/เขต (บิดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "fatherProv",
+   "label": "จังหวัด (บิดา)",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:province"
+  },
+  {
+   "key": "fatherZip",
+   "label": "รหัสไปรษณีย์ (บิดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "fatherTel",
+   "label": "โทรศัพท์ (บิดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "motherAddrNo",
+   "label": "ที่อยู่เลขที่ (มารดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "motherMoo",
+   "label": "หมู่ (มารดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "motherRoad",
+   "label": "ถนน (มารดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "motherSub",
+   "label": "ตำบล/แขวง (มารดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "motherDist",
+   "label": "อำเภอ/เขต (มารดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "motherProv",
+   "label": "จังหวัด (มารดา)",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:province"
+  },
+  {
+   "key": "motherZip",
+   "label": "รหัสไปรษณีย์ (มารดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "motherTel",
+   "label": "โทรศัพท์ (มารดา)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "siblings",
+   "label": "ข้าพเจ้ามีพี่น้องร่วมบิดามารดา (คน)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "birthOrder",
+   "label": "ข้าพเจ้าเป็นบุตรคนที่",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "sibSec",
+   "label": "พี่น้อง (สูงสุด 6 คน)",
+   "type": "section"
+  },
+  {
+   "key": "sib1Name",
+   "label": "พี่น้องคนที่ 1 — ชื่อ-สกุล",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "sib1Age",
+   "label": "อายุ",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "sib1Work",
+   "label": "สถานที่ทำงาน/สถานศึกษา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib1Pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib2Name",
+   "label": "พี่น้องคนที่ 2 — ชื่อ-สกุล",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "sib2Age",
+   "label": "อายุ",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "sib2Work",
+   "label": "สถานที่ทำงาน/สถานศึกษา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib2Pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib3Name",
+   "label": "พี่น้องคนที่ 3 — ชื่อ-สกุล",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "sib3Age",
+   "label": "อายุ",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "sib3Work",
+   "label": "สถานที่ทำงาน/สถานศึกษา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib3Pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib4Name",
+   "label": "พี่น้องคนที่ 4 — ชื่อ-สกุล",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "sib4Age",
+   "label": "อายุ",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "sib4Work",
+   "label": "สถานที่ทำงาน/สถานศึกษา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib4Pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib5Name",
+   "label": "พี่น้องคนที่ 5 — ชื่อ-สกุล",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "sib5Age",
+   "label": "อายุ",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "sib5Work",
+   "label": "สถานที่ทำงาน/สถานศึกษา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib5Pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib6Name",
+   "label": "พี่น้องคนที่ 6 — ชื่อ-สกุล",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "sib6Age",
+   "label": "อายุ",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "sib6Work",
+   "label": "สถานที่ทำงาน/สถานศึกษา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sib6Pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "eduSec",
+   "label": "ประวัติการศึกษา",
+   "type": "section"
+  },
+  {
+   "key": "edu_pSchool",
+   "label": "ประถมศึกษา — ชื่อสถานศึกษา",
+   "type": "text",
+   "span": 5
+  },
+  {
+   "key": "edu_pMajor",
+   "label": "สาขาวิชา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "edu_pStart",
+   "label": "เริ่มปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_pEnd",
+   "label": "สำเร็จปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_mSchool",
+   "label": "มัธยมศึกษา — ชื่อสถานศึกษา",
+   "type": "text",
+   "span": 5
+  },
+  {
+   "key": "edu_mMajor",
+   "label": "สาขาวิชา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "edu_mStart",
+   "label": "เริ่มปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_mEnd",
+   "label": "สำเร็จปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_vSchool",
+   "label": "อาชีวศึกษา — ชื่อสถานศึกษา",
+   "type": "text",
+   "span": 5
+  },
+  {
+   "key": "edu_vMajor",
+   "label": "สาขาวิชา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "edu_vStart",
+   "label": "เริ่มปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_vEnd",
+   "label": "สำเร็จปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_dSchool",
+   "label": "อนุปริญญา — ชื่อสถานศึกษา",
+   "type": "text",
+   "span": 5
+  },
+  {
+   "key": "edu_dMajor",
+   "label": "สาขาวิชา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "edu_dStart",
+   "label": "เริ่มปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_dEnd",
+   "label": "สำเร็จปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_bSchool",
+   "label": "ปริญญาตรี — ชื่อสถานศึกษา",
+   "type": "text",
+   "span": 5
+  },
+  {
+   "key": "edu_bMajor",
+   "label": "สาขาวิชา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "edu_bStart",
+   "label": "เริ่มปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_bEnd",
+   "label": "สำเร็จปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_oSchool",
+   "label": "อื่นๆ — ชื่อสถานศึกษา",
+   "type": "text",
+   "span": 5
+  },
+  {
+   "key": "edu_oMajor",
+   "label": "สาขาวิชา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "edu_oStart",
+   "label": "เริ่มปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "edu_oEnd",
+   "label": "สำเร็จปี พ.ศ.",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "langSec",
+   "label": "ความรู้ในภาษาต่างประเทศ — ดี / พอใช้ / น้อย",
+   "type": "section"
+  },
+  {
+   "key": "lang_thSpeak",
+   "label": "ภาษาไทย (Thai) — พูด",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_thWrite",
+   "label": "ภาษาไทย (Thai) — เขียน",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_thRead",
+   "label": "ภาษาไทย (Thai) — อ่าน",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_enSpeak",
+   "label": "ภาษาอังกฤษ (English) — พูด",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_enWrite",
+   "label": "ภาษาอังกฤษ (English) — เขียน",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_enRead",
+   "label": "ภาษาอังกฤษ (English) — อ่าน",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_jpSpeak",
+   "label": "ภาษาญี่ปุ่น (Japan) — พูด",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_jpWrite",
+   "label": "ภาษาญี่ปุ่น (Japan) — เขียน",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_jpRead",
+   "label": "ภาษาญี่ปุ่น (Japan) — อ่าน",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_otSpeak",
+   "label": "อื่น ๆ (Other) — พูด",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_otWrite",
+   "label": "อื่น ๆ (Other) — เขียน",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_otRead",
+   "label": "อื่น ๆ (Other) — อ่าน",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "good",
+     "label": "ดี"
+    },
+    {
+     "value": "fair",
+     "label": "พอใช้"
+    },
+    {
+     "value": "poor",
+     "label": "น้อย"
+    }
+   ]
+  },
+  {
+   "key": "lang_otName",
+   "label": "ภาษาอื่น ๆ (ระบุ)",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:language"
+  },
+  {
+   "key": "eqSec",
+   "label": "เครื่องใช้สำนักงาน — ได้ / ไม่ได้",
+   "type": "section"
+  },
+  {
+   "key": "eq_typing",
+   "label": "พิมพ์ดีดไทย/อังกฤษ",
+   "type": "radio",
+   "span": 3,
+   "options": [
+    {
+     "value": "yes",
+     "label": "ได้"
+    },
+    {
+     "value": "no",
+     "label": "ไม่ได้"
+    }
+   ]
+  },
+  {
+   "key": "eq_calc",
+   "label": "เครื่องคิดเลข",
+   "type": "radio",
+   "span": 3,
+   "options": [
+    {
+     "value": "yes",
+     "label": "ได้"
+    },
+    {
+     "value": "no",
+     "label": "ไม่ได้"
+    }
+   ]
+  },
+  {
+   "key": "eq_fax",
+   "label": "เครื่องส่งแฟ็ก",
+   "type": "radio",
+   "span": 3,
+   "options": [
+    {
+     "value": "yes",
+     "label": "ได้"
+    },
+    {
+     "value": "no",
+     "label": "ไม่ได้"
+    }
+   ]
+  },
+  {
+   "key": "eq_pc",
+   "label": "เครื่องคอมพิวเตอร์",
+   "type": "radio",
+   "span": 3,
+   "options": [
+    {
+     "value": "yes",
+     "label": "ได้"
+    },
+    {
+     "value": "no",
+     "label": "ไม่ได้"
+    }
+   ]
+  },
+  {
+   "key": "hobby",
+   "label": "งานอดิเรก",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "sport",
+   "label": "กีฬาที่ชอบ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "knowledge",
+   "label": "ความรู้พิเศษ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "talent",
+   "label": "ความสามารถพิเศษอื่นๆ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "qSec",
+   "label": "ข้อมูลเพิ่มเติม",
+   "type": "section"
+  },
+  {
+   "key": "qInquiry",
+   "label": "ท่านจะขัดข้องหรือไม่ถ้าหากบริษัทจะสอบถามไปยังบริษัท หรือนายจ้างที่ท่านกำลังทำงานอยู่ในปัจจุบัน",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "ไม่ขัดข้อง"
+    },
+    {
+     "value": "no",
+     "label": "ขัดข้อง"
+    }
+   ]
+  },
+  {
+   "key": "qInquiryWhy",
+   "label": "ขัดข้อง เพราะ",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "qApplied",
+   "label": "ท่านเคยสมัครงานกับบริษัทฯ นี้มาก่อนหรือไม่",
+   "type": "radio",
+   "options": [
+    {
+     "value": "yes",
+     "label": "เคย"
+    },
+    {
+     "value": "no",
+     "label": "ไม่เคย"
+    }
+   ]
+  },
+  {
+   "key": "qAppliedWhen",
+   "label": "ถ้าเคย เมื่อไร",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "qGuarantee",
+   "label": "ในตำแหน่งงานที่ต้องมีคนค้ำประกัน",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "ไม่ขัดข้อง"
+    },
+    {
+     "value": "no",
+     "label": "ขัดข้อง"
+    }
+   ]
+  },
+  {
+   "key": "qTransfer",
+   "label": "ในการปฏิบัติงาน สามารถเปลี่ยนแปลงตำแหน่งหน้าที่ได้ตามความเหมาะสม",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "ไม่ขัดข้อง"
+    },
+    {
+     "value": "no",
+     "label": "ขัดข้อง"
+    }
+   ]
+  },
+  {
+   "key": "source",
+   "label": "ทราบข่าวการรับสมัครจาก",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:job_source"
+  },
+  {
+   "key": "readyIn",
+   "label": "ท่านพร้อมที่จะปฏิบัติงานกับบริษัทฯ ภายใน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:ready_in"
+  },
+  {
+   "key": "qCriminal",
+   "label": "ท่านเคยเป็นผู้ต้องหาหรือต้องคำพิพากษาในคดีอาญาหรือไม่",
+   "type": "radio",
+   "options": [
+    {
+     "value": "no",
+     "label": "ไม่เคย"
+    },
+    {
+     "value": "yes",
+     "label": "เคย"
+    }
+   ]
+  },
+  {
+   "key": "qCriminalCase",
+   "label": "เคย ด้วยคดี",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "qIll",
+   "label": "ท่านเคยล้มป่วยในรอบ 12 เดือนที่ผ่านมาหรือไม่",
+   "type": "radio",
+   "options": [
+    {
+     "value": "no",
+     "label": "ไม่เคย"
+    },
+    {
+     "value": "yes",
+     "label": "เคย"
+    }
+   ]
+  },
+  {
+   "key": "qIllWhat",
+   "label": "เคย ด้วยโรค",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "qCommute",
+   "label": "สถานที่พักสะดวกต่อการเดินทางหรือไม่",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "สะดวก"
+    },
+    {
+     "value": "no",
+     "label": "ไม่สะดวก"
+    }
+   ]
+  },
+  {
+   "key": "qCommuteWhy",
+   "label": "ไม่สะดวก เพราะ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "qShift",
+   "label": "การเข้ากะมีปัญหาต่อการเดินทางหรือไม่",
+   "type": "radio",
+   "options": [
+    {
+     "value": "no",
+     "label": "ไม่มี"
+    },
+    {
+     "value": "yes",
+     "label": "มี"
+    }
+   ]
+  },
+  {
+   "key": "qShiftWhy",
+   "label": "มี เพราะ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "qDebt",
+   "label": "ท่านมีปัญหาหนี้สินหรือไม่",
+   "type": "radio",
+   "options": [
+    {
+     "value": "yes",
+     "label": "มี"
+    },
+    {
+     "value": "no",
+     "label": "ไม่มี"
+    }
+   ]
+  },
+  {
+   "key": "installments",
+   "label": "ท่านผ่อนส่งอะไรอยู่",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "house",
+     "label": "บ้าน"
+    },
+    {
+     "value": "car",
+     "label": "รถ"
+    },
+    {
+     "value": "goods",
+     "label": "สินค้า"
+    }
+   ]
+  },
+  {
+   "key": "installGoods",
+   "label": "สินค้า ชื่อ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "installTotal",
+   "label": "อัตราผ่อนต่อเดือนรวม (บาท/เดือน)",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "referrer",
+   "label": "ข้าพเจ้ายื่นใบสมัครโดยการแนะนำของ",
+   "type": "lookup",
+   "span": 6,
+   "source": "employee"
+  },
+  {
+   "key": "referrerRel",
+   "label": "ความสัมพันธ์",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:relationship"
+  },
+  {
+   "key": "acquaint",
+   "label": "บุคคลในองค์กรนี้ที่ข้าพเจ้ารู้จักคุ้นเคย",
+   "type": "lookup",
+   "span": 6,
+   "source": "employee"
+  },
+  {
+   "key": "acquaintRel",
+   "label": "ความสัมพันธ์",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:relationship"
+  },
+  {
+   "key": "guSec",
+   "label": "ผู้ค้ำประกันหรือรับรองความประพฤติ",
+   "type": "section"
+  },
+  {
+   "key": "guName",
+   "label": "ผู้ค้ำประกันหรือรับรองความประพฤติของข้าพเจ้าชื่อ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "guPos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "guRel",
+   "label": "ความสัมพันธ์",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:relationship"
+  },
+  {
+   "key": "guAddr",
+   "label": "ที่อยู่/ที่ทำงาน",
+   "type": "text",
+   "span": 8
+  },
+  {
+   "key": "guTel",
+   "label": "โทรศัพท์",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "otherInfo",
+   "label": "ข้อมูลอื่นๆ ที่ท่านต้องการกรอก และคิดว่าสามารถเป็นประโยชน์สำหรับตัวท่าน",
+   "type": "textarea"
+  },
+  {
+   "key": "coSec",
+   "label": "สำหรับบริษัทใช้กรอกข้อความ (กรอกโดยฝ่ายบุคคล)",
+   "type": "section"
+  },
+  {
+   "key": "coNote",
+   "label": "บันทึกผู้สัมภาษณ์",
+   "type": "textarea"
+  },
+  {
+   "key": "coResult",
+   "label": "ผลการพิจารณา",
+   "type": "radio",
+   "options": [
+    {
+     "value": "hire",
+     "label": "รับ"
+    },
+    {
+     "value": "reject",
+     "label": "ไม่รับ"
+    },
+    {
+     "value": "reserve",
+     "label": "สำรอง"
+    }
+   ]
+  },
+  {
+   "key": "coPosition",
+   "label": "เห็นควรอนุมัติให้ว่าจ้างในตำแหน่ง",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:position"
+  },
+  {
+   "key": "coUnit",
+   "label": "หน่วยงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "dept"
+  },
+  {
+   "key": "coSalary",
+   "label": "อัตราเงินเดือน",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "coStart",
+   "label": "โดยเริ่มมีผลตั้งแต่วันที่",
+   "type": "date",
+   "span": 6
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "work",
+   "label": "ประวัติการทำงาน",
+   "maxRows": 7,
+   "columns": [
+    {
+     "key": "year",
+     "label": "ปี พ.ศ.",
+     "type": "text"
+    },
+    {
+     "key": "company",
+     "label": "ชื่อสถานที่ทำงาน",
+     "type": "text"
+    },
+    {
+     "key": "pos",
+     "label": "ตำแหน่ง",
+     "type": "text"
+    },
+    {
+     "key": "reason",
+     "label": "สาเหตุที่ออก",
+     "type": "text"
+    },
+    {
+     "key": "salIn",
+     "label": "เงินเดือน เข้า",
+     "type": "text"
+    },
+    {
+     "key": "salOut",
+     "label": "เงินเดือน ออก",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "refs",
+   "label": "บุคคลที่ไม่ใช่ญาติซึ่งทราบประวัติของข้าพเจ้า และบริษัทสามารถสอบถามประวัติข้าพเจ้าได้",
+   "maxRows": 3,
+   "columns": [
+    {
+     "key": "name",
+     "label": "ชื่อ-สกุล",
+     "type": "text"
+    },
+    {
+     "key": "rel",
+     "label": "ความสัมพันธ์",
+     "type": "lookup",
+     "source": "list:relationship"
+    },
+    {
+     "key": "addr",
+     "label": "ที่อยู่/ที่ทำงาน",
+     "type": "text"
+    },
+    {
+     "key": "tel",
+     "label": "โทรศัพท์",
+     "type": "text"
+    },
+    {
+     "key": "pos",
+     "label": "ตำแหน่ง",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "docx",
+  "source": "docs/_fill/FM-HR-001.docx",
+  "sourceSha": "40fbb81c2808a5eada1116e38756347419ffd908464a4de5b67ed9747cba2af8",
+  "map": [
+   {
+    "step": "approve",
+    "date": {
+     "after": ".........../............./.............."
+    }
+   },
+   {
+    "step": "approve",
+    "name": {
+     "after": "ลงชื่อผู้มีอำนาจอนุมัติ"
+    }
+   },
+   {
+    "field": "coStart",
+    "after": "โดยเริ่มมีผลตั้งแต่วันที่"
+   },
+   {
+    "field": "coSalary",
+    "after": "อัตราเงินเดือน",
+    "nth": 1
+   },
+   {
+    "field": "coUnit",
+    "after": "หน่วยงาน"
+   },
+   {
+    "field": "coResult",
+    "option": "reserve",
+    "anchor": "สำรอง",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "coPosition",
+    "after": "และเห็นควรอนุมัติให้ว่าจ้างในตำแหน่ง"
+   },
+   {
+    "field": "coResult",
+    "option": "reject",
+    "anchor": "ไม่รับ",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "coResult",
+    "option": "hire",
+    "anchor": "รับ",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 6
+   },
+   {
+    "field": "coNote",
+    "after": "บันทึกผู้สัมภาษณ์"
+   },
+   {
+    "field": "appDate",
+    "after": "............/.........../..........."
+   },
+   {
+    "field": "nameTh",
+    "after": "ลงชื่อ"
+   },
+   {
+    "field": "otherInfo",
+    "docTable": 8,
+    "row": 7,
+    "col": 0
+   },
+   {
+    "field": "guTel",
+    "after": "โทรศัพท์",
+    "nth": 6
+   },
+   {
+    "field": "guAddr",
+    "after": "ที่ทำงาน",
+    "nth": 4
+   },
+   {
+    "field": "guRel",
+    "after": "ความสัมพันธ์",
+    "nth": 3
+   },
+   {
+    "field": "guPos",
+    "after": "ตำแหน่ง",
+    "nth": 7
+   },
+   {
+    "field": "guName",
+    "after": "ผู้ค้ำประกันหรือรับรองความประพฤติของข้าพเจ้าชื่อ"
+   },
+   {
+    "table": "refs",
+    "docTable": 8,
+    "startRow": 2,
+    "maxRows": 3,
+    "cols": {
+     "name": 0,
+     "rel": 1,
+     "addr": 2,
+     "tel": 3,
+     "pos": 4
+    }
+   },
+   {
+    "field": "acquaintRel",
+    "after": "ความสัมพันธ์",
+    "nth": 1
+   },
+   {
+    "field": "acquaint",
+    "after": "บุคคลในองค์กรนี้ที่ข้าพเจ้ารู้จักคุ้นเคย"
+   },
+   {
+    "field": "referrerRel",
+    "after": "ความสัมพันธ์"
+   },
+   {
+    "field": "referrer",
+    "after": "ข้าพเจ้ายื่นใบสมัครโดยการแนะนำของ"
+   },
+   {
+    "field": "installTotal",
+    "after": "อัตราผ่อนต่อเดือนรวม"
+   },
+   {
+    "field": "installments",
+    "option": "goods",
+    "anchor": "สินค้า",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "installGoods",
+    "after": "สินค้า ชื่อ"
+   },
+   {
+    "field": "installments",
+    "option": "car",
+    "anchor": "รถ",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 2
+   },
+   {
+    "field": "installments",
+    "option": "house",
+    "anchor": "บ้าน",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 3
+   },
+   {
+    "field": "qDebt",
+    "option": "no",
+    "anchor": "ไม่มี",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 1
+   },
+   {
+    "field": "qDebt",
+    "option": "yes",
+    "anchor": "มี",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 7
+   },
+   {
+    "field": "qShiftWhy",
+    "after": "มี    เพราะ"
+   },
+   {
+    "field": "qShift",
+    "option": "no",
+    "anchor": "ไม่มี",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "qShift",
+    "option": "yes",
+    "anchor": "มี",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 6
+   },
+   {
+    "field": "qCommute",
+    "option": "no",
+    "anchor": "ไม่สะดวก",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "qCommuteWhy",
+    "after": "ไม่สะดวก  เพราะ"
+   },
+   {
+    "field": "qCommute",
+    "option": "ok",
+    "anchor": "สะดวก",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "qIllWhat",
+    "after": "เคย          ด้วยโรค"
+   },
+   {
+    "field": "qIll",
+    "option": "no",
+    "anchor": "ไม่เคย",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 2
+   },
+   {
+    "field": "qIll",
+    "option": "yes",
+    "anchor": "เคย",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 2
+   },
+   {
+    "field": "qCriminalCase",
+    "after": "เคย          ด้วยคดี"
+   },
+   {
+    "field": "qCriminal",
+    "option": "no",
+    "anchor": "ไม่เคย",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 1
+   },
+   {
+    "field": "qCriminal",
+    "option": "yes",
+    "anchor": "เคย",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 1
+   },
+   {
+    "field": "readyIn",
+    "after": "ท่านพร้อมที่จะปฏิบัติงานกับบริษัทฯ ภายใน"
+   },
+   {
+    "field": "source",
+    "after": "ข่าวการรับสมัครจาก"
+   },
+   {
+    "field": "qTransfer",
+    "option": "no",
+    "anchor": "ขัดข้อง",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 2
+   },
+   {
+    "field": "qTransfer",
+    "option": "ok",
+    "anchor": "ไม่ขัดข้อง",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 2
+   },
+   {
+    "field": "qGuarantee",
+    "option": "no",
+    "anchor": "ขัดข้อง",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 1
+   },
+   {
+    "field": "qGuarantee",
+    "option": "ok",
+    "anchor": "ไม่ขัดข้อง",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 1
+   },
+   {
+    "field": "qAppliedWhen",
+    "after": "ถ้าเคย เมื่อไร"
+   },
+   {
+    "field": "qApplied",
+    "option": "no",
+    "anchor": "ไม่เคย",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "qApplied",
+    "option": "yes",
+    "anchor": "เคย",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "qInquiryWhy",
+    "after": "ขัดข้อง                  เพราะ"
+   },
+   {
+    "field": "qInquiry",
+    "option": "ok",
+    "anchor": "ไม่ขัดข้อง",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "qInquiry",
+    "option": "no",
+    "anchor": "ขัดข้อง",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "table": "work",
+    "docTable": 6,
+    "startRow": 2,
+    "maxRows": 7,
+    "cols": {
+     "year": 0,
+     "company": 1,
+     "pos": 2,
+     "reason": 3,
+     "salIn": 4,
+     "salOut": 5
+    }
+   },
+   {
+    "field": "talent",
+    "after": "ความสามารถพิเศษอื่นๆ"
+   },
+   {
+    "field": "knowledge",
+    "after": "ความรู้พิเศษ"
+   },
+   {
+    "field": "sport",
+    "after": "กีฬาที่ชอบ"
+   },
+   {
+    "field": "hobby",
+    "after": "งานอดิเรก"
+   },
+   {
+    "field": "eq_pc",
+    "option": "no",
+    "docTable": 5,
+    "row": 6,
+    "col": 6,
+    "text": "✓"
+   },
+   {
+    "field": "eq_pc",
+    "option": "yes",
+    "docTable": 5,
+    "row": 6,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "lang_otRead",
+    "docTable": 5,
+    "row": 6,
+    "col": 3,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "lang_otWrite",
+    "docTable": 5,
+    "row": 6,
+    "col": 2,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "lang_otSpeak",
+    "docTable": 5,
+    "row": 6,
+    "col": 1,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "lang_otName",
+    "docTable": 5,
+    "row": 6,
+    "col": 0,
+    "append": true,
+    "prefix": " "
+   },
+   {
+    "field": "eq_fax",
+    "option": "no",
+    "docTable": 5,
+    "row": 5,
+    "col": 6,
+    "text": "✓"
+   },
+   {
+    "field": "eq_fax",
+    "option": "yes",
+    "docTable": 5,
+    "row": 5,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "lang_jpRead",
+    "docTable": 5,
+    "row": 5,
+    "col": 3,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "lang_jpWrite",
+    "docTable": 5,
+    "row": 5,
+    "col": 2,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "lang_jpSpeak",
+    "docTable": 5,
+    "row": 5,
+    "col": 1,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "eq_calc",
+    "option": "no",
+    "docTable": 5,
+    "row": 4,
+    "col": 6,
+    "text": "✓"
+   },
+   {
+    "field": "eq_calc",
+    "option": "yes",
+    "docTable": 5,
+    "row": 4,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "lang_enRead",
+    "docTable": 5,
+    "row": 4,
+    "col": 3,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "lang_enWrite",
+    "docTable": 5,
+    "row": 4,
+    "col": 2,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "lang_enSpeak",
+    "docTable": 5,
+    "row": 4,
+    "col": 1,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "eq_typing",
+    "option": "no",
+    "docTable": 5,
+    "row": 3,
+    "col": 6,
+    "text": "✓"
+   },
+   {
+    "field": "eq_typing",
+    "option": "yes",
+    "docTable": 5,
+    "row": 3,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "lang_thRead",
+    "docTable": 5,
+    "row": 3,
+    "col": 3,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "lang_thWrite",
+    "docTable": 5,
+    "row": 3,
+    "col": 2,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "field": "lang_thSpeak",
+    "docTable": 5,
+    "row": 3,
+    "col": 1,
+    "values": {
+     "good": "ดี",
+     "fair": "พอใช้",
+     "poor": "น้อย"
+    }
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_oEnd}",
+    "fill": "-",
+    "nth": 19
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_bEnd}",
+    "fill": "-",
+    "nth": 18
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_dEnd}",
+    "fill": "-",
+    "nth": 17
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_vEnd}",
+    "fill": "-",
+    "nth": 16
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_mEnd}",
+    "fill": "-",
+    "nth": 15
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_pEnd}",
+    "fill": "-",
+    "nth": 14
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_oStart}",
+    "fill": "-",
+    "nth": 13
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_bStart}",
+    "fill": "-",
+    "nth": 12
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_dStart}",
+    "fill": "-",
+    "nth": 11
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_vStart}",
+    "fill": "-",
+    "nth": 10
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_mStart}",
+    "fill": "-",
+    "nth": 9
+   },
+   {
+    "after": "…………………",
+    "text": "{edu_pStart}",
+    "fill": "-",
+    "nth": 8
+   },
+   {
+    "after": "…………………………………………",
+    "text": "{edu_oMajor}",
+    "fill": "-",
+    "nth": 5
+   },
+   {
+    "after": "…………………………………………",
+    "text": "{edu_bMajor}",
+    "fill": "-",
+    "nth": 4
+   },
+   {
+    "after": "…………………………………………",
+    "text": "{edu_dMajor}",
+    "fill": "-",
+    "nth": 3
+   },
+   {
+    "after": "…………………………………………",
+    "text": "{edu_vMajor}",
+    "fill": "-",
+    "nth": 2
+   },
+   {
+    "after": "…………………………………………",
+    "text": "{edu_mMajor}",
+    "fill": "-",
+    "nth": 1
+   },
+   {
+    "after": "…………………………………………",
+    "text": "{edu_pMajor}",
+    "fill": "-"
+   },
+   {
+    "after": "..........................................................................................",
+    "text": "{edu_oSchool}",
+    "fill": "-",
+    "nth": 11
+   },
+   {
+    "after": "..........................................................................................",
+    "text": "{edu_bSchool}",
+    "fill": "-",
+    "nth": 10
+   },
+   {
+    "after": "..........................................................................................",
+    "text": "{edu_dSchool}",
+    "fill": "-",
+    "nth": 9
+   },
+   {
+    "after": "..........................................................................................",
+    "text": "{edu_vSchool}",
+    "fill": "-",
+    "nth": 8
+   },
+   {
+    "after": "..........................................................................................",
+    "text": "{edu_mSchool}",
+    "fill": "-",
+    "nth": 7
+   },
+   {
+    "after": "..........................................................................................",
+    "text": "{edu_pSchool}",
+    "fill": "-",
+    "nth": 6
+   },
+   {
+    "after": "...............................................",
+    "text": "{sib6Pos}",
+    "fill": "-",
+    "nth": 39
+   },
+   {
+    "after": "...............................................",
+    "text": "{sib5Pos}",
+    "fill": "-",
+    "nth": 38
+   },
+   {
+    "after": "...............................................",
+    "text": "{sib4Pos}",
+    "fill": "-",
+    "nth": 37
+   },
+   {
+    "after": "...............................................",
+    "text": "{sib3Pos}",
+    "fill": "-",
+    "nth": 36
+   },
+   {
+    "after": "...............................................",
+    "text": "{sib2Pos}",
+    "fill": "-",
+    "nth": 35
+   },
+   {
+    "after": "...............................................",
+    "text": "{sib1Pos}",
+    "fill": "-",
+    "nth": 34
+   },
+   {
+    "after": ".......................................................................................",
+    "text": "{sib6Work}",
+    "fill": "-",
+    "nth": 12
+   },
+   {
+    "after": ".......................................................................................",
+    "text": "{sib5Work}",
+    "fill": "-",
+    "nth": 11
+   },
+   {
+    "after": ".......................................................................................",
+    "text": "{sib4Work}",
+    "fill": "-",
+    "nth": 10
+   },
+   {
+    "after": ".......................................................................................",
+    "text": "{sib3Work}",
+    "fill": "-",
+    "nth": 9
+   },
+   {
+    "after": ".......................................................................................",
+    "text": "{sib2Work}",
+    "fill": "-",
+    "nth": 8
+   },
+   {
+    "after": ".......................................................................................",
+    "text": "{sib1Work}",
+    "fill": "-",
+    "nth": 7
+   },
+   {
+    "after": "...........",
+    "text": "{sib6Age}",
+    "fill": "-",
+    "nth": 36
+   },
+   {
+    "after": "...........",
+    "text": "{sib5Age}",
+    "fill": "-",
+    "nth": 35
+   },
+   {
+    "after": "...........",
+    "text": "{sib4Age}",
+    "fill": "-",
+    "nth": 34
+   },
+   {
+    "after": "...........",
+    "text": "{sib3Age}",
+    "fill": "-",
+    "nth": 33
+   },
+   {
+    "after": "...........",
+    "text": "{sib2Age}",
+    "fill": "-",
+    "nth": 32
+   },
+   {
+    "after": "...........",
+    "text": "{sib1Age}",
+    "fill": "-",
+    "nth": 31
+   },
+   {
+    "after": "............................................................................",
+    "text": "{sib6Name}",
+    "fill": "-",
+    "nth": 15
+   },
+   {
+    "after": "............................................................................",
+    "text": "{sib5Name}",
+    "fill": "-",
+    "nth": 14
+   },
+   {
+    "after": "............................................................................",
+    "text": "{sib4Name}",
+    "fill": "-",
+    "nth": 13
+   },
+   {
+    "after": "............................................................................",
+    "text": "{sib3Name}",
+    "fill": "-",
+    "nth": 12
+   },
+   {
+    "after": "............................................................................",
+    "text": "{sib2Name}",
+    "fill": "-",
+    "nth": 11
+   },
+   {
+    "after": "............................................................................",
+    "text": "{sib1Name}",
+    "fill": "-",
+    "nth": 10
+   },
+   {
+    "field": "birthOrder",
+    "after": "คน   ข้าพเจ้าเป็นบุตรคนที่"
+   },
+   {
+    "field": "siblings",
+    "after": "ข้าพเจ้ามีพี่น้องร่วมบิดามารดา"
+   },
+   {
+    "field": "motherTel",
+    "after": "โทรศัพท์",
+    "nth": 4
+   },
+   {
+    "field": "motherZip",
+    "after": "รหัสไปรษณีย์",
+    "nth": 3
+   },
+   {
+    "field": "motherProv",
+    "after": "จังหวัด",
+    "nth": 5
+   },
+   {
+    "field": "motherDist",
+    "after": "เขต",
+    "nth": 3
+   },
+   {
+    "field": "motherSub",
+    "after": "แขวง",
+    "nth": 3
+   },
+   {
+    "field": "motherRoad",
+    "after": "ถนน",
+    "nth": 3
+   },
+   {
+    "field": "motherMoo",
+    "after": "หมู่",
+    "nth": 3
+   },
+   {
+    "field": "motherAddrNo",
+    "after": "ที่อยู่เลขที่",
+    "nth": 1
+   },
+   {
+    "field": "motherJob",
+    "after": "อาชีพ",
+    "nth": 2
+   },
+   {
+    "field": "motherAge",
+    "after": "อายุ",
+    "nth": 3
+   },
+   {
+    "field": "motherStatus",
+    "option": "alive",
+    "anchor": "มีชีวิตอยู่",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 1
+   },
+   {
+    "field": "motherNat",
+    "after": "สัญชาติ",
+    "nth": 2
+   },
+   {
+    "field": "motherStatus",
+    "option": "dead",
+    "anchor": "ถึงแก่กรรม",
+    "find": "f072",
+    "with": "f0fe",
+    "nth": 1
+   },
+   {
+    "field": "motherName",
+    "after": "มารดา"
+   },
+   {
+    "field": "fatherTel",
+    "after": "โทรศัพท์",
+    "nth": 3
+   },
+   {
+    "field": "fatherZip",
+    "after": "รหัสไปรษณีย์",
+    "nth": 2
+   },
+   {
+    "field": "fatherProv",
+    "after": "จังหวัด",
+    "nth": 4
+   },
+   {
+    "field": "fatherDist",
+    "after": "เขต",
+    "nth": 2
+   },
+   {
+    "field": "fatherSub",
+    "after": "แขวง",
+    "nth": 2
+   },
+   {
+    "field": "fatherRoad",
+    "after": "ถนน",
+    "nth": 2
+   },
+   {
+    "field": "fatherMoo",
+    "after": "หมู่",
+    "nth": 2
+   },
+   {
+    "field": "fatherAddrNo",
+    "after": "ที่อยู่เลขที่",
+    "nth": 0
+   },
+   {
+    "field": "fatherJob",
+    "after": "อาชีพ",
+    "nth": 1
+   },
+   {
+    "field": "fatherAge",
+    "after": "อายุ",
+    "nth": 2
+   },
+   {
+    "field": "fatherStatus",
+    "option": "alive",
+    "anchor": "มีชีวิตอยู่",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "fatherNat",
+    "after": "สัญชาติ",
+    "nth": 1
+   },
+   {
+    "field": "fatherStatus",
+    "option": "dead",
+    "anchor": "ถึงแก่กรรม",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "fatherName",
+    "after": "บิดา"
+   },
+   {
+    "field": "childrenWith",
+    "after": "ปัจจุบันบุตรอยู่กับใคร"
+   },
+   {
+    "field": "childrenPre",
+    "after": "จำนวนบุตรที่ยังไม่เข้าศึกษา ………"
+   },
+   {
+    "field": "childrenStudy",
+    "after": "คน             จำนวนบุตรที่กำลังศึกษา ……"
+   },
+   {
+    "field": "children",
+    "after": "มีบุตร"
+   },
+   {
+    "field": "spouseTel",
+    "after": "โทรศัพท์",
+    "nth": 2
+   },
+   {
+    "field": "spouseAddr",
+    "after": "ที่อยู่",
+    "nth": 2
+   },
+   {
+    "field": "spouseSalary",
+    "after": "เงินเดือน",
+    "nth": 1
+   },
+   {
+    "field": "marital",
+    "option": "separated",
+    "anchor": "แยกกันอยู่",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "spousePos",
+    "after": "แยกกันอยู่                          ตำแหน่ง"
+   },
+   {
+    "field": "spouseWork",
+    "after": "ที่ทำงาน"
+   },
+   {
+    "field": "marital",
+    "option": "widowed",
+    "anchor": "หม้าย",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "spouseJob",
+    "after": "อาชีพ"
+   },
+   {
+    "field": "marital",
+    "option": "divorced",
+    "anchor": "หย่า",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "spouseName",
+    "after": "ภรรยา"
+   },
+   {
+    "field": "marital",
+    "option": "married",
+    "anchor": "สมรส",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "marital",
+    "option": "single",
+    "anchor": "โสด",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "military",
+    "option": "notyet",
+    "anchor": "ยังไม่ได้รับการเกณฑ์",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "militaryYear",
+    "after": "ยังไม่ได้รับการเกณฑ์"
+   },
+   {
+    "field": "military",
+    "option": "reserve",
+    "anchor": "ปลดเป็นทหารกองหนุน",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "military",
+    "option": "exempt",
+    "anchor": "ได้รับการยกเว้น",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "housingCost",
+    "after": "เช่า",
+    "nth": 1
+   },
+   {
+    "field": "housingOther",
+    "after": "…"
+   },
+   {
+    "field": "housing",
+    "option": "other",
+    "anchor": "อื่น ๆ",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "housing",
+    "option": "dorm",
+    "anchor": "หอพัก",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "housing",
+    "option": "rent",
+    "anchor": "บ้านเช่า",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "housing",
+    "option": "own",
+    "anchor": "บ้านตัวเอง",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "housing",
+    "option": "family",
+    "anchor": "อาศัยกับครอบครัว",
+    "find": "f072",
+    "with": "f0fe"
+   },
+   {
+    "field": "curMobile",
+    "after": "มือถือ"
+   },
+   {
+    "field": "curTel",
+    "after": "โทรศัพท์",
+    "nth": 1
+   },
+   {
+    "field": "curZip",
+    "after": "รหัสไปรษณีย์",
+    "nth": 1
+   },
+   {
+    "field": "curProv",
+    "after": "จังหวัด",
+    "nth": 3
+   },
+   {
+    "field": "curDist",
+    "after": "เขต",
+    "nth": 1
+   },
+   {
+    "field": "curSub",
+    "after": "แขวง",
+    "nth": 1
+   },
+   {
+    "field": "curRoad",
+    "after": "ถนน",
+    "nth": 1
+   },
+   {
+    "field": "curMoo",
+    "after": "หมู่",
+    "nth": 1
+   },
+   {
+    "field": "curNo",
+    "after": "ที่อยู่ปัจจุบัน เลขที่"
+   },
+   {
+    "field": "regTel",
+    "after": "โทรศัพท์"
+   },
+   {
+    "field": "regZip",
+    "after": "รหัสไปรษณีย์"
+   },
+   {
+    "field": "regProv",
+    "after": "จังหวัด",
+    "nth": 2
+   },
+   {
+    "field": "regDist",
+    "after": "เขต"
+   },
+   {
+    "field": "regSub",
+    "after": "แขวง"
+   },
+   {
+    "field": "regRoad",
+    "after": "ถนน"
+   },
+   {
+    "field": "regMoo",
+    "after": "หมู่"
+   },
+   {
+    "field": "regNo",
+    "after": "ที่อยู่ตามทะเบียนบ้าน เลขที่"
+   },
+   {
+    "field": "idExpire",
+    "after": "วันที่หมดอายุ"
+   },
+   {
+    "field": "idIssue",
+    "after": "วันที่ออกบัตร"
+   },
+   {
+    "field": "idProvince",
+    "after": "จังหวัด",
+    "nth": 1
+   },
+   {
+    "field": "idDistrict",
+    "after": "ออกให้ ณ อำเภอ"
+   },
+   {
+    "field": "idNo",
+    "after": "บัตรข้าราชการเลขที่"
+   },
+   {
+    "field": "blood",
+    "after": "กรุ๊ปเลือด"
+   },
+   {
+    "field": "weight",
+    "after": "น้ำหนัก"
+   },
+   {
+    "field": "height",
+    "after": "ส่วนสูง"
+   },
+   {
+    "field": "birthProvince",
+    "after": "จังหวัด"
+   },
+   {
+    "field": "age",
+    "after": "อายุ"
+   },
+   {
+    "field": "birthDate",
+    "after": "วันเดือนปีเกิด"
+   },
+   {
+    "field": "religion",
+    "after": "ศาสนา"
+   },
+   {
+    "field": "race",
+    "after": "เชื้อชาติ"
+   },
+   {
+    "field": "nationality",
+    "after": "สัญชาติ"
+   },
+   {
+    "field": "gpa",
+    "after": "คะแนนเฉลี่ย"
+   },
+   {
+    "field": "majorSub",
+    "after": "วิชาเอก"
+   },
+   {
+    "field": "faculty",
+    "after": "คณะ"
+   },
+   {
+    "field": "institute",
+    "after": "ชื่อสถาบัน"
+   },
+   {
+    "field": "degree",
+    "after": "วุฒิการศึกษา"
+   },
+   {
+    "field": "salary",
+    "after": "อัตราเงินเดือนที่ต้องการ"
+   },
+   {
+    "field": "position",
+    "after": "สมัครงานในตำแหน่ง"
+   },
+   {
+    "field": "nameEn",
+    "after": "Name in English"
+   },
+   {
+    "field": "nameTh",
+    "after": ")...."
+   },
+   {
+    "field": "appDate",
+    "after": "วันที่สมัคร"
+   }
+  ],
+  "sample": {
+   "appDate": "2026-11-06",
+   "nameTh": "นายสมมติ ทดสอบระบบ",
+   "nameEn": "Mr. Sommut Testsystem",
+   "position": "พนักงานฝ่ายผลิต",
+   "salary": "15,000 บาท",
+   "degree": "ปวส.",
+   "institute": "วิทยาลัยเทคนิคตัวอย่าง",
+   "faculty": "ช่างอุตสาหกรรม",
+   "majorSub": "ช่างกลโรงงาน",
+   "gpa": "3.10",
+   "nationality": "ไทย",
+   "race": "ไทย",
+   "religion": "พุทธ",
+   "birthDate": "2000-01-01",
+   "age": 26,
+   "birthProvince": "นนทบุรี",
+   "height": "170 ซม.",
+   "weight": "65 กก.",
+   "blood": "O",
+   "idNo": "0-0000-00000-00-0",
+   "idDistrict": "บางใหญ่",
+   "idProvince": "นนทบุรี",
+   "idIssue": "2020-01-01",
+   "idExpire": "2028-01-01",
+   "regNo": "99/9",
+   "regMoo": "1",
+   "regRoad": "สายทดสอบ",
+   "regSub": "บางม่วง",
+   "regDist": "บางใหญ่",
+   "regProv": "นนทบุรี",
+   "regZip": "11140",
+   "regTel": "02-000-0000",
+   "curNo": "99/9",
+   "curMoo": "1",
+   "curRoad": "สายทดสอบ",
+   "curSub": "บางม่วง",
+   "curDist": "บางใหญ่",
+   "curProv": "นนทบุรี",
+   "curZip": "11140",
+   "curTel": "-",
+   "curMobile": "080-000-0000",
+   "housing": "rent",
+   "housingCost": "3,500 บาท",
+   "military": "exempt",
+   "marital": "married",
+   "spouseName": "นางทดลอง ทดสอบระบบ",
+   "spouseJob": "ค้าขาย",
+   "spouseWork": "ร้านค้าตัวอย่าง",
+   "spousePos": "เจ้าของร้าน",
+   "spouseSalary": "-",
+   "spouseAddr": "99/9 ต.บางม่วง อ.บางใหญ่",
+   "spouseTel": "081-000-0000",
+   "children": 1,
+   "childrenStudy": 1,
+   "childrenPre": 0,
+   "childrenWith": "มารดา",
+   "fatherName": "นายพ่อ ทดสอบระบบ",
+   "fatherStatus": "alive",
+   "fatherNat": "ไทย",
+   "fatherAge": 60,
+   "fatherJob": "เกษตรกร",
+   "motherName": "นางแม่ ทดสอบระบบ",
+   "motherStatus": "alive",
+   "motherNat": "ไทย",
+   "motherAge": 58,
+   "motherJob": "แม่บ้าน",
+   "fatherAddrNo": "1",
+   "fatherMoo": "2",
+   "fatherRoad": "-",
+   "fatherSub": "บางม่วง",
+   "fatherDist": "บางใหญ่",
+   "fatherProv": "นนทบุรี",
+   "fatherZip": "11140",
+   "fatherTel": "-",
+   "motherAddrNo": "1",
+   "motherMoo": "2",
+   "motherRoad": "-",
+   "motherSub": "บางม่วง",
+   "motherDist": "บางใหญ่",
+   "motherProv": "นนทบุรี",
+   "motherZip": "11140",
+   "motherTel": "-",
+   "siblings": 2,
+   "birthOrder": 1,
+   "sib1Name": "นายน้อง ทดสอบระบบ",
+   "sib1Age": 24,
+   "sib1Work": "บริษัทตัวอย่าง จำกัด",
+   "sib1Pos": "พนักงานขาย",
+   "sib2Name": "นางสาวน้องเล็ก ทดสอบระบบ",
+   "sib2Age": 19,
+   "sib2Work": "มหาวิทยาลัยตัวอย่าง",
+   "sib2Pos": "นักศึกษา",
+   "edu_pSchool": "โรงเรียนวัดตัวอย่าง",
+   "edu_pMajor": "-",
+   "edu_pStart": "2549",
+   "edu_pEnd": "2555",
+   "edu_mSchool": "โรงเรียนมัธยมตัวอย่าง",
+   "edu_mMajor": "วิทย์-คณิต",
+   "edu_mStart": "2555",
+   "edu_mEnd": "2561",
+   "edu_vSchool": "วิทยาลัยเทคนิคตัวอย่าง",
+   "edu_vMajor": "ช่างกลโรงงาน",
+   "edu_vStart": "2561",
+   "edu_vEnd": "2563",
+   "lang_thSpeak": "good",
+   "lang_thWrite": "good",
+   "lang_thRead": "good",
+   "lang_enSpeak": "fair",
+   "lang_enWrite": "poor",
+   "lang_enRead": "fair",
+   "lang_otName": "จีน",
+   "lang_otSpeak": "poor",
+   "eq_typing": "yes",
+   "eq_calc": "yes",
+   "eq_fax": "no",
+   "eq_pc": "yes",
+   "hobby": "อ่านหนังสือ",
+   "sport": "ฟุตบอล",
+   "knowledge": "อ่านแบบงานช่าง",
+   "talent": "ขับรถยนต์ได้",
+   "work": [
+    {
+     "year": "2563-2566",
+     "company": "บริษัทตัวอย่าง จำกัด",
+     "pos": "ช่างเทคนิค",
+     "reason": "หมดสัญญา",
+     "salIn": "11,000",
+     "salOut": "13,500"
+    },
+    {
+     "year": "2566-2569",
+     "company": "โรงงานทดสอบ จำกัด",
+     "pos": "หัวหน้าไลน์",
+     "reason": "หางานใกล้บ้าน",
+     "salIn": "14,000",
+     "salOut": "15,000"
+    }
+   ],
+   "qInquiry": "no",
+   "qInquiryWhy": "ยังไม่ได้แจ้งลาออก",
+   "qApplied": "yes",
+   "qAppliedWhen": "ปี 2567",
+   "qGuarantee": "ok",
+   "qTransfer": "ok",
+   "source": "เว็บไซต์หางาน",
+   "readyIn": "15 วัน",
+   "qCriminal": "no",
+   "qIll": "yes",
+   "qIllWhat": "ไข้หวัดใหญ่",
+   "qCommute": "ok",
+   "qShift": "no",
+   "qDebt": "no",
+   "installments": [
+    "car",
+    "goods"
+   ],
+   "installGoods": "โทรศัพท์มือถือ",
+   "installTotal": "4,500",
+   "referrer": "นายแนะนำ ตัวอย่าง",
+   "referrerRel": "เพื่อน",
+   "refs": [
+    {
+     "name": "นายอ้างอิง ตัวอย่าง",
+     "rel": "อดีตหัวหน้างาน",
+     "addr": "บริษัทตัวอย่าง จำกัด",
+     "tel": "02-111-1111",
+     "pos": "ผู้จัดการ"
+    }
+   ],
+   "guName": "นายค้ำ ประกันดี",
+   "guPos": "ข้าราชการบำนาญ",
+   "guRel": "ญาติ",
+   "guAddr": "99/9 ต.บางม่วง",
+   "guTel": "089-000-0000",
+   "otherInfo": "มีใบขับขี่รถยนต์ และพร้อมทำงานล่วงเวลา",
+   "coNote": "มีประสบการณ์ตรงกับงาน สื่อสารดี",
+   "coResult": "hire",
+   "coPosition": "พนักงานฝ่ายผลิต",
+   "coUnit": "PD ผลิต",
+   "coSalary": "15,000 บาท",
+   "coStart": "2026-12-01",
+   "acquaint": "นายสมชาย ตัวอย่าง",
+   "acquaintRel": "เพื่อน"
+  }
+ }
+}

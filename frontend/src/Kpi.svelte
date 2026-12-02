@@ -158,9 +158,12 @@
   }
 </script>
 
-<div class="cat-head">
-  <h2 class="cat-title inline-flex items-center gap-2"><Icon name="target" size={20} /> วัตถุประสงค์คุณภาพ (KPI)</h2>
-  <p class="cat-desc">ISO 9001:2015 ข้อ 6.2 และ 9.1 — เป้าหมายที่วัดได้ ผู้รับผิดชอบ แผนการบรรลุ ผลรายงวด และการแก้ไขเมื่อไม่ถึงเป้า · ผลถูกดึงเข้าการทบทวนฝ่ายบริหารอัตโนมัติ</p>
+<div class="cat-head has-act">
+  <div class="min-w-0">
+    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="target" size={20} /> วัตถุประสงค์คุณภาพ (KPI)</h2>
+    <p class="cat-desc">ISO 9001:2015 ข้อ 6.2 และ 9.1 — เป้าหมายที่วัดได้ ผู้รับผิดชอบ แผนการบรรลุ ผลรายงวด และการแก้ไขเมื่อไม่ถึงเป้า · ผลถูกดึงเข้าการทบทวนฝ่ายบริหารอัตโนมัติ</p>
+  </div>
+  <div class="cat-act">{#if canCreate}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={openCreate}><Icon name="plus" size={15} /> เพิ่มวัตถุประสงค์</button>{/if}</div>
 </div>
 
 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
@@ -176,7 +179,6 @@
   {/each}
   <span class="flex-1"></span>
   <select class="mbtn gh !py-1" bind:value={dept}><option value="">ทุกแผนก</option>{#each deptsUsed as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}</select>
-  {#if canCreate}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={openCreate}><Icon name="plus" size={15} /> เพิ่มวัตถุประสงค์</button>{/if}
 </div>
 
 {#if err}<div class="merr"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
@@ -325,22 +327,25 @@
         <div class="sgf"><label>หน่วย</label><input bind:value={f.unit} placeholder="%, ครั้ง, วัน" /></div>
         <div class="sgf"><label>ความถี่</label><select bind:value={f.frequency} on:change={() => (f.startPeriod = '')}>{#each Object.entries(FREQ) as [k, l]}<option value={k}>{l}</option>{/each}</select></div>
       </div>
-      <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <div class="sgf"><label>แผนก</label><select bind:value={f.dept}><option value="">— ไม่ระบุ —</option>{#each DEPTS as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}</select></div>
-        <div class="sgf"><label>กระบวนการ</label><input bind:value={f.process} placeholder="เช่น การผลิต, จัดซื้อ" /></div>
-        <div class="sgf"><label>เริ่มวัดตั้งแต่งวด</label><select bind:value={f.startPeriod}><option value="">— ทุกงวด —</option>{#each recentPeriods(f.frequency, 24) as p}<option value={p}>{periodLabel(p)}</option>{/each}</select></div>
-      </div>
       <div class="sgf mr-person"><label>ผู้รับผิดชอบ (บันทึกผลรายงวด) <em>*</em></label>
         <input bind:value={pq} on:input={findPeople} placeholder="พิมพ์ชื่อหรือรหัสพนักงาน" />
         {#if f.ownerCode}<div class="mut text-[12px]">เลือก: {f.ownerName} ({f.ownerCode})</div>{/if}
         {#if people.length}<div class="mr-people">{#each people as p}<button on:click={() => pickPerson(p)}>{p.empCode} · {p.nameTh} <span class="mut">{p.position}</span></button>{/each}</div>{/if}
       </div>
-      <div class="sgf"><label>วิธีคำนวณ / แหล่งข้อมูล</label><input bind:value={f.formula} placeholder="เช่น จำนวนใบส่งของตรงเวลา ÷ ทั้งหมด × 100 (จาก FM-WH-003)" /></div>
       <div class="sgf"><label>แผนการบรรลุ: ทำอะไร ใครรับผิดชอบ เสร็จเมื่อไร <em>*</em></label><textarea rows="3" bind:value={f.plan}></textarea></div>
+      <details class="more-fields">
+        <summary>รายละเอียดเพิ่มเติม (ไม่บังคับ) — แผนก กระบวนการ วิธีคำนวณ ทรัพยากร</summary>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <div class="sgf"><label>แผนก</label><select bind:value={f.dept}><option value="">— ไม่ระบุ —</option>{#each DEPTS as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}</select></div>
+        <div class="sgf"><label>กระบวนการ</label><input bind:value={f.process} placeholder="เช่น การผลิต, จัดซื้อ" /></div>
+        <div class="sgf"><label>เริ่มวัดตั้งแต่งวด</label><select bind:value={f.startPeriod}><option value="">— ทุกงวด —</option>{#each recentPeriods(f.frequency, 24) as p}<option value={p}>{periodLabel(p)}</option>{/each}</select></div>
+      </div>
+      <div class="sgf"><label>วิธีคำนวณ / แหล่งข้อมูล</label><input bind:value={f.formula} placeholder="เช่น จำนวนใบส่งของตรงเวลา ÷ ทั้งหมด × 100 (จาก FM-WH-003)" /></div>
       <div class="grid grid-cols-2 gap-3">
         <div class="sgf"><label>ทรัพยากรที่ต้องใช้</label><input bind:value={f.resources} /></div>
         <div class="sgf"><label>วิธีประเมินผล</label><input bind:value={f.evaluation} placeholder="เช่น ทบทวนรายเดือนในที่ประชุมฝ่าย" /></div>
       </div>
+      </details>
       {#if editing}<p class="mnote">เปลี่ยนเป้าหมายมีผลกับงวดที่บันทึกต่อจากนี้ — ผลงวดเดิมยังเทียบกับเป้าหมาย ณ ตอนบันทึก</p>{/if}
       {#if formErr}<div class="merr">{formErr}</div>{/if}
       <div class="sgact"><button class="mbtn gh" on:click={() => (f = null)}>ยกเลิก</button><button class="mbtn accent" disabled={saving} on:click={saveForm}>{saving ? 'กำลังบันทึก…' : 'บันทึก'}</button></div>

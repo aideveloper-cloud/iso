@@ -5,6 +5,9 @@
 #
 #  kgf-iso.sh setup      ครั้งแรก: สร้าง DB/user iso บน kgf-postgres + .env + ฟอนต์ + credentials tunnel
 #  kgf-iso.sh deploy     build ARM64 (api/web) → ส่งขึ้น server → รัน → health check
+#  kgf-iso.sh forms      ส่งแบบฟอร์มออนไลน์ (data/eform/FM-*.json, _lists.json) + แม่แบบเติมค่า (data/docs/_fill) เข้า volume iso-data แล้วรีสตาร์ต api
+#  kgf-iso.sh signatures [โฟลเดอร์] [--dry-run]  นำเข้ารูปลายเซ็นพนักงาน ("<ลำดับ>. <ชื่อ นามสกุล>.png" จับคู่ชื่อพนักงาน) ค่าเริ่มต้น data/storage/signatures
+#  kgf-iso.sh ovadd <หมวด> <ชื่อกลุ่ม> <ไฟล์...>  เพิ่มไฟล์เข้า "ภาพรวมองค์กร" (หมวด: profile|role|swot|general) — รายการละไฟล์ ไม่ทับของเดิม
 #  kgf-iso.sh status | logs [service] | rollback | restart
 # =============================================================
 set -euo pipefail
@@ -89,6 +92,39 @@ deploy)
   echo "== 5/5 Health check =="
   if health; then echo "  ✔ http://${SERVER#*@}:8001  (เวอร์ชัน $VER)"; else echo "  ⚠ ดู log: kgf-iso.sh logs api"; exit 1; fi ;;
 # -------------------------------------------------------------
+forms)
+  # เพิ่ม/แทนที่เฉพาะไฟล์แบบฟอร์ม — ไม่ลบข้อมูลอื่นใน volume (ต่างจาก to_volume)
+  # ไม่ส่งไฟล์ข้อมูลพนักงานจริง (fmhr008-import.json) — ส่งเฉพาะ schema FM-*.json และ _lists.json
+  [ -d "$ROOT/data/docs/_fill" ] || { echo "✖ ไม่พบ data/docs/_fill (แม่แบบเติมค่า)"; exit 1; }
+  N=$(ls "$ROOT"/data/eform/FM-*.json | wc -l | tr -d ' ')
+  echo "== ส่ง schema $N ฉบับ + _lists.json + แม่แบบ _fill =="
+  ( cd "$ROOT/data" && tar czf - eform/FM-*.json eform/_lists.json docs/_fill ) \
+    | RI "docker run --rm -i -v iso_iso-data:/v alpine sh -c 'mkdir -p /v/eform /v/docs && tar xzf - -C /v && ls /v/eform | grep -c ^FM- && ls /v/docs/_fill | wc -l'"
+  echo "== รีสตาร์ต api ให้โหลด schema/รายการตัวเลือกใหม่ =="
+  R "$COMPOSE restart api"
+  if health; then echo "  ✔ แบบฟอร์มพร้อม — ผู้ดูแลตรวจตำแหน่งช่องที่ /api/forms/templates/<รหัส>/preview แล้วกดยืนยันฉบับที่ต้นฉบับบน server ต่างจากที่ใช้วางตำแหน่ง"; else echo "  ⚠ ดู log: kgf-iso.sh logs api"; exit 1; fi ;;
+# -------------------------------------------------------------
+signatures)
+  # รูปลายเซ็นจริงไม่อยู่ใน git — ส่งตรงเข้า container ชั่วคราวแล้วลบทิ้งหลังนำเข้า
+  SIGDIR="${1:-$ROOT/data/storage/signatures}"; FLAG="${2:-}"
+  [ "${1:-}" = "--dry-run" ] && { SIGDIR="$ROOT/data/storage/signatures"; FLAG="--dry-run"; }
+  [ -d "$SIGDIR" ] || { echo "✖ ไม่พบโฟลเดอร์ $SIGDIR"; exit 1; }
+  N=$(ls "$SIGDIR"/*.png 2>/dev/null | wc -l | tr -d ' ')
+  [ "$N" -gt 0 ] || { echo "✖ ไม่มีไฟล์ .png ใน $SIGDIR"; exit 1; }
+  echo "== นำเข้าลายเซ็น $N ไฟล์ ${FLAG:+(ทดลอง)} =="
+  ( cd "$SIGDIR" && COPYFILE_DISABLE=1 tar --no-xattrs --exclude "._*" -czf - *.png ) \
+    | RI "docker exec -i iso-api sh -c 'rm -rf /tmp/sigs && mkdir -p /tmp/sigs && tar xzf - -C /tmp/sigs && /app/iso-api import-signatures /tmp/sigs $FLAG; rc=\$?; rm -rf /tmp/sigs; exit \$rc'" ;;
+# -------------------------------------------------------------
+ovadd)
+  # ส่งไฟล์เข้า container ชั่วคราว → iso-api overview-add (ไฟล์เก็บใน volume: storage/overview/<id>/) → ลบไฟล์ชั่วคราว
+  [ $# -ge 3 ] || { echo "ใช้: kgf-iso.sh ovadd <profile|role|swot|general> <ชื่อกลุ่ม> <ไฟล์...>"; exit 1; }
+  SEC=$1; GRP=$2; shift 2
+  TMP=$(mktemp -d); for f in "$@"; do [ -f "$f" ] || { echo "✖ ไม่พบไฟล์ $f"; exit 1; }; cp "$f" "$TMP/"; done
+  GRPQ=$(printf '%q' "$GRP")
+  ( cd "$TMP" && COPYFILE_DISABLE=1 tar --no-xattrs -czf - . ) \
+    | RI "docker exec -i iso-api sh -c 'rm -rf /tmp/ovadd && mkdir -p /tmp/ovadd && tar xzf - -C /tmp/ovadd && /app/iso-api overview-add $SEC \"\$1\" /tmp/ovadd/*; rc=\$?; rm -rf /tmp/ovadd; exit \$rc' _ $GRPQ"
+  rm -rf "$TMP" ;;
+# -------------------------------------------------------------
 status)
   R "docker ps -a --filter name=iso- --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'"
   echo; echo "เวอร์ชันบน server:"; R "docker images kgf/iso-api --format '  {{.Tag}}  {{.CreatedSince}}' | grep -v latest"
@@ -104,5 +140,5 @@ rollback)
 restart)
   R "$COMPOSE restart" ;;
 *)
-  sed -n '6,9p' "$0" | sed 's/^#  //' ;;
+  sed -n '6,10p' "$0" | sed 's/^#  //' ;;
 esac

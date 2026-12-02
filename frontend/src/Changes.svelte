@@ -9,6 +9,7 @@
   export let me = null
   /** เปลี่ยนค่าเมื่อมีการบันทึกที่อื่น เพื่อโหลดรายการใหม่ */
   export let refresh = 0
+  export let focus = '' // เลขที่คำขอที่ต้องเปิดทันที (จากงานของฉัน/กระดิ่ง)
   const dispatch = createEventDispatcher()
 
   let list = [], loading = true, err = '', q = ''
@@ -18,6 +19,7 @@
     loading = true; err = ''
     try { list = await api.changes() } catch (e) { err = 'โหลดรายการไม่สำเร็จ: ' + e.message }
     loading = false
+    if (focus) { const c = list.find((x) => x.refNo === focus); focus = ''; if (c) dispatch('open', { code: c.docCode, change: c.id }) }
   }
   onMount(load)
   $: if (refresh) load()

@@ -1,0 +1,899 @@
+{
+ "form_code": "FM-QC-006",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "แผนการสอบเทียบเครื่องมือวัด",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "Checked by"
+  },
+  {
+   "step": "approve",
+   "label": "Approved by"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "year",
+   "label": "FOR YEAR (ค.ศ.)",
+   "type": "number",
+   "required": true,
+   "span": 3
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "imt",
+   "label": "แผนการสอบเทียบ (1 เครื่อง = แถว Plan + Act.)",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 10,
+   "columns": [
+    {
+     "key": "name",
+     "label": "IMT Name",
+     "type": "lookup",
+     "required": true,
+     "source": "equipment",
+     "fill": {
+      "reg": "code",
+      "serial": "serial",
+      "maker": "maker"
+     }
+    },
+    {
+     "key": "reg",
+     "label": "Registration No.",
+     "type": "text"
+    },
+    {
+     "key": "model",
+     "label": "IMT Type or Model",
+     "type": "text"
+    },
+    {
+     "key": "maker",
+     "label": "Manufacturer",
+     "type": "text"
+    },
+    {
+     "key": "serial",
+     "label": "Serial No.",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "plan",
+     "label": "Plan (เดือนที่กำหนดสอบเทียบ)",
+     "type": "select",
+     "options": [
+      {
+       "value": "1",
+       "label": "Jan"
+      },
+      {
+       "value": "2",
+       "label": "Feb"
+      },
+      {
+       "value": "3",
+       "label": "Mar"
+      },
+      {
+       "value": "4",
+       "label": "Apr"
+      },
+      {
+       "value": "5",
+       "label": "May"
+      },
+      {
+       "value": "6",
+       "label": "Jun"
+      },
+      {
+       "value": "7",
+       "label": "Jul"
+      },
+      {
+       "value": "8",
+       "label": "Aug"
+      },
+      {
+       "value": "9",
+       "label": "Sep"
+      },
+      {
+       "value": "10",
+       "label": "Oct"
+      },
+      {
+       "value": "11",
+       "label": "Nov"
+      },
+      {
+       "value": "12",
+       "label": "Dec"
+      }
+     ],
+     "required": true
+    },
+    {
+     "key": "act",
+     "label": "Act. (เดือนที่สอบเทียบจริง)",
+     "type": "select",
+     "options": [
+      {
+       "value": "1",
+       "label": "Jan"
+      },
+      {
+       "value": "2",
+       "label": "Feb"
+      },
+      {
+       "value": "3",
+       "label": "Mar"
+      },
+      {
+       "value": "4",
+       "label": "Apr"
+      },
+      {
+       "value": "5",
+       "label": "May"
+      },
+      {
+       "value": "6",
+       "label": "Jun"
+      },
+      {
+       "value": "7",
+       "label": "Jul"
+      },
+      {
+       "value": "8",
+       "label": "Aug"
+      },
+      {
+       "value": "9",
+       "label": "Sep"
+      },
+      {
+       "value": "10",
+       "label": "Oct"
+      },
+      {
+       "value": "11",
+       "label": "Nov"
+      },
+      {
+       "value": "12",
+       "label": "Dec"
+      }
+     ]
+    },
+    {
+     "key": "remark",
+     "label": "Remark",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-QC-006.xlsx",
+  "sourceSha": "48e1e1417598a9fa61bff79d1e5d34aef0b1bb99984f57d73321a76e98eb0c7d",
+  "sheets": [
+   "FM-QC-006 Rev.0-Form"
+  ],
+  "clear": [
+   {
+    "sheet": "FM-QC-006 Rev.0 ปี 2567",
+    "range": "A5:T24"
+   },
+   {
+    "sheet": "FM-QC-006 Rev.0-ปี 2568",
+    "range": "A5:T30"
+   },
+   {
+    "sheet": "FM-QC-006 Rev.0 ปี 2567",
+    "range": "H3"
+   },
+   {
+    "sheet": "FM-QC-006 Rev.0-ปี 2568",
+    "range": "H3"
+   }
+  ],
+  "map": [
+   {
+    "cell": "H3",
+    "text": "FOR YEAR {year}"
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "#": "A",
+     "name": "B",
+     "reg": "C",
+     "model": "D",
+     "maker": "E",
+     "serial": "F",
+     "remark": "T"
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "H",
+      "values": {
+       "1": "P",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "H",
+      "values": {
+       "1": "✓",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "I",
+      "values": {
+       "1": "",
+       "2": "P",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "I",
+      "values": {
+       "1": "",
+       "2": "✓",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "J",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "P",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "J",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "✓",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "K",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "P",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "K",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "✓",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "L",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "P",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "L",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "✓",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "M",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "P",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "M",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "✓",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "N",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "P",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "N",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "✓",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "O",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "P",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "O",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "✓",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "P",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "P",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "P",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "✓",
+       "10": "",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "Q",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "P",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "Q",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "✓",
+       "11": "",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "R",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "P",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "R",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "✓",
+       "12": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "plan": {
+      "col": "S",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": "P"
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 10,
+    "cols": {
+     "act": {
+      "col": "S",
+      "values": {
+       "1": "",
+       "2": "",
+       "3": "",
+       "4": "",
+       "5": "",
+       "6": "",
+       "7": "",
+       "8": "",
+       "9": "",
+       "10": "",
+       "11": "",
+       "12": "✓"
+      }
+     }
+    }
+   },
+   {
+    "cell": "Q31",
+    "text": "{@approveName}",
+    "fill": ""
+   },
+   {
+    "cell": "Q32",
+    "text": "{@approveAt:short}",
+    "fill": ""
+   },
+   {
+    "cell": "S31",
+    "text": "{@reviewName}",
+    "fill": ""
+   },
+   {
+    "cell": "S32",
+    "text": "{@reviewAt:short}",
+    "fill": ""
+   },
+   {
+    "cell": "T31",
+    "text": "{@preparedName}",
+    "fill": ""
+   },
+   {
+    "cell": "T32",
+    "text": "{@submittedAt:short}",
+    "fill": ""
+   }
+  ],
+  "sample": {
+   "year": 2026,
+   "imt": [
+    {
+     "name": "Tape Measure",
+     "reg": "N/A",
+     "model": "500032566",
+     "maker": "STANLEY",
+     "serial": "T0001",
+     "plan": "3",
+     "act": "3",
+     "remark": ""
+    },
+    {
+     "name": "Tape Measure",
+     "reg": "N/A",
+     "model": "500032566",
+     "maker": "STANLEY",
+     "serial": "T0002",
+     "plan": "3",
+     "act": "4",
+     "remark": "เลื่อน 1 เดือน"
+    },
+    {
+     "name": "Vernier Caliper",
+     "reg": "N/A",
+     "model": "530-312",
+     "maker": "Mitutoyo",
+     "serial": "V0001",
+     "plan": "11",
+     "act": "",
+     "remark": "ส่งภายนอก"
+    }
+   ]
+  }
+ }
+}

@@ -67,14 +67,61 @@ fn ack_json(st: &S, r: &tokio_postgres::Row) -> Value {
 }
 
 /// รายชื่อแจกจ่ายที่ตั้งไว้ (ว่าง = ใช้ค่าเริ่มต้น)
-async fn targets(c: &impl deadpool_postgres::GenericClient, code: &str) -> Vec<(String, String)> {
+pub(crate) async fn targets(c: &impl deadpool_postgres::GenericClient, code: &str) -> Vec<(String, String)> {
     c.query("SELECT target_type,target FROM doc_distribution WHERE doc_code=$1 ORDER BY target_type,target", &[&code]).await
         .map(|r| r.iter().map(|x| (x.get(0), x.get(1))).collect()).unwrap_or_default()
 }
-fn default_targets(st: &S, code: &str) -> Vec<(String, String)> {
+pub(crate) fn default_targets(st: &S, code: &str) -> Vec<(String, String)> {
     let d = st.by_code.get(code);
     if d.and_then(|d| d["type"].as_str()) == Some("QM") { return vec![("all".into(), "*".into())]; }
     d.and_then(|d| d["dept"].as_str()).filter(|x| !x.is_empty()).map(|x| vec![("dept".to_string(), x.to_string())]).unwrap_or_default()
+}
+
+/// สิทธิ์ดูเอกสารควบคุมของผู้ใช้คนหนึ่ง — ใช้รายชื่อแจกจ่ายเป็นตัวกำหนด (ค่าเริ่มต้น = แผนกเจ้าของเอกสาร · QM = ทุกคน)
+/// ผู้ดูแลระบบและแผนก DCC (ผู้ควบคุมเอกสาร) เห็นทุกฉบับ · นอกจากนั้นเห็นฉบับที่ตนต้องรับทราบ ส่งคำขอแก้ไขไว้ หรือคำขอรอตนอนุมัติ
+/// แชร์ข้ามแผนก: เพิ่มแผนก/บทบาท/พนักงานในแท็บ "การแจกจ่าย/รับทราบ" ของเอกสารนั้น
+/// ผู้ดูแลกำหนดรายคนได้ (employees.doc_scope "แผนก:ประเภท") — เปิดให้เห็นหมวดอื่น หรือปิดหมวดที่ปกติเห็น (ฉบับที่ตนต้องรับทราบ/มีคำขอค้างยังเห็นเสมอ)
+pub(crate) struct DocAccess { admin: bool, dcc: bool, all: bool, me: String, dept: String, role: String, custom: HashMap<String, Vec<(String, String)>>, extra: std::collections::HashSet<String>, scope: HashMap<String, bool> }
+
+pub(crate) async fn doc_access(st: &S, u: &AuthUser) -> DocAccess {
+    let admin = eform::is_admin(&u.role);
+    let dcc = u.dept == "DCC";
+    let scope = if admin { HashMap::new() } else {
+        match st.db.get().await { Ok(c) => eform::doc_scope_of(&c, &u.emp_code).await, Err(_) => HashMap::new() }
+    };
+    // เห็นทุกฉบับจริง ๆ ก็ต่อเมื่อเป็นผู้ดูแล หรือ DCC ที่ไม่ถูกปิดหมวดใด
+    let all = admin || (dcc && !scope.values().any(|v| !v));
+    let mut custom: HashMap<String, Vec<(String, String)>> = HashMap::new();
+    let mut extra = std::collections::HashSet::new();
+    if !all {
+        if let Ok(c) = st.db.get().await {
+            if let Ok(rows) = c.query("SELECT doc_code,target_type,target FROM doc_distribution", &[]).await {
+                for r in rows { custom.entry(r.get(0)).or_default().push((r.get(1), r.get(2))); }
+            }
+            for sql in ["SELECT DISTINCT doc_code FROM doc_acks WHERE emp_code=$1", "SELECT DISTINCT doc_code FROM doc_changes WHERE prepared_by=$1"] {
+                if let Ok(rows) = c.query(sql, &[&u.emp_code]).await { for r in rows { extra.insert(r.get::<_, String>(0)); } }
+            }
+        }
+        for ch in crate::doccontrol::pending_items(st, u).await {
+            if let Some(code) = ch["docCode"].as_str() { extra.insert(code.to_string()); }
+        }
+    }
+    DocAccess { admin, dcc, all, me: u.emp_code.clone(), dept: u.dept.clone(), role: u.role.clone(), custom, extra, scope }
+}
+
+impl DocAccess {
+    pub(crate) fn can(&self, st: &S, code: &str) -> bool {
+        if self.all || self.extra.contains(code) { return true; }
+        if !self.admin && !self.scope.is_empty() {
+            let d = st.by_code.get(code);
+            let key = format!("{}:{}", d.and_then(|d| d["dept"].as_str()).unwrap_or(""), d.and_then(|d| d["type"].as_str()).unwrap_or(""));
+            if let Some(&b) = self.scope.get(&key) { return b; }
+        }
+        if self.dcc { return true; }
+        let ts = self.custom.get(code).cloned().unwrap_or_else(|| default_targets(st, code));
+        ts.iter().any(|(t, v)| t == "all" || (t == "dept" && *v == self.dept) || (t == "role" && *v == self.role) || (t == "emp" && *v == self.me))
+    }
+    pub(crate) fn sees_all(&self) -> bool { self.all }
 }
 
 /// แปลงรายชื่อแจกจ่าย → พนักงานที่ใช้งานอยู่ (รหัส, ชื่อ, แผนก)
@@ -304,7 +351,8 @@ pub async fn overview(State(st): State<S>, Extension(u): Extension<AuthUser>, Qu
     if !eform::can_approve(&u.role) { return forbid("ดูภาพรวมได้เฉพาะผู้อนุมัติขึ้นไป"); }
     let Ok(c) = st.db.get().await else { return db_err() };
     let rows = c.query(&format!("SELECT {COLS} FROM doc_acks WHERE status IN ('pending','acknowledged') AND version=(SELECT MAX(v.version) FROM versions v WHERE v.doc_code=doc_acks.doc_code) ORDER BY doc_code, emp_code"), &[]).await.unwrap_or_default();
-    let all: Vec<Value> = rows.iter().map(|r| ack_json(&st, r)).collect();
+    let access = doc_access(&st, &u).await;
+    let all: Vec<Value> = rows.iter().map(|r| ack_json(&st, r)).filter(|a| access.can(&st, a["docCode"].as_str().unwrap_or(""))).collect();
     let mut per: BTreeMap<String, (String, String, i64, usize, usize, usize)> = BTreeMap::new();
     for a in &all {
         let e = per.entry(s(a, "docCode")).or_insert((s(a, "docName"), s(a, "rev"), a["version"].as_i64().unwrap_or(0), 0, 0, 0));

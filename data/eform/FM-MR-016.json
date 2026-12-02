@@ -1,0 +1,152 @@
+{
+ "form_code": "FM-MR-016",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ทะเบียนโอกาสในการปรับปรุง (OFI)",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "MR (ตัวแทนฝ่ายบริหารคุณภาพ)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "audit_date",
+   "label": "วันที่ตรวจ (Date of examination)",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "times",
+   "label": "ครั้งที่ (The times)",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "list:audit_round"
+  },
+  {
+   "key": "year",
+   "label": "ปี (Year)",
+   "type": "text",
+   "required": true,
+   "span": 4
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "ofi",
+   "label": "ทะเบียนโอกาสในการปรับปรุง (OFI)",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 13,
+   "columns": [
+    {
+     "key": "detail",
+     "label": "รายละเอียดโอกาสในการปรับปรุง (OFI) Detail",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "dept",
+     "label": "หน่วยงานที่ถูกตรวจ Inspected agency",
+     "type": "lookup",
+     "required": true,
+     "source": "dept"
+    },
+    {
+     "key": "auditor",
+     "label": "ผู้ตรวจประเมิน auditor",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "followup",
+     "label": "การติดตามผล follow-up",
+     "type": "text"
+    },
+    {
+     "key": "mr",
+     "label": "MR",
+     "type": "check"
+    },
+    {
+     "key": "remark",
+     "label": "หมายเหตุ Remark",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "docx",
+  "source": "docs/_fill/FM-MR-016.docx",
+  "sourceSha": "bdba170e5b11aa25d021f3fec50064617d2f7b57ca863a5de1e8596f35c1e458",
+  "map": [
+   {
+    "field": "audit_date",
+    "after": "(Date of examination) :",
+    "nth": 0
+   },
+   {
+    "field": "times",
+    "after": "(The times)",
+    "nth": 0,
+    "prefix": " "
+   },
+   {
+    "field": "year",
+    "after": "(Year)",
+    "nth": 0
+   },
+   {
+    "table": "ofi",
+    "docTable": 0,
+    "startRow": 1,
+    "maxRows": 13,
+    "cols": {
+     "#": 0,
+     "detail": 1,
+     "dept": 2,
+     "auditor": 3,
+     "followup": 4,
+     "mr": 5,
+     "remark": 6
+    }
+   }
+  ],
+  "sample": {
+   "audit_date": "2026-11-20",
+   "times": "1/2569",
+   "year": "2569",
+   "ofi": [
+    {
+     "detail": "ควรติดป้ายบ่งชี้สถานะวัตถุดิบรอตรวจให้ชัดเจน",
+     "dept": "WH คลังสินค้า",
+     "auditor": "วิทิตชัย",
+     "followup": "ติดป้ายแล้ว 25/11/2569",
+     "mr": true,
+     "remark": ""
+    },
+    {
+     "detail": "ควรทบทวนวิธีจัดเก็บลวดเหล็กป้องกันความชื้น",
+     "dept": "PD ผลิต",
+     "auditor": "เจนจิรา",
+     "followup": "อยู่ระหว่างดำเนินการ",
+     "mr": false,
+     "remark": "ติดตาม ธ.ค."
+    },
+    {
+     "detail": "ควรจัดทำแบบฟอร์มออนไลน์สำหรับการอนุมัติ",
+     "dept": "QMR ฝ่ายบริหารคุณภาพ",
+     "auditor": "กวิน",
+     "followup": "ดำเนินการแล้ว",
+     "mr": true,
+     "remark": ""
+    }
+   ]
+  }
+ }
+}

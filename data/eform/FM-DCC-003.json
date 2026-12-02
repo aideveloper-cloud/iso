@@ -1,0 +1,145 @@
+{
+ "form_code": "FM-DCC-003",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ทะเบียนควบคุมเอกสารและการแจกจ่าย",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [],
+ "table_sections": [
+  {
+   "key": "items",
+   "label": "ทะเบียนควบคุมเอกสารและการแจกจ่าย",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 10,
+   "columns": [
+    {
+     "key": "dar_no",
+     "label": "Dar No.",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "doc_no",
+     "label": "เอกสารเลขที่",
+     "type": "lookup",
+     "required": true,
+     "source": "document",
+     "fill": {
+      "doc_name": "name",
+      "rev": "rev"
+     }
+    },
+    {
+     "key": "doc_name",
+     "label": "ชื่อเอกสาร",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "rev",
+     "label": "แก้ไขครั้งที่",
+     "type": "text"
+    },
+    {
+     "key": "eff_date",
+     "label": "วันที่มีผลบังคับใช้",
+     "type": "date"
+    },
+    {
+     "key": "recv_date",
+     "label": "ลายเซ็นต์ผู้รับ (วันที่)",
+     "type": "date"
+    },
+    {
+     "key": "issue_date",
+     "label": "ลายเซ็นต์ผู้จ่าย (วันที่)",
+     "type": "date"
+    },
+    {
+     "key": "old_doc",
+     "label": "เอกสารที่ทำการเรียกเก็บ",
+     "type": "lookup",
+     "source": "document"
+    },
+    {
+     "key": "return_date",
+     "label": "ลายเซ็นต์ผู้คืน (วันที่)",
+     "type": "date"
+    },
+    {
+     "key": "return_recv_date",
+     "label": "ลายเซ็นต์ผู้รับคืน (วันที่)",
+     "type": "date"
+    },
+    {
+     "key": "copy_no",
+     "label": "สำเนาแจกจ่ายที่",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "cf2856b387e1cf7aae9a446099188518fb7ef653503c580ae13b10e00a7ff6f6",
+  "clear": [
+   "B5:F14",
+   "I5:I14",
+   "L5:L14"
+  ],
+  "map": [
+   {
+    "table": "items",
+    "startRow": 5,
+    "maxRows": 10,
+    "cols": {
+     "dar_no": "B",
+     "doc_no": "C",
+     "doc_name": "D",
+     "rev": "E",
+     "eff_date": "F",
+     "recv_date": "G",
+     "issue_date": "H",
+     "old_doc": "I",
+     "return_date": "J",
+     "return_recv_date": "K",
+     "copy_no": "L"
+    }
+   }
+  ],
+  "sample": {
+   "items": [
+    {
+     "dar_no": "69/001",
+     "doc_no": "FM-QC-001",
+     "doc_name": "ใบตรวจรับวัตถุดิบ (ลวดเหล็ก)",
+     "rev": "Rev.1",
+     "eff_date": "2026-11-15",
+     "recv_date": "2026-11-15",
+     "issue_date": "2026-11-15",
+     "old_doc": "FM-QC-001",
+     "return_date": "2026-11-16",
+     "return_recv_date": "2026-11-16",
+     "copy_no": "QC-01"
+    },
+    {
+     "dar_no": "69/002",
+     "doc_no": "WI-PD-02",
+     "doc_name": "เครื่องทอตาข่าย",
+     "rev": "Rev.0",
+     "eff_date": "2026-11-20",
+     "copy_no": "PD-01"
+    }
+   ]
+  }
+ }
+}

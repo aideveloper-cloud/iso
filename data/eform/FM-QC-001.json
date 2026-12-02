@@ -1,0 +1,294 @@
+{
+ "form_code": "FM-QC-001",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ใบตรวจรับวัตถุดิบ (ลวดเหล็ก)",
+ "effective": "22/08/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "หัวหน้า QC"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "date",
+   "label": "วันที่รับ",
+   "type": "date",
+   "required": true
+  },
+  {
+   "key": "material",
+   "label": "ประเภทวัตถุดิบ",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "black",
+     "label": "ลวดเหล็กดำ"
+    },
+    {
+     "value": "galv",
+     "label": "ลวดกัลวาไนซ์"
+    }
+   ]
+  },
+  {
+   "key": "supplier",
+   "label": "ผู้ส่งสินค้า",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "supplier"
+  },
+  {
+   "key": "sec1",
+   "label": "รายการตรวจ — ใช่ / ไม่ใช่",
+   "type": "section"
+  },
+  {
+   "key": "c1",
+   "no": "1",
+   "label": "จำนวนลวดเหล็กที่ส่งมาเท่ากับ จำนวนลวดเหล็กในใบส่งสินค้า",
+   "type": "checkitem",
+   "required": true,
+   "noteKey": "c1_note",
+   "noteLabel": "ข้อสังเกต"
+  },
+  {
+   "key": "c2",
+   "no": "2",
+   "label": "สุ่มวัดน้ำหนักของลวดเหล็กจำนวน 3 ขดแล้ว ตรงกับใบส่งสินค้า",
+   "type": "checkitem",
+   "required": true,
+   "noteKey": "c2_note",
+   "noteLabel": "ข้อสังเกต"
+  },
+  {
+   "key": "c3",
+   "no": "3",
+   "label": "ขนาดของลวดเหล็ก ตรงกับใบส่งสินค้า",
+   "type": "checkitem",
+   "required": true,
+   "noteKey": "c3_note",
+   "noteLabel": "ข้อสังเกต"
+  },
+  {
+   "key": "sec4",
+   "label": "4) พื้นผิวลวดเหล็กมีคุณภาพตรงกับมาตรฐานต่อนี้",
+   "type": "section"
+  },
+  {
+   "key": "c41",
+   "no": "4.1",
+   "label": "พื้นผิวลวดเหล็ก ไม่มีคราบสนิม",
+   "type": "checkitem",
+   "required": true,
+   "noteKey": "c41_note",
+   "noteLabel": "ข้อสังเกต"
+  },
+  {
+   "key": "c42",
+   "no": "4.2",
+   "label": "พื้นผิวลวดเหล็ก ไม่มีคราบสีดำบนผิวลวด",
+   "type": "checkitem",
+   "required": true,
+   "noteKey": "c42_note",
+   "noteLabel": "ข้อสังเกต"
+  },
+  {
+   "key": "c43",
+   "no": "4.3",
+   "label": "พื้นผิวลวดเหล็กไม่มีรอยขูดขีด",
+   "type": "checkitem",
+   "required": true,
+   "noteKey": "c43_note",
+   "noteLabel": "ข้อสังเกต"
+  },
+  {
+   "key": "c5",
+   "no": "5",
+   "label": "ขนาดของขดลวด มีขนาดมาตรฐาน",
+   "type": "checkitem",
+   "required": true,
+   "noteKey": "c5_note",
+   "noteLabel": "ข้อสังเกต"
+  },
+  {
+   "key": "c6",
+   "no": "6",
+   "label": "ลวดเหล็ก ไม่พบการเปียกน้ำ/รอยคราบน้ำ",
+   "type": "checkitem",
+   "required": true,
+   "noteKey": "c6_note",
+   "noteLabel": "ข้อสังเกต"
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "5122f90ada7f41b0933d131902173f986f9ef25759b96b0cf253d0ec073bd183",
+  "map": [
+   {
+    "cell": "G2",
+    "text": "วันที่ {date:d} เดือน {date:mon} ปี {date:yyyy}"
+   },
+   {
+    "cell": "A3",
+    "text": "ประเภทวัตถุดิบ :  {material=black?(✓)|(   )} ลวดเหล็กดำ    {material=galv?(✓)|(   )} ลวดกัลวาไนซ์"
+   },
+   {
+    "cell": "A4",
+    "text": "ผู้ส่งสินค้า : {supplier}"
+   },
+   {
+    "cell": "A5",
+    "text": "ผู้รับสินค้า : {@preparedName} (ผู้ตรวจสอบคุณภาพ)"
+   },
+   {
+    "field": "c1",
+    "option": "yes",
+    "cell": "G8",
+    "text": "✓"
+   },
+   {
+    "field": "c1",
+    "option": "no",
+    "cell": "H8",
+    "text": "✓"
+   },
+   {
+    "field": "c1_note",
+    "cell": "I8"
+   },
+   {
+    "field": "c2",
+    "option": "yes",
+    "cell": "G9",
+    "text": "✓"
+   },
+   {
+    "field": "c2",
+    "option": "no",
+    "cell": "H9",
+    "text": "✓"
+   },
+   {
+    "field": "c2_note",
+    "cell": "I9"
+   },
+   {
+    "field": "c3",
+    "option": "yes",
+    "cell": "G10",
+    "text": "✓"
+   },
+   {
+    "field": "c3",
+    "option": "no",
+    "cell": "H10",
+    "text": "✓"
+   },
+   {
+    "field": "c3_note",
+    "cell": "I10"
+   },
+   {
+    "field": "c41",
+    "option": "yes",
+    "cell": "G12",
+    "text": "✓"
+   },
+   {
+    "field": "c41",
+    "option": "no",
+    "cell": "H12",
+    "text": "✓"
+   },
+   {
+    "field": "c41_note",
+    "cell": "I12"
+   },
+   {
+    "field": "c42",
+    "option": "yes",
+    "cell": "G13",
+    "text": "✓"
+   },
+   {
+    "field": "c42",
+    "option": "no",
+    "cell": "H13",
+    "text": "✓"
+   },
+   {
+    "field": "c42_note",
+    "cell": "I13"
+   },
+   {
+    "field": "c43",
+    "option": "yes",
+    "cell": "G14",
+    "text": "✓"
+   },
+   {
+    "field": "c43",
+    "option": "no",
+    "cell": "H14",
+    "text": "✓"
+   },
+   {
+    "field": "c43_note",
+    "cell": "I14"
+   },
+   {
+    "field": "c5",
+    "option": "yes",
+    "cell": "G15",
+    "text": "✓"
+   },
+   {
+    "field": "c5",
+    "option": "no",
+    "cell": "H15",
+    "text": "✓"
+   },
+   {
+    "field": "c5_note",
+    "cell": "I15"
+   },
+   {
+    "field": "c6",
+    "option": "yes",
+    "cell": "G16",
+    "text": "✓"
+   },
+   {
+    "field": "c6",
+    "option": "no",
+    "cell": "H16",
+    "text": "✓"
+   },
+   {
+    "field": "c6_note",
+    "cell": "I16"
+   }
+  ],
+  "sample": {
+   "date": "2026-11-06",
+   "material": "galv",
+   "supplier": "UNION GALVANIZED",
+   "c1": "yes",
+   "c2": "yes",
+   "c3": "yes",
+   "c41": "no",
+   "c41_note": "พบสนิมเล็กน้อย 2 ขด",
+   "c42": "yes",
+   "c43": "yes",
+   "c5": "yes",
+   "c6": "yes"
+  }
+ }
+}

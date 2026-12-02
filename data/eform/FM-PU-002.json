@@ -1,0 +1,306 @@
+{
+ "form_code": "FM-PU-002",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "แบบประเมินผู้ให้บริการรายใหม่",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผจก.ฝ่ายจัดซื้อ / รองผู้จัดการฝ่าย"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "vendor_code",
+   "label": "รหัสผู้ขาย",
+   "type": "text",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "company",
+   "label": "ชื่อ บริษัท",
+   "type": "lookup",
+   "required": true,
+   "span": 8,
+   "source": "supplier",
+   "fill": {
+    "vendor_code": "vendorCode"
+   }
+  },
+  {
+   "key": "address",
+   "label": "ที่อยู่",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "address2",
+   "label": "ที่อยู่ (ต่อ)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "tel_fax",
+   "label": "เบอร์โทร / Fax",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "email",
+   "label": "e-mail",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "sale",
+   "label": "Sale / ผู้ติดต่อ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "sale_tel",
+   "label": "เบอร์โทร",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "products",
+   "label": "บริษัท ผลิตเกี่ยวกับ/ สินค้าที่ซื้อ",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "docs",
+   "label": "เอกสารแนบ",
+   "type": "checkbox",
+   "span": 12,
+   "otherKey": "docs_other",
+   "options": [
+    {
+     "value": "pp20",
+     "label": "ภพ.20"
+    },
+    {
+     "value": "cert",
+     "label": "หนังสือรับรอง"
+    },
+    {
+     "value": "office_map",
+     "label": "แผนที่สำนักงาน"
+    },
+    {
+     "value": "factory_map",
+     "label": "แผนที่โรงงานผลิตสินค้า"
+    },
+    {
+     "value": "iso",
+     "label": "เอกสาร ISO"
+    },
+    {
+     "value": "tis",
+     "label": "เอกสาร มอก."
+    },
+    {
+     "value": "bank",
+     "label": "เลขที่บัญชี บริษัท"
+    },
+    {
+     "value": "billing",
+     "label": "เอกสาร วางบิล- รับเช็ค"
+    },
+    {
+     "value": "other",
+     "label": "อื่นๆ ระบุ"
+    }
+   ]
+  },
+  {
+   "key": "sec_acc",
+   "label": "ข้อมูล ติดต่อฝ่าย บัญชี",
+   "type": "section"
+  },
+  {
+   "key": "acc_contact",
+   "label": "ชื่อผู้ติดต่อ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "acc_tel",
+   "label": "เบอร์โทร",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "terms",
+   "label": "เครดิต / เงื่อนไขการสั่งซื้อ",
+   "type": "radio",
+   "required": true,
+   "span": 6,
+   "otherKey": "terms_other",
+   "options": [
+    {
+     "value": "credit",
+     "label": "เครดิต (ระบุจำนวนวัน)"
+    },
+    {
+     "value": "prepaid",
+     "label": "โอนก่อนส่งสินค้า / เงินสด"
+    },
+    {
+     "value": "other",
+     "label": "อื่นๆ"
+    }
+   ]
+  },
+  {
+   "key": "credit_days",
+   "label": "เครดิต (วัน)",
+   "type": "number",
+   "span": 3
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-PU-002.xlsx",
+  "sourceSha": "7beb25041cb8c2495257e23a8a1093d801ad93702767d259f1e75c1dd6035f9d",
+  "clear": [
+   "C5:J12",
+   "C19:J20"
+  ],
+  "map": [
+   {
+    "cell": "H4",
+    "text": "รหัสผู้ขาย {vendor_code}"
+   },
+   {
+    "field": "company",
+    "cell": "C5"
+   },
+   {
+    "field": "address",
+    "cell": "C6"
+   },
+   {
+    "field": "address2",
+    "cell": "C7"
+   },
+   {
+    "field": "tel_fax",
+    "cell": "C8"
+   },
+   {
+    "field": "email",
+    "cell": "C9"
+   },
+   {
+    "field": "sale",
+    "cell": "C10"
+   },
+   {
+    "field": "sale_tel",
+    "cell": "C11"
+   },
+   {
+    "field": "products",
+    "cell": "C12"
+   },
+   {
+    "cell": "D13",
+    "text": "{docs=pp20?✓ |}ภพ.20"
+   },
+   {
+    "cell": "D14",
+    "text": "{docs=cert?✓ |}หนังสือรับรอง"
+   },
+   {
+    "cell": "D15",
+    "text": "{docs=office_map?✓ |}แผนที่สำนักงาน"
+   },
+   {
+    "cell": "D16",
+    "text": "{docs=factory_map?✓ |}แผนที่โรงงานผลิตสินค้า"
+   },
+   {
+    "cell": "F13",
+    "text": "{docs=iso?✓ |}เอกสาร ISO"
+   },
+   {
+    "cell": "F14",
+    "text": "{docs=tis?✓ |}เอกสาร มอก."
+   },
+   {
+    "cell": "F15",
+    "text": "{docs=bank?✓ |}เลขที่บัญชี บริษัท"
+   },
+   {
+    "cell": "F16",
+    "text": "{docs=billing?✓ |}เอกสาร วางบิล- รับเช็ค"
+   },
+   {
+    "cell": "F17",
+    "text": "{docs=other?✓ |}อื่นๆ  ระบุ {docs_other}",
+    "fill": "……………………....……….......………………"
+   },
+   {
+    "field": "acc_contact",
+    "cell": "C19"
+   },
+   {
+    "field": "acc_tel",
+    "cell": "C20"
+   },
+   {
+    "cell": "D22",
+    "text": "{terms=prepaid?✓ |}โอนก่อนส่งสินค้า / เงินสด"
+   },
+   {
+    "cell": "D21",
+    "text": "{terms=credit?✓|} เครดิต {credit_days} วัน",
+    "fill": "................................"
+   },
+   {
+    "cell": "D23",
+    "text": "{terms=other?✓ |}อิ่นๆ {terms_other}",
+    "fill": "....................................................................."
+   },
+   {
+    "cell": "C25",
+    "text": "ลงชื่อ {@preparedName} วันที่ {@submittedAt:short}"
+   },
+   {
+    "cell": "C26",
+    "text": "ลงชื่อ {@approveName} วันที่ {@approveAt:short}"
+   }
+  ],
+  "sample": {
+   "vendor_code": "SPP-0013",
+   "company": "บริษัท สยามลวดเหล็ก จำกัด",
+   "address": "88 หมู่ 2 ต.บางเสาธง อ.บางเสาธง",
+   "address2": "จ.สมุทรปราการ 10570",
+   "tel_fax": "02-123-4567 / 02-123-4568",
+   "email": "sales@siamwire.co.th",
+   "sale": "คุณสมหญิง ขายดี",
+   "sale_tel": "081-111-2222",
+   "products": "ลวดเหล็กดำ ลวดกัลวาไนซ์",
+   "docs": [
+    "pp20",
+    "cert",
+    "factory_map",
+    "iso",
+    "bank",
+    "other"
+   ],
+   "docs_other": "ใบรับรองผลทดสอบ",
+   "acc_contact": "คุณมาลี บัญชี",
+   "acc_tel": "02-123-4569",
+   "terms": "credit",
+   "credit_days": 30,
+   "terms_other": "มัดจำ 30%"
+  }
+ }
+}

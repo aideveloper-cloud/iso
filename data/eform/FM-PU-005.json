@@ -1,0 +1,455 @@
+{
+ "form_code": "FM-PU-005",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "ใบแจ้งปัญหาถึงผู้ขาย",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้ตรวจสอบแผนก QA/QC"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "po_ref",
+   "label": "อ้างอิง PO.(ถ้ามี )",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "supplier",
+   "label": "บริษัทผู้ส่งมอบ",
+   "type": "lookup",
+   "required": true,
+   "span": 8,
+   "source": "supplier"
+  },
+  {
+   "key": "issue_date",
+   "label": "วันที่ออก",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "product",
+   "label": "ชื่อผลิตภัณฑ์",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:material"
+  },
+  {
+   "key": "service",
+   "label": "ประเภทบริการ",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "found_at",
+   "label": "พบของเสียจาก",
+   "type": "radio",
+   "required": true,
+   "span": 12,
+   "otherKey": "found_other",
+   "options": [
+    {
+     "value": "incoming",
+     "label": "การตรวจสอบก่อนรับเข้า ( In coming )"
+    },
+    {
+     "value": "process",
+     "label": "การตรวจระหว่างกระบวนการ ( In Process ) หรือการทำงาน"
+    },
+    {
+     "value": "other",
+     "label": "อื่นๆ ระบุ"
+    }
+   ]
+  },
+  {
+   "key": "sec1",
+   "label": "ส่วนที่ 1 : สำหรับผู้ออกเอกสาร",
+   "type": "section"
+  },
+  {
+   "key": "problem1",
+   "label": "รายละเอียดปัญหาที่พบ (บรรทัด 1)",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "problem2",
+   "label": "รายละเอียดปัญหาที่พบ (บรรทัด 2)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "problem3",
+   "label": "รายละเอียดปัญหาที่พบ (บรรทัด 3)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "problem4",
+   "label": "รายละเอียดปัญหาที่พบ (บรรทัด 4)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "problem5",
+   "label": "รายละเอียดปัญหาที่พบ (บรรทัด 5)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec2",
+   "label": "ส่วนที่ 2 : สำหรับผู้ส่งมอบ",
+   "type": "section"
+  },
+  {
+   "key": "cause_type",
+   "label": "วิเคราะห์สาเหตุที่เกิด",
+   "type": "checkbox",
+   "span": 12,
+   "otherKey": "cause_other",
+   "options": [
+    {
+     "value": "man",
+     "label": "คน"
+    },
+    {
+     "value": "machine",
+     "label": "เครื่องจักร"
+    },
+    {
+     "value": "method",
+     "label": "วิธีการ"
+    },
+    {
+     "value": "material",
+     "label": "วัตถุดิบ"
+    },
+    {
+     "value": "env",
+     "label": "สภาพแวดล้อม"
+    },
+    {
+     "value": "other",
+     "label": "อื่น"
+    }
+   ]
+  },
+  {
+   "key": "cause1",
+   "label": "สาเหตุของปัญหา",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "cause2",
+   "label": "สาเหตุของปัญหา (ต่อ)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "fix1",
+   "label": "การแก้ไข",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "fix2",
+   "label": "การแก้ไข (ต่อ)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "prevent1",
+   "label": "การป้องกันปัญหาไม่ให้เกิดซ้ำ",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "prevent2",
+   "label": "การป้องกันปัญหาไม่ให้เกิดซ้ำ (ต่อ)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "supplier_signer",
+   "label": "ผู้ส่งมอบ (ชื่อผู้ลงนาม)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "supplier_position",
+   "label": "ตำแหน่ง (ผู้ส่งมอบ)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "supplier_date",
+   "label": "วันที่ (ผู้ส่งมอบ)",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "sec3",
+   "label": "การดำเนินการกับของเสียที่พบ",
+   "type": "section"
+  },
+  {
+   "key": "disposition",
+   "label": "การดำเนินการกับของเสียที่พบ",
+   "type": "radio",
+   "span": 12,
+   "options": [
+    {
+     "value": "return",
+     "label": "ส่งคืนผู้ส่งมอบ"
+    },
+    {
+     "value": "rework",
+     "label": "แก้ไข / ซ่อมแซม"
+    },
+    {
+     "value": "accept",
+     "label": "ยอมรับเป็นกรณีพิเศษ ตามเหตุผลความจำเป็น"
+    },
+    {
+     "value": "scrap",
+     "label": "ทำลาย"
+    }
+   ]
+  },
+  {
+   "key": "disp_note",
+   "label": "หมายเหตุ",
+   "type": "textarea",
+   "span": 12
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-PU-005.xlsx",
+  "sourceSha": "ccb6a97982b91d7978e84e3963bc040f0ae4b7a8598d48552abcc0a18a989233",
+  "map": [
+   {
+    "meta": "refNo",
+    "cell": "D5"
+   },
+   {
+    "field": "po_ref",
+    "cell": "G5"
+   },
+   {
+    "field": "supplier",
+    "cell": "D6"
+   },
+   {
+    "meta": "preparedName",
+    "cell": "D7"
+   },
+   {
+    "field": "issue_date",
+    "cell": "G7"
+   },
+   {
+    "field": "product",
+    "cell": "D8"
+   },
+   {
+    "field": "service",
+    "cell": "G8"
+   },
+   {
+    "cell": "C10",
+    "text": "{found_at=incoming?(✓)|(   )}การตรวจสอบก่อนรับเข้า (In coming)"
+   },
+   {
+    "cell": "F10",
+    "text": "{found_at=process?(✓)|(   )} การตรวจระหว่างกระบวนการ ( In Process ) หรือการทำงาน"
+   },
+   {
+    "cell": "C11",
+    "text": "{found_at=other?(✓)|(   )}อื่นๆ ระบุ: {found_other}",
+    "fill": ".............................................................................."
+   },
+   {
+    "field": "problem1",
+    "cell": "C15"
+   },
+   {
+    "field": "problem2",
+    "cell": "C16"
+   },
+   {
+    "field": "problem3",
+    "cell": "C17"
+   },
+   {
+    "field": "problem4",
+    "cell": "C18"
+   },
+   {
+    "field": "problem5",
+    "cell": "C19"
+   },
+   {
+    "cell": "E21",
+    "text": "{cause_type=man?(✓)|(   )} คน {cause_type=machine?(✓)|(   )} เครื่องจักร {cause_type=method?(✓)|(   )} วิธีการ {cause_type=material?(✓)|(   )} วัตถุดิบ {cause_type=env?(✓)|(   )} สภาพแวดล้อม"
+   },
+   {
+    "cell": "C22",
+    "text": "{cause_type=other?(✓)|(   )}อื่น {cause_other}",
+    "fill": "...................................................................................."
+   },
+   {
+    "field": "cause1",
+    "cell": "E23"
+   },
+   {
+    "field": "cause2",
+    "cell": "C24"
+   },
+   {
+    "field": "fix1",
+    "cell": "D26"
+   },
+   {
+    "field": "fix2",
+    "cell": "C27"
+   },
+   {
+    "field": "prevent1",
+    "cell": "E29"
+   },
+   {
+    "field": "prevent2",
+    "cell": "C30"
+   },
+   {
+    "field": "supplier_signer",
+    "cell": "D35"
+   },
+   {
+    "cell": "D36",
+    "text": "{supplier_date:short}",
+    "fill": "............/............/..............."
+   },
+   {
+    "cell": "D37",
+    "text": "ต่ำแหน่ง {supplier_position}",
+    "fill": "..................................."
+   },
+   {
+    "meta": "preparedName",
+    "cell": "F35"
+   },
+   {
+    "cell": "F36",
+    "text": "{@submittedAt:short}"
+   },
+   {
+    "cell": "F37",
+    "text": "ตำแหน่ง {@preparedPosition}",
+    "fill": "..................................."
+   },
+   {
+    "cell": "H35",
+    "text": "{@approveName}",
+    "fill": ""
+   },
+   {
+    "cell": "H36",
+    "text": "{@approveAt:short}",
+    "fill": "............/............/..............."
+   },
+   {
+    "cell": "H37",
+    "text": "ตำแหน่ง {@approvePosition}",
+    "fill": "..................................."
+   },
+   {
+    "sheet": "FM-PU-005 Rev.0-2",
+    "cell": "B3",
+    "text": "           {disposition=return?✓ |}ส่งคืนผู้ส่งมอบ"
+   },
+   {
+    "sheet": "FM-PU-005 Rev.0-2",
+    "cell": "F3",
+    "text": "           {disposition=rework?✓ |}แก้ไข / ซ่อมแซม"
+   },
+   {
+    "sheet": "FM-PU-005 Rev.0-2",
+    "cell": "B5",
+    "text": "           {disposition=accept?✓ |}ยอมรับเป็นกรณีพิเศษ ตามเหตุผลความจำเป็น"
+   },
+   {
+    "sheet": "FM-PU-005 Rev.0-2",
+    "cell": "F5",
+    "text": "             {disposition=scrap?✓ |}ทำลาย"
+   },
+   {
+    "sheet": "FM-PU-005 Rev.0-2",
+    "cell": "A22",
+    "text": "           ผู้อนุมัติ {@approveName}",
+    "fill": "....................................."
+   },
+   {
+    "sheet": "FM-PU-005 Rev.0-2",
+    "cell": "A23",
+    "text": "           ตำแหน่ง {@approvePosition}",
+    "fill": "...................................."
+   },
+   {
+    "sheet": "FM-PU-005 Rev.0-2",
+    "cell": "A24",
+    "text": "{@approveAt:short}",
+    "fill": "........./........./..........."
+   },
+   {
+    "field": "disp_note",
+    "sheet": "FM-PU-005 Rev.0-2",
+    "cell": "A7"
+   }
+  ],
+  "sample": {
+   "po_ref": "PO-6911-021",
+   "supplier": "บริษัท สยามลวดเหล็ก จำกัด",
+   "issue_date": "2026-11-06",
+   "product": "ลวดกัลวาไนซ์",
+   "service": "-",
+   "found_at": "incoming",
+   "found_other": "",
+   "problem1": "ลวดกัลวาไนซ์ล็อต 6911-03 พบสนิมขาวที่ผิวลวด 4 ขด จาก 20 ขด",
+   "problem2": "ขนาดเส้นผ่านศูนย์กลางวัดได้ 2.38 มม. ต่ำกว่าสเปก",
+   "problem3": "แนบรูปถ่ายประกอบ 3 ภาพ",
+   "cause_type": [
+    "machine",
+    "env",
+    "other"
+   ],
+   "cause_other": "การขนส่งโดนฝน",
+   "cause1": "ลวดเก็บในโกดังที่มีความชื้นสูง",
+   "cause2": "แม่พิมพ์รีดลวดสึก",
+   "fix1": "เปลี่ยนลวด 4 ขดให้ใหม่ภายใน 7 วัน",
+   "fix2": "เปลี่ยนแม่พิมพ์รีดลวด",
+   "prevent1": "คลุมผ้าใบทุกเที่ยวขนส่ง",
+   "prevent2": "ตรวจขนาดลวดทุกขดก่อนส่ง",
+   "supplier_signer": "นายสมพงษ์ คุณภาพ",
+   "supplier_position": "ผจก.QC",
+   "supplier_date": "2026-11-10",
+   "disposition": "return",
+   "disp_note": "ส่งคืน 4 ขด รอรับของทดแทน"
+  },
+  "sheets": [
+   "FM-PU-005 Rev.0",
+   "FM-PU-005 Rev.0-2"
+  ]
+ }
+}

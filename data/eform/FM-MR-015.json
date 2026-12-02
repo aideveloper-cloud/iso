@@ -1,0 +1,218 @@
+{
+ "form_code": "FM-MR-015",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "CAR Log",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ตัวแทนฝ่ายบริหารคุณภาพ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "month",
+   "label": "เดือน",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "มกราคม",
+     "label": "มกราคม"
+    },
+    {
+     "value": "กุมภาพันธ์",
+     "label": "กุมภาพันธ์"
+    },
+    {
+     "value": "มีนาคม",
+     "label": "มีนาคม"
+    },
+    {
+     "value": "เมษายน",
+     "label": "เมษายน"
+    },
+    {
+     "value": "พฤษภาคม",
+     "label": "พฤษภาคม"
+    },
+    {
+     "value": "มิถุนายน",
+     "label": "มิถุนายน"
+    },
+    {
+     "value": "กรกฎาคม",
+     "label": "กรกฎาคม"
+    },
+    {
+     "value": "สิงหาคม",
+     "label": "สิงหาคม"
+    },
+    {
+     "value": "กันยายน",
+     "label": "กันยายน"
+    },
+    {
+     "value": "ตุลาคม",
+     "label": "ตุลาคม"
+    },
+    {
+     "value": "พฤศจิกายน",
+     "label": "พฤศจิกายน"
+    },
+    {
+     "value": "ธันวาคม",
+     "label": "ธันวาคม"
+    }
+   ]
+  },
+  {
+   "key": "year",
+   "label": "ปี (พ.ศ.)",
+   "type": "text",
+   "required": true,
+   "span": 3
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "cars",
+   "label": "CAR LOG",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 23,
+   "columns": [
+    {
+     "key": "date",
+     "label": "วันที่",
+     "type": "date",
+     "required": true
+    },
+    {
+     "key": "car_no",
+     "label": "CAR / PAR No.",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "reporter",
+     "label": "ผู้แจ้งปัญหา",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "issue",
+     "label": "หัวข้อร้องเรียน / จุดบกพร่องที่พบ",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "clause",
+     "label": "ข้อกำหนด",
+     "type": "lookup",
+     "source": "list:iso_clause"
+    },
+    {
+     "key": "customer",
+     "label": "ชื่องาน / ลูกค้า หรือหน่วยงาน",
+     "type": "text"
+    },
+    {
+     "key": "resp_dept",
+     "label": "หน่วยงานที่รับผิดชอบหรือเกี่ยวข้อง",
+     "type": "lookup",
+     "source": "dept"
+    },
+    {
+     "key": "action_date",
+     "label": "วันที่ ในการหาแนวทางแก้ไขและป้องกัน",
+     "type": "date"
+    },
+    {
+     "key": "close_date",
+     "label": "วันที่ปิด CAR / PAR",
+     "type": "date"
+    },
+    {
+     "key": "remark",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-MR-015.xlsx",
+  "sourceSha": "51d7d22da68bf8fd9a12c8678c2c02ef1db974a0f705cd9b0709e382181eae79",
+  "map": [
+   {
+    "cell": "M2",
+    "text": "        เดือน {month}  ปี {year}",
+    "fill": "______________"
+   },
+   {
+    "table": "cars",
+    "startRow": 5,
+    "maxRows": 23,
+    "cols": {
+     "#": "A",
+     "date": "B",
+     "car_no": "C",
+     "reporter": "E",
+     "issue": "F",
+     "clause": "G",
+     "customer": "H",
+     "resp_dept": "I",
+     "action_date": "J",
+     "close_date": "L",
+     "remark": "M"
+    }
+   }
+  ],
+  "sample": {
+   "month": "พฤศจิกายน",
+   "year": "2569",
+   "cars": [
+    {
+     "date": "2026-11-03",
+     "car_no": "CAR 01/2569",
+     "reporter": "วิทิตชัย",
+     "issue": "ใบตรวจรับวัตถุดิบไม่มีผู้อนุมัติ",
+     "clause": "7.5.3",
+     "customer": "QC",
+     "resp_dept": "QC ควบคุมคุณภาพ",
+     "action_date": "2026-11-10",
+     "close_date": "2026-11-30",
+     "remark": "ปิดแล้ว"
+    },
+    {
+     "date": "2026-11-05",
+     "car_no": "CAR 02/2569",
+     "reporter": "เจนจิรา",
+     "issue": "ลูกค้าร้องเรียนรั้วสีถลอก",
+     "clause": "8.7",
+     "customer": "บจก.สวนสวย",
+     "resp_dept": "PD ผลิต",
+     "action_date": "2026-11-12",
+     "close_date": "",
+     "remark": "รอติดตามผล"
+    },
+    {
+     "date": "2026-11-06",
+     "car_no": "PAR 01/2569",
+     "reporter": "กวิน",
+     "issue": "ความเสี่ยงสต็อกลวดเหล็กเปียกฝน",
+     "clause": "6.1",
+     "customer": "WH",
+     "resp_dept": "WH คลังสินค้า",
+     "action_date": "2026-11-15",
+     "close_date": "",
+     "remark": ""
+    }
+   ]
+  }
+ }
+}

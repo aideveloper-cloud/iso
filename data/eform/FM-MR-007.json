@@ -1,0 +1,276 @@
+{
+ "form_code": "FM-MR-007",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "หนังสือและวาระการประชุม",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "กรรมการผู้จัดการ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "letter_date",
+   "label": "วันที่ (หนังสือ)",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "subject",
+   "label": "เรื่อง",
+   "type": "text",
+   "required": true,
+   "span": 8
+  },
+  {
+   "key": "meeting_date",
+   "label": "จึงขอเชิญประชุมในวันที่",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "time_from",
+   "label": "เวลา (เริ่ม)",
+   "type": "time",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "time_to",
+   "label": "เวลา (สิ้นสุด โดยประมาณ)",
+   "type": "time",
+   "span": 4
+  },
+  {
+   "key": "sec_agenda",
+   "label": "หัวข้อวาระการประชุม ( ข้อกำหนด 9.3) — ผู้รายงาน",
+   "type": "section"
+  },
+  {
+   "key": "rep1",
+   "label": "วาระที่ 1 สถานะของกิจกรรมจากการทบทวนครั้งที่ผ่านมา — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep2",
+   "label": "วาระที่ 2 การเปลี่ยนแปลงของปัจจัยภายในและภายนอก — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep3",
+   "label": "วาระที่ 3 ความพึงพอใจของลูกค้าและความเห็นของผู้มีส่วนร่วม — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep4",
+   "label": "วาระที่ 4 การบรรลุวัตถุประสงค์คุณภาพ ( KPI ) — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep5",
+   "label": "วาระที่ 5 ความสามารถของกระบวนการและความสอดคล้องต่อข้อกำหนด ( NCR ) — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep6",
+   "label": "วาระที่ 6 ความไม่เป็นไปตามข้อกำหนดและการแก้ไข ( CAR) — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep7",
+   "label": "วาระที่ 7 ผลการเฝ้าตรวจและการวัด ( Internal Audit) — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep8",
+   "label": "วาระที่ 8 ผลการตรวจประเมิน ( External Audit ) — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep9",
+   "label": "วาระที่ 9 ความสามารถของผู้จัดหาภายนอก ( รายงานผลตรวจประเมิน Supplier ) — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep10",
+   "label": "วาระที่ 10 ความเพียงพอของทรัพยากร — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep11",
+   "label": "วาระที่ 11 ประสิทธิผลของการระบุความเสี่ยงและโอกาส — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep12",
+   "label": "วาระที่ 12 โอกาสในการปรับปรุง — ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "docx",
+  "source": "docs/_fill/FM-MR-007.docx",
+  "sourceSha": "a165173c64ec26dafea8641aca4ee4cf57d490af21c993451a9aacad7a94336a",
+  "clear": [
+   {
+    "docTable": 0,
+    "from": 1,
+    "to": 12,
+    "cols": [
+     2
+    ]
+   }
+  ],
+  "map": [
+   {
+    "field": "rep1",
+    "docTable": 0,
+    "row": 1,
+    "col": 2
+   },
+   {
+    "field": "rep2",
+    "docTable": 0,
+    "row": 2,
+    "col": 2
+   },
+   {
+    "field": "rep3",
+    "docTable": 0,
+    "row": 3,
+    "col": 2
+   },
+   {
+    "field": "rep4",
+    "docTable": 0,
+    "row": 4,
+    "col": 2
+   },
+   {
+    "field": "rep5",
+    "docTable": 0,
+    "row": 5,
+    "col": 2
+   },
+   {
+    "field": "rep6",
+    "docTable": 0,
+    "row": 6,
+    "col": 2
+   },
+   {
+    "field": "rep7",
+    "docTable": 0,
+    "row": 7,
+    "col": 2
+   },
+   {
+    "field": "rep8",
+    "docTable": 0,
+    "row": 8,
+    "col": 2
+   },
+   {
+    "field": "rep9",
+    "docTable": 0,
+    "row": 9,
+    "col": 2
+   },
+   {
+    "field": "rep10",
+    "docTable": 0,
+    "row": 10,
+    "col": 2
+   },
+   {
+    "field": "rep11",
+    "docTable": 0,
+    "row": 11,
+    "col": 2
+   },
+   {
+    "field": "rep12",
+    "docTable": 0,
+    "row": 12,
+    "col": 2
+   },
+   {
+    "step": "approve",
+    "name": {
+     "after": ".......",
+     "trimDots": true
+    }
+   },
+   {
+    "para": "วันที่ 1 พฤศจิกายน",
+    "nth": 0,
+    "text": "วันที่ {letter_date:d} {letter_date:month} {letter_date:yyyy}"
+   },
+   {
+    "para": "เรื่อง",
+    "nth": 0,
+    "text": "เรื่อง  {subject}"
+   },
+   {
+    "para": "จึงขอเชิญประชุม",
+    "nth": 0,
+    "text": "จึงขอเชิญประชุมในวันที่  {meeting_date:d} {meeting_date:month} {meeting_date:yyyy} เวลา {time_from} น – {time_to} น. โดยประมาณ โดยมีการกำหนดหัวข้อวาระดังนี้"
+   },
+   {
+    "para": "xxxxxxxx",
+    "nth": 0,
+    "text": "         ( {@approveName} )",
+    "fill": "                                        "
+   }
+  ],
+  "sample": {
+   "letter_date": "2026-11-06",
+   "subject": "ประชุมทบทวนฝ่ายบริหารคุณภาพ",
+   "meeting_date": "2026-11-20",
+   "time_from": "09:30",
+   "time_to": "12:00",
+   "rep1": "QMR",
+   "rep2": "QMR",
+   "rep3": "ฝ่ายขาย",
+   "rep4": "QMR",
+   "rep5": "ฝ่าย QC",
+   "rep6": "QMR",
+   "rep7": "QMR",
+   "rep8": "QMR",
+   "rep9": "ฝ่ายจัดซื้อ",
+   "rep10": "ฝ่ายบุคคล",
+   "rep11": "ทุกฝ่าย",
+   "rep12": "ทุกฝ่าย"
+  }
+ }
+}

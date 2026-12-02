@@ -1,0 +1,450 @@
+{
+ "form_code": "FM-HR-004",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "บรรยายลักษณะงาน",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ตรวจสอบ (Checked By)"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ (Approved By)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "sec1",
+   "label": "1. ข้อมูลทั่วไป (Job Title)",
+   "type": "section"
+  },
+  {
+   "key": "titleTh",
+   "label": "ชื่อตำแหน่ง (ไทย)",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:position"
+  },
+  {
+   "key": "titleEn",
+   "label": "ชื่อตำแหน่ง (อังกฤษ)",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "dept",
+   "label": "แผนก",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "dept"
+  },
+  {
+   "key": "division",
+   "label": "ฝ่าย",
+   "type": "lookup",
+   "span": 6,
+   "source": "dept"
+  },
+  {
+   "key": "supervisor",
+   "label": "ผู้บังคับบัญชา",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:position"
+  },
+  {
+   "key": "level",
+   "label": "ระดับ ( Level )",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:job_level"
+  },
+  {
+   "key": "purpose",
+   "label": "2. วัตถุประสงค์ (Job Purpose) — สรุปขอบเขตุงานที่รับผิดชอบ",
+   "type": "textarea",
+   "required": true
+  },
+  {
+   "key": "sec3",
+   "label": "3. ความรับผิดชอบหลัก (Key Responsibilities) — 1 บรรทัดต่อ 1 ข้อ ให้ลำดับตรงกันทั้ง 3 ช่อง",
+   "type": "section"
+  },
+  {
+   "key": "keyActivities",
+   "label": "กิจกรรมหลัก (Key Activities)",
+   "type": "textarea",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "keyResults",
+   "label": "ผลที่บริษัทคาดหวัง (Key Expected Results)",
+   "type": "textarea",
+   "span": 4
+  },
+  {
+   "key": "kpi",
+   "label": "ตัวชี้วัด ( KPI )",
+   "type": "textarea",
+   "span": 4
+  },
+  {
+   "key": "sec4",
+   "label": "4. ขอบเขตงานของผู้ใต้บังคับบัญชา (Subordinate’s Responsibilities)",
+   "type": "section"
+  },
+  {
+   "key": "subPosition",
+   "label": "ตำแหน่ง (Position)",
+   "type": "textarea",
+   "span": 4
+  },
+  {
+   "key": "subPerson",
+   "label": "จำนวนคน (Person)",
+   "type": "textarea",
+   "span": 2
+  },
+  {
+   "key": "subScope",
+   "label": "ขอบเขตงานโดยย่อ (Job Scope)",
+   "type": "textarea",
+   "span": 6
+  },
+  {
+   "key": "sec41",
+   "label": "4.1. การทำงานร่วมกับหน่วยงานอื่น (Working Relationship)",
+   "type": "section"
+  },
+  {
+   "key": "relOrg",
+   "label": "องค์กร / หน่วยงาน (ภายใน / ภายนอก)",
+   "type": "textarea",
+   "span": 4
+  },
+  {
+   "key": "relTask",
+   "label": "งานที่ต้องติดต่อ (Task)",
+   "type": "textarea",
+   "span": 5
+  },
+  {
+   "key": "relFreq",
+   "label": "ความถี่ (Frequency)",
+   "type": "textarea",
+   "span": 3
+  },
+  {
+   "key": "sec5",
+   "label": "5. คุณสมบัติประจำตำแหน่ง (Job Specifications)",
+   "type": "section"
+  },
+  {
+   "key": "education",
+   "label": "วุฒิการศึกษา (Education Background)",
+   "type": "textarea",
+   "required": true
+  },
+  {
+   "key": "experience",
+   "label": "ประสบการณ์การทำงาน (Professional Experiences)",
+   "type": "textarea"
+  },
+  {
+   "key": "competency1",
+   "label": "ความสามารถประจำตำแหน่ง (Key Competencies) — ช่องซ้าย",
+   "type": "textarea",
+   "span": 6
+  },
+  {
+   "key": "competency2",
+   "label": "ความสามารถประจำตำแหน่ง (Key Competencies) — ช่องขวา",
+   "type": "textarea",
+   "span": 6
+  },
+  {
+   "key": "other",
+   "label": "คุณสมบัติอื่นๆ (Other)",
+   "type": "textarea"
+  },
+  {
+   "key": "ojt",
+   "label": "การฝึกอบรมในงาน (On the job training) ขั้นต่ำที่สามารถปฏิบัติงานได้ หรือทักษะที่จำเป็นสำหรับงาน",
+   "type": "textarea"
+  },
+  {
+   "key": "secHolder",
+   "label": "ตารางสรุป การรับมอบหมายหน้าที่ตาม Job Description",
+   "type": "section"
+  },
+  {
+   "key": "holderNo",
+   "label": "ลำดับผู้ดำรงตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "holderName",
+   "label": "ชื่อ-สกุล ผู้ดำรงตำแหน่ง",
+   "type": "lookup",
+   "span": 6,
+   "source": "employee"
+  },
+  {
+   "key": "holderDate",
+   "label": "ว/ด/ป",
+   "type": "date",
+   "span": 3
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "docx",
+  "source": "original",
+  "sourceSha": "a27b9c797c3aafec44705ae7130ce11dab52fa03db62419b142a91ef4a4db413",
+  "map": [
+   {
+    "step": "approve",
+    "date": {
+     "after": "วันที่",
+     "nth": 2
+    }
+   },
+   {
+    "step": "approve",
+    "position": {
+     "after": "ตำแหน่ง ",
+     "nth": 7
+    }
+   },
+   {
+    "docTable": 11,
+    "row": 1,
+    "col": 2,
+    "text": "     ( {@approveName} )",
+    "fill": "..................................................................."
+   },
+   {
+    "step": "review",
+    "date": {
+     "after": "วันที่",
+     "nth": 1
+    }
+   },
+   {
+    "step": "review",
+    "position": {
+     "after": "ตำแหน่ง ",
+     "nth": 6
+    }
+   },
+   {
+    "docTable": 11,
+    "row": 1,
+    "col": 1,
+    "text": "     ( {@reviewName} )",
+    "fill": "..................................................................."
+   },
+   {
+    "meta": "submittedAt",
+    "after": "วันที่",
+    "nth": 0
+   },
+   {
+    "meta": "preparedPosition",
+    "after": "ตำแหน่ง ",
+    "nth": 5
+   },
+   {
+    "docTable": 11,
+    "row": 1,
+    "col": 0,
+    "text": "     ( {@preparedName} )"
+   },
+   {
+    "field": "holderDate",
+    "docTable": 10,
+    "row": 1,
+    "col": 3
+   },
+   {
+    "field": "holderName",
+    "docTable": 10,
+    "row": 1,
+    "col": 1
+   },
+   {
+    "field": "holderNo",
+    "docTable": 10,
+    "row": 1,
+    "col": 0
+   },
+   {
+    "field": "ojt",
+    "docTable": 9,
+    "row": 0,
+    "col": 0
+   },
+   {
+    "field": "other",
+    "docTable": 8,
+    "row": 0,
+    "col": 0
+   },
+   {
+    "field": "competency2",
+    "docTable": 7,
+    "row": 0,
+    "col": 1
+   },
+   {
+    "field": "competency1",
+    "docTable": 7,
+    "row": 0,
+    "col": 0
+   },
+   {
+    "field": "experience",
+    "docTable": 6,
+    "row": 0,
+    "col": 0
+   },
+   {
+    "field": "education",
+    "docTable": 5,
+    "row": 0,
+    "col": 0
+   },
+   {
+    "field": "relFreq",
+    "docTable": 4,
+    "row": 1,
+    "col": 2
+   },
+   {
+    "field": "relTask",
+    "docTable": 4,
+    "row": 1,
+    "col": 1
+   },
+   {
+    "field": "relOrg",
+    "docTable": 4,
+    "row": 1,
+    "col": 0
+   },
+   {
+    "field": "subScope",
+    "docTable": 3,
+    "row": 1,
+    "col": 2
+   },
+   {
+    "field": "subPerson",
+    "docTable": 3,
+    "row": 1,
+    "col": 1
+   },
+   {
+    "field": "subPosition",
+    "docTable": 3,
+    "row": 1,
+    "col": 0
+   },
+   {
+    "field": "kpi",
+    "docTable": 2,
+    "row": 1,
+    "col": 2
+   },
+   {
+    "field": "keyResults",
+    "docTable": 2,
+    "row": 1,
+    "col": 1
+   },
+   {
+    "field": "keyActivities",
+    "docTable": 2,
+    "row": 1,
+    "col": 0
+   },
+   {
+    "field": "purpose",
+    "docTable": 1,
+    "row": 0,
+    "col": 0
+   },
+   {
+    "field": "level",
+    "docTable": 0,
+    "row": 2,
+    "col": 3
+   },
+   {
+    "field": "supervisor",
+    "docTable": 0,
+    "row": 2,
+    "col": 1
+   },
+   {
+    "field": "division",
+    "docTable": 0,
+    "row": 1,
+    "col": 3
+   },
+   {
+    "field": "dept",
+    "docTable": 0,
+    "row": 1,
+    "col": 1
+   },
+   {
+    "field": "titleEn",
+    "docTable": 0,
+    "row": 0,
+    "col": 3
+   },
+   {
+    "field": "titleTh",
+    "docTable": 0,
+    "row": 0,
+    "col": 1
+   }
+  ],
+  "sample": {
+   "titleTh": "เจ้าหน้าที่ QC",
+   "titleEn": "QC Officer",
+   "dept": "QC ควบคุมคุณภาพ",
+   "division": "PD ผลิต",
+   "supervisor": "หัวหน้า QC",
+   "level": "พนักงานปฏิบัติการ",
+   "purpose": "ตรวจสอบคุณภาพวัตถุดิบ งานระหว่างผลิต และสินค้าสำเร็จรูป ให้เป็นไปตามมาตรฐานของบริษัท",
+   "keyActivities": "1. ตรวจรับวัตถุดิบลวดเหล็ก\n2. ตรวจงานระหว่างผลิต\n3. ตรวจสินค้าก่อนส่งมอบ",
+   "keyResults": "1. วัตถุดิบไม่ได้มาตรฐานไม่ถูกนำไปใช้\n2. ลดของเสียในสายการผลิต\n3. ลูกค้าได้รับสินค้าตามสเปก",
+   "kpi": "1. ตรวจครบ 100% ของล็อต\n2. ของเสีย < 2%\n3. ข้อร้องเรียน 0 ครั้ง/เดือน",
+   "subPosition": "พนักงานตรวจสอบ",
+   "subPerson": "2",
+   "subScope": "สุ่มตรวจชิ้นงานตามแผนและบันทึกผล",
+   "relOrg": "ฝ่ายผลิต (ภายใน)\nผู้ขายวัตถุดิบ (ภายนอก)",
+   "relTask": "แจ้งผลตรวจ/ของเสีย\nแจ้งปัญหาคุณภาพวัตถุดิบ",
+   "relFreq": "ทุกวัน\nเมื่อพบปัญหา",
+   "education": "ปวส. ขึ้นไป สาขาอุตสาหการ/ช่างกล",
+   "experience": "งาน QC ในโรงงานอย่างน้อย 1 ปี",
+   "competency1": "- อ่านแบบและใช้เครื่องมือวัดได้\n- รู้ระบบ ISO 9001",
+   "competency2": "- ละเอียดรอบคอบ\n- สื่อสารและรายงานผลได้ดี",
+   "other": "ทำงานล่วงเวลาได้",
+   "ojt": "OJT การใช้เวอร์เนียร์/ไมโครมิเตอร์ และขั้นตอนตรวจรับวัตถุดิบ 5 วัน",
+   "holderNo": "1",
+   "holderName": "นายสมมุติ ตัวอย่าง",
+   "holderDate": "2026-11-06"
+  }
+ }
+}

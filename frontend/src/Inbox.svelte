@@ -6,7 +6,7 @@
   export let refresh = 0
   const dispatch = createEventDispatcher()
 
-  const KIND = { dcr: 'DCR', form: 'แบบฟอร์ม', ack: 'รับทราบ', capa: 'CAR/PAR', mr: 'ทบทวนฯ', ia: 'ตรวจติดตาม', kpi: 'KPI', risk: 'ความเสี่ยง', cal: 'สอบเทียบ', sup: 'ผู้ขาย', copy: 'สำเนาเอกสาร', train: 'อบรม' }
+  const KIND = { dcr: 'DCR', form: 'แบบฟอร์ม', ack: 'รับทราบ', capa: 'CAR/PAR', mr: 'ทบทวนฯ', ia: 'ตรวจติดตาม', kpi: 'KPI', risk: 'ความเสี่ยง', cal: 'สอบเทียบ', sup: 'ผู้ขาย', qc: 'QC', copy: 'สำเนาเอกสาร', train: 'อบรม', ai: 'ผู้ช่วย AI' }
   const LEVEL = { overdue: 'เลยกำหนด', soon: 'ใกล้ครบกำหนด', todo: 'รอดำเนินการ' }
 
   let open = false, data = null, err = ''
@@ -26,9 +26,14 @@
 
   $: items = data?.items || []
   $: groups = ['overdue', 'soon', 'todo'].map((l) => [l, items.filter((x) => x.level === l)]).filter(([, xs]) => xs.length)
-  $: badge = items.length
+  // ตัวเลขแดง = งานใหม่ที่ยังไม่ได้เปิดดู (งานยังอยู่ในรายการจนกว่าจะทำเสร็จ)
+  $: badge = items.filter((x) => !x.seen).length
 
-  function toggle() { open = !open; if (open) { load(); setMsg = ''; setErr = '' } }
+  async function markSeen() {
+    if (!items.some((x) => !x.seen)) return
+    try { await api.notifySeen(); data = { ...data, items: items.map((x) => ({ ...x, fresh: !x.seen, seen: true })) } } catch (e) {}
+  }
+  async function toggle() { open = !open; if (open) { setMsg = ''; setErr = ''; await load(); markSeen() } }
   function go(it) { open = false; dispatch('go', { tab: it.tab, ref: it.ref, kind: it.kind }) }
   async function saveSettings() {
     saving = true; setMsg = ''; setErr = ''
@@ -50,7 +55,7 @@
 <svelte:window on:keydown={(e) => e.key === 'Escape' && (open = false)} />
 
 <div class="relative">
-  <button class="bell {data?.overdue ? 'hot' : ''}" title="งานของฉัน" aria-label="งานของฉัน {badge} รายการ" on:click={toggle}>
+  <button class="bell {items.some((x) => !x.seen && x.level === 'overdue') ? 'hot' : ''}" aria-label="งานของฉัน {items.length} รายการ{badge ? ` (ใหม่ ${badge})` : ''}" title={badge ? `มีงานใหม่ ${badge} รายการ` : `งานค้าง ${items.length} รายการ`} on:click={toggle}>
     <Icon name="bell" size={18} />
     {#if badge}<span class="bell-n">{badge > 99 ? '99+' : badge}</span>{/if}
   </button>
@@ -87,8 +92,8 @@
               <button class="bell-item" on:click={() => go(it)}>
                 <span class="bell-kind">{KIND[it.kind] || it.kind}</span>
                 <span class="min-w-0 flex-1">
-                  <span class="block font-semibold text-[13px] leading-snug">{it.title}</span>
-                  <span class="block mut text-[11.5px]">{it.ref}{it.detail ? ' · ' + it.detail : ''}</span>
+                  <span class="block font-semibold text-[13px] leading-snug">{#if it.fresh}<span class="new-tag">ใหม่</span> {/if}{it.title}</span>
+                  <span class="block mut text-[11.5px]">{[it.ref, it.detail].filter(Boolean).join(' · ')}</span>
                 </span>
                 {#if it.due}<span class="text-[11.5px] whitespace-nowrap {lvl === 'overdue' ? 'text-danger font-bold' : 'mut'}">{it.due}</span>{/if}
               </button>

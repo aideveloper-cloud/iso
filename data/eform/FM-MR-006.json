@@ -1,0 +1,726 @@
+{
+ "form_code": "FM-MR-006",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "ตารางสรุป KPI ประจำเดือน",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ (QMR/MD/GM)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "year",
+   "label": "ปี (ค.ศ.)",
+   "type": "number",
+   "required": true,
+   "span": 2
+  },
+  {
+   "key": "dept",
+   "label": "ฝ่าย",
+   "type": "lookup",
+   "required": true,
+   "span": 3,
+   "source": "dept"
+  },
+  {
+   "key": "goal",
+   "label": "เป้าหมาย",
+   "type": "text",
+   "required": true,
+   "span": 7
+  },
+  {
+   "key": "indicator",
+   "label": "ดัชนี้ชี้วัด",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "objective",
+   "label": "หัวข้อวัตถุประสงค์คุณภาพ",
+   "type": "lookup",
+   "required": true,
+   "span": 8,
+   "source": "list:quality_objective"
+  },
+  {
+   "key": "target",
+   "label": "เป้าหมาย (ตัวเลข)",
+   "type": "text",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "row1_label",
+   "label": "ชื่อแถวข้อมูลที่ 1 (เช่น ต้องทบทวนเอกสาร)",
+   "type": "text",
+   "required": true,
+   "span": 6
+  },
+  {
+   "key": "row2_label",
+   "label": "ชื่อแถวข้อมูลที่ 2 (เช่น ผลการทบทวน)",
+   "type": "text",
+   "required": true,
+   "span": 6
+  },
+  {
+   "key": "pct1",
+   "label": "ม.ค — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a1",
+   "label": "ม.ค — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b1",
+   "label": "ม.ค — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct2",
+   "label": "ก.พ — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a2",
+   "label": "ก.พ — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b2",
+   "label": "ก.พ — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct3",
+   "label": "มี.ค — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a3",
+   "label": "มี.ค — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b3",
+   "label": "มี.ค — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct4",
+   "label": "เม.ย — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a4",
+   "label": "เม.ย — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b4",
+   "label": "เม.ย — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct5",
+   "label": "พ.ค — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a5",
+   "label": "พ.ค — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b5",
+   "label": "พ.ค — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct6",
+   "label": "มิ.ย — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a6",
+   "label": "มิ.ย — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b6",
+   "label": "มิ.ย — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct7",
+   "label": "ก.ค — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a7",
+   "label": "ก.ค — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b7",
+   "label": "ก.ค — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct8",
+   "label": "ส.ค — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a8",
+   "label": "ส.ค — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b8",
+   "label": "ส.ค — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct9",
+   "label": "ก.ย — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a9",
+   "label": "ก.ย — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b9",
+   "label": "ก.ย — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct10",
+   "label": "ต.ค — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a10",
+   "label": "ต.ค — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b10",
+   "label": "ต.ค — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct11",
+   "label": "พ.ย — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a11",
+   "label": "พ.ย — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b11",
+   "label": "พ.ย — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct12",
+   "label": "ธ.ค — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a12",
+   "label": "ธ.ค — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b12",
+   "label": "ธ.ค — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "pct_sum",
+   "label": "สะสม — ผล (%)",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "a_sum",
+   "label": "สะสม — แถวที่ 1",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "b_sum",
+   "label": "สะสม — แถวที่ 2",
+   "type": "number",
+   "span": 4
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "analysis",
+   "label": "ตารางการวิเคราะห์ปัญหา (ม.ค – ธ.ค · กรอกเฉพาะเดือนที่ไม่บรรลุเป้าหมาย)",
+   "required": false,
+   "maxRows": 12,
+   "columns": [
+    {
+     "key": "month",
+     "label": "เดือน",
+     "type": "select",
+     "options": [
+      {
+       "value": "ม.ค",
+       "label": "ม.ค"
+      },
+      {
+       "value": "ก.พ",
+       "label": "ก.พ"
+      },
+      {
+       "value": "มี.ค",
+       "label": "มี.ค"
+      },
+      {
+       "value": "เม.ย",
+       "label": "เม.ย"
+      },
+      {
+       "value": "พ.ค",
+       "label": "พ.ค"
+      },
+      {
+       "value": "มิ.ย",
+       "label": "มิ.ย"
+      },
+      {
+       "value": "ก.ค",
+       "label": "ก.ค"
+      },
+      {
+       "value": "ส.ค",
+       "label": "ส.ค"
+      },
+      {
+       "value": "ก.ย",
+       "label": "ก.ย"
+      },
+      {
+       "value": "ต.ค",
+       "label": "ต.ค"
+      },
+      {
+       "value": "พ.ย",
+       "label": "พ.ย"
+      },
+      {
+       "value": "ธ.ค",
+       "label": "ธ.ค"
+      }
+     ],
+     "readonly": true
+    },
+    {
+     "key": "problem",
+     "label": "1. ปัญหาที่ทำให้เป้าหมายไม่บรรลุ",
+     "type": "text"
+    },
+    {
+     "key": "cause",
+     "label": "2. สาเหตุของการไม่บรรลุเป้าหมาย",
+     "type": "text"
+    },
+    {
+     "key": "improve",
+     "label": "3. แนวทางการปรับปรุงอย่างต่อเนื่อง",
+     "type": "text"
+    }
+   ],
+   "presetRows": [
+    {
+     "month": "ม.ค"
+    },
+    {
+     "month": "ก.พ"
+    },
+    {
+     "month": "มี.ค"
+    },
+    {
+     "month": "เม.ย"
+    },
+    {
+     "month": "พ.ค"
+    },
+    {
+     "month": "มิ.ย"
+    },
+    {
+     "month": "ก.ค"
+    },
+    {
+     "month": "ส.ค"
+    },
+    {
+     "month": "ก.ย"
+    },
+    {
+     "month": "ต.ค"
+    },
+    {
+     "month": "พ.ย"
+    },
+    {
+     "month": "ธ.ค"
+    }
+   ],
+   "fixedRows": true,
+   "minRows": 12
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "1bbebcb559d453435e6ea5e30c6a5a10d1962f26096e7a2da976d9027d1c715e",
+  "clear": [
+   "D6:S8",
+   "D12:I23",
+   "K12:S23",
+   "D25:S36"
+  ],
+  "map": [
+   {
+    "cell": "E2",
+    "text": "ตารางสรุปผลการดำเนินการตามเป้าหมาย ( KPI ) -{year}"
+   },
+   {
+    "field": "dept",
+    "cell": "D3"
+   },
+   {
+    "cell": "E3",
+    "text": "เป้าหมาย : {goal}"
+   },
+   {
+    "field": "indicator",
+    "cell": "J3"
+   },
+   {
+    "field": "objective",
+    "cell": "D6"
+   },
+   {
+    "field": "target",
+    "cell": "F6"
+   },
+   {
+    "field": "row1_label",
+    "cell": "F7"
+   },
+   {
+    "field": "row2_label",
+    "cell": "F8"
+   },
+   {
+    "field": "pct1",
+    "cell": "G6"
+   },
+   {
+    "field": "a1",
+    "cell": "G7"
+   },
+   {
+    "field": "b1",
+    "cell": "G8"
+   },
+   {
+    "field": "pct2",
+    "cell": "H6"
+   },
+   {
+    "field": "a2",
+    "cell": "H7"
+   },
+   {
+    "field": "b2",
+    "cell": "H8"
+   },
+   {
+    "field": "pct3",
+    "cell": "I6"
+   },
+   {
+    "field": "a3",
+    "cell": "I7"
+   },
+   {
+    "field": "b3",
+    "cell": "I8"
+   },
+   {
+    "field": "pct4",
+    "cell": "J6"
+   },
+   {
+    "field": "a4",
+    "cell": "J7"
+   },
+   {
+    "field": "b4",
+    "cell": "J8"
+   },
+   {
+    "field": "pct5",
+    "cell": "K6"
+   },
+   {
+    "field": "a5",
+    "cell": "K7"
+   },
+   {
+    "field": "b5",
+    "cell": "K8"
+   },
+   {
+    "field": "pct6",
+    "cell": "L6"
+   },
+   {
+    "field": "a6",
+    "cell": "L7"
+   },
+   {
+    "field": "b6",
+    "cell": "L8"
+   },
+   {
+    "field": "pct7",
+    "cell": "M6"
+   },
+   {
+    "field": "a7",
+    "cell": "M7"
+   },
+   {
+    "field": "b7",
+    "cell": "M8"
+   },
+   {
+    "field": "pct8",
+    "cell": "N6"
+   },
+   {
+    "field": "a8",
+    "cell": "N7"
+   },
+   {
+    "field": "b8",
+    "cell": "N8"
+   },
+   {
+    "field": "pct9",
+    "cell": "O6"
+   },
+   {
+    "field": "a9",
+    "cell": "O7"
+   },
+   {
+    "field": "b9",
+    "cell": "O8"
+   },
+   {
+    "field": "pct10",
+    "cell": "P6"
+   },
+   {
+    "field": "a10",
+    "cell": "P7"
+   },
+   {
+    "field": "b10",
+    "cell": "P8"
+   },
+   {
+    "field": "pct11",
+    "cell": "Q6"
+   },
+   {
+    "field": "a11",
+    "cell": "Q7"
+   },
+   {
+    "field": "b11",
+    "cell": "Q8"
+   },
+   {
+    "field": "pct12",
+    "cell": "R6"
+   },
+   {
+    "field": "a12",
+    "cell": "R7"
+   },
+   {
+    "field": "b12",
+    "cell": "R8"
+   },
+   {
+    "field": "pct_sum",
+    "cell": "S6"
+   },
+   {
+    "field": "a_sum",
+    "cell": "S7"
+   },
+   {
+    "field": "b_sum",
+    "cell": "S8"
+   },
+   {
+    "table": "analysis",
+    "startRow": 12,
+    "maxRows": 12,
+    "cols": {
+     "problem": "D",
+     "cause": "K"
+    }
+   },
+   {
+    "table": "analysis",
+    "startRow": 25,
+    "maxRows": 12,
+    "cols": {
+     "improve": "D"
+    }
+   },
+   {
+    "cell": "N42",
+    "text": "{@preparedName}"
+   },
+   {
+    "cell": "N43",
+    "text": "{@submittedAt:short}"
+   },
+   {
+    "step": "approve",
+    "name": "Q42",
+    "date": "Q43"
+   }
+  ],
+  "sample": {
+   "year": 2026,
+   "dept": "PD ผลิต",
+   "goal": "อัตราของเสียไม่เกิน 2%",
+   "indicator": "(จำนวนของเสีย / จำนวนผลิตทั้งหมด) x 100",
+   "objective": "เพิ่มคุณภาพ ลดของเสีย",
+   "target": "≤ 2%",
+   "row1_label": "ของเสีย (ม้วน)",
+   "row2_label": "ผลิตทั้งหมด",
+   "pct1": "1.5%",
+   "a1": 3,
+   "b1": 200,
+   "pct2": "2.6%",
+   "a2": 5,
+   "b2": 190,
+   "pct3": "1.8%",
+   "a3": 4,
+   "b3": 220,
+   "pct_sum": "1.9%",
+   "a_sum": 12,
+   "b_sum": 610,
+   "analysis": [
+    {
+     "month": "ม.ค"
+    },
+    {
+     "month": "ก.พ",
+     "problem": "ของเสียเกินเป้า 2.6%",
+     "cause": "ลวดจากผู้ขายรายใหม่มีสนิม",
+     "improve": "เพิ่มการตรวจรับวัตถุดิบทุกล็อต"
+    },
+    {
+     "month": "มี.ค"
+    },
+    {
+     "month": "เม.ย"
+    },
+    {
+     "month": "พ.ค"
+    },
+    {
+     "month": "มิ.ย"
+    },
+    {
+     "month": "ก.ค"
+    },
+    {
+     "month": "ส.ค"
+    },
+    {
+     "month": "ก.ย"
+    },
+    {
+     "month": "ต.ค"
+    },
+    {
+     "month": "พ.ย"
+    },
+    {
+     "month": "ธ.ค"
+    }
+   ]
+  },
+  "sheets": [
+   "FM-MR-006 REV.1 QMR"
+  ]
+ }
+}

@@ -1,0 +1,312 @@
+{
+ "form_code": "FM-SA-002",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "บันทึกข้อร้องเรียนลูกค้า",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้รับเรื่อง / ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "complaint_date",
+   "label": "1. วันที่ร้องเรียน",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "topic",
+   "label": "2. เรื่องที่ร้องเรียนเกี่ยวกับ",
+   "type": "checkbox",
+   "required": true,
+   "span": 8,
+   "options": [
+    {
+     "value": "product",
+     "label": "สินค้า"
+    },
+    {
+     "value": "service",
+     "label": "การบริการ"
+    },
+    {
+     "value": "transport",
+     "label": "การขนส่ง"
+    },
+    {
+     "value": "packaging",
+     "label": "บรรจุภัณฑ์"
+    }
+   ]
+  },
+  {
+   "key": "sec3",
+   "label": "3. ข้อมูลผู้ร้องเรียน",
+   "type": "section"
+  },
+  {
+   "key": "c_name",
+   "label": "ชื่อ – สกุล",
+   "type": "text",
+   "required": true,
+   "span": 6
+  },
+  {
+   "key": "c_company",
+   "label": "บริษัท",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:customer"
+  },
+  {
+   "key": "c_address",
+   "label": "ที่อยู่",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "c_phone",
+   "label": "โทรศัพท์",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "c_line",
+   "label": "Line",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "c_facebook",
+   "label": "Facebook",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "c_fax",
+   "label": "โทรสาร",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "c_email",
+   "label": "E-mail",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "sec4",
+   "label": "4. รายละเอียดการร้องเรียน — รายละเอียดของสินค้า หรือ บริการตามข้อตกลง / ใบยืนยัน",
+   "type": "section"
+  },
+  {
+   "key": "invoice_no",
+   "label": "เลขที่ใบส่งสินค้าและใบแจ้งหนี้",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "recv_date",
+   "label": "วันที่รับสินค้า / รับบริการ",
+   "type": "date",
+   "span": 6
+  },
+  {
+   "key": "items",
+   "label": "รายการสินค้า / บริการ (เลือกได้หลายรายการ)",
+   "type": "lookup",
+   "span": 12,
+   "source": "list:product",
+   "multiple": true
+  },
+  {
+   "key": "items2",
+   "label": "รายการสินค้า / บริการ — ขนาด / จำนวน (บรรทัดที่ 2)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "items3",
+   "label": "รายการสินค้า / บริการ — ขนาด / จำนวน (บรรทัดที่ 3)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "detail",
+   "label": "รายละเอียดของสินค้า หรือ บริการที่ร้องเรียน / ที่ไม่เป็นไปตามข้อตกลง",
+   "type": "textarea",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "correction",
+   "label": "4.3 ข้อแก้ไข",
+   "type": "textarea",
+   "span": 12
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "docx",
+  "source": "original",
+  "sourceSha": "e9895125b55bcfff5bb12a328b5d2edd2ad7435ea339859408f170d655e458ba",
+  "map": [
+   {
+    "field": "correction",
+    "after": "......",
+    "nth": 11,
+    "trimDots": true
+   },
+   {
+    "field": "detail",
+    "after": "......",
+    "nth": 10,
+    "trimDots": true
+   },
+   {
+    "field": "items3",
+    "after": "......",
+    "nth": 9,
+    "trimDots": true
+   },
+   {
+    "field": "items2",
+    "after": "......",
+    "nth": 8,
+    "trimDots": true
+   },
+   {
+    "field": "topic",
+    "option": "product",
+    "anchor": "สินค้า"
+   },
+   {
+    "field": "topic",
+    "option": "service",
+    "anchor": "การบริการ"
+   },
+   {
+    "field": "topic",
+    "option": "transport",
+    "anchor": "ขนส่ง"
+   },
+   {
+    "field": "topic",
+    "option": "packaging",
+    "anchor": "บรรจุภัณฑ์"
+   },
+   {
+    "field": "c_company",
+    "after": "บริษัท.",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "c_name",
+    "after": "สกุล",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "c_address",
+    "after": "ที่อยุ่",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "c_phone",
+    "after": "โทรศัพท์",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "c_line",
+    "after": "Line",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "c_facebook",
+    "after": "Facebook",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "c_fax",
+    "after": "โทรสาร",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "c_email",
+    "after": "mail",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "invoice_no",
+    "after": "เลขที่ใบส่งสินค้าและใบแจ้งหนี้",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "recv_date",
+    "after": " / รับบริการ",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "field": "items",
+    "after": "รายการสินค้า / บริการ",
+    "nth": 0,
+    "trimDots": true
+   },
+   {
+    "para": "วันที่ร้องเรียน",
+    "nth": 0,
+    "text": "1. วันที่ร้องเรียน {complaint_date:d} / {complaint_date:mon} / {complaint_date:yyyy}",
+    "fill": "............"
+   },
+   {
+    "para": "(",
+    "nth": 0,
+    "text": "         ( {@preparedName} )"
+   },
+   {
+    "para": "วันที่",
+    "nth": 2,
+    "text": "  วันที่ {@submittedAt:short}"
+   }
+  ],
+  "sample": {
+   "complaint_date": "2026-11-06",
+   "topic": [
+    "product",
+    "transport"
+   ],
+   "c_name": "นายประเสริฐ แสงทอง",
+   "c_company": "หจก. บ้านสวนรั้วงาม",
+   "c_address": "99/9 ม.3 ต.บางพูด อ.ปากเกร็ด จ.นนทบุรี 11120",
+   "c_phone": "081-234-5678",
+   "c_line": "prasert.s",
+   "c_facebook": "Banrua Ngam",
+   "c_fax": "02-111-2222",
+   "c_email": "prasert@example.com",
+   "invoice_no": "IV6911-0123",
+   "recv_date": "2026-11-03",
+   "items": [
+    "รั้วตาข่าย",
+    "เสารั้ว"
+   ],
+   "items2": "ลวดตาข่ายถัก 1.5 ม. x 10 ม. จำนวน 20 ม้วน",
+   "items3": "เสารั้ว 2 ม. จำนวน 40 ต้น",
+   "detail": "ลวดตาข่าย 3 ม้วนมีสนิมที่ขอบ และม้วนหลวมผิดรูปจากการขนส่ง",
+   "correction": "เปลี่ยนสินค้า 3 ม้วนให้ภายใน 7 วัน และกำชับพนักงานขนส่งเรื่องการจัดเรียง"
+  }
+ }
+}

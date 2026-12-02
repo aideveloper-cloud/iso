@@ -1,0 +1,1194 @@
+{
+ "form_code": "FM-MR-008",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "รายงานการประชุม (MR)",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "กรรมการผู้จัดการ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "meeting_date",
+   "label": "วันที่ประชุม",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "time_from",
+   "label": "เวลา (เริ่ม)",
+   "type": "time",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "time_to",
+   "label": "เวลา (สิ้นสุด)",
+   "type": "time",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "place",
+   "label": "สถานที่ (ณ)",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "absent",
+   "label": "ผู้ไม่เข้าร่วมประชุม",
+   "type": "lookup",
+   "source": "employee",
+   "multiple": true
+  },
+  {
+   "key": "sec1",
+   "label": "วาระที่ 1 สถานะของกิจกรรมจากการทบทวนครั้งที่ผ่านมา",
+   "type": "section"
+  },
+  {
+   "key": "resp1",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep1",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res1",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec2",
+   "label": "วาระที่ 2 การเปลี่ยนแปลงของปัจจัยภายในและภายนอก",
+   "type": "section"
+  },
+  {
+   "key": "resp2",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep2",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res2",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec3",
+   "label": "วาระที่ 3 ความพึงพอใจของลูกค้าและความเห็นของผู้มีส่วนร่วม",
+   "type": "section"
+  },
+  {
+   "key": "resp3",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep3",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res3",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec4",
+   "label": "วาระที่ 4 การบรรลุวัตถุประสงค์คุณภาพ",
+   "type": "section"
+  },
+  {
+   "key": "resp4",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep4",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res4",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec5",
+   "label": "วาระที่ 5 ความสามารถของกระบวนการและความสอดคล้องต่อข้อกำหนด (NCR)",
+   "type": "section"
+  },
+  {
+   "key": "resp5",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep5",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res5",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec6",
+   "label": "วาระที่ 6 ความไม่เป็นไปตามข้อกำหนดและการแก้ไข ( CAR)",
+   "type": "section"
+  },
+  {
+   "key": "resp6",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep6",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res6",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec7",
+   "label": "วาระที่ 7 ผลการเฝ้าตรวจและการวัด ( Internal Audit)",
+   "type": "section"
+  },
+  {
+   "key": "resp7",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep7",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res7",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec8",
+   "label": "วาระที่ 8 ผลการตรวจประเมิน ( External Audit )",
+   "type": "section"
+  },
+  {
+   "key": "resp8",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep8",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res8",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec9",
+   "label": "วาระที่ 9 ความสามารถของผู้จัดหาภายนอก",
+   "type": "section"
+  },
+  {
+   "key": "resp9",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep9",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res9",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec10",
+   "label": "วาระที่ 10 ความเพียงพอของทรัพยากร (4M 1E)",
+   "type": "section"
+  },
+  {
+   "key": "resp10",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep10",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res10",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec11",
+   "label": "วาระที่ 11 ประสิทธิผลของการระบุความเสี่ยงและโอกาส",
+   "type": "section"
+  },
+  {
+   "key": "resp11",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep11",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res11",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec12",
+   "label": "วาระที่ 12 โอกาสในการปรับปรุง",
+   "type": "section"
+  },
+  {
+   "key": "resp12",
+   "label": "ผู้รับผิดชอบ (หน้า 1)",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "rep12",
+   "label": "ผู้รายงาน",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:responsible"
+  },
+  {
+   "key": "res12",
+   "label": "มติที่ประชุม",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "summary",
+   "label": "ผลการประชุมทบทวนฝ่ายบริหาร",
+   "type": "textarea"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "attendees",
+   "label": "ผู้เข้าร่วมประชุม",
+   "required": true,
+   "maxRows": 12,
+   "minRows": 1,
+   "columns": [
+    {
+     "key": "name",
+     "label": "ชื่อ – สกุล",
+     "type": "lookup",
+     "required": true,
+     "source": "employee",
+     "fill": {
+      "position": "position"
+     }
+    },
+    {
+     "key": "position",
+     "label": "ตำแหน่ง/สังกัด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag1",
+   "label": "วาระที่ 1 สถานะของกิจกรรมจากการทบทวนครั้งที่ผ่านมา — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 2,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag2",
+   "label": "วาระที่ 2 การเปลี่ยนแปลงของปัจจัยภายในและภายนอก — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 4,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag3",
+   "label": "วาระที่ 3 ความพึงพอใจของลูกค้าและความเห็นของผู้มีส่วนร่วม — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 4,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "kpi",
+   "label": "วาระที่ 4 การบรรลุวัตถุประสงค์คุณภาพ — ผล KPI",
+   "required": false,
+   "maxRows": 7,
+   "columns": [
+    {
+     "key": "kpi",
+     "label": "หัวข้อดัชนีชี้วัด",
+     "type": "text"
+    },
+    {
+     "key": "target",
+     "label": "เป้าหมาย",
+     "type": "text"
+    },
+    {
+     "key": "result",
+     "label": "ผล",
+     "type": "text"
+    },
+    {
+     "key": "owner",
+     "label": "ผู้รับผิดชอบ",
+     "type": "lookup",
+     "source": "list:responsible"
+    }
+   ]
+  },
+  {
+   "key": "ag5",
+   "label": "วาระที่ 5 ความสามารถของกระบวนการและความสอดคล้องต่อข้อกำหนด (NCR) — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 1,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag6",
+   "label": "วาระที่ 6 ความไม่เป็นไปตามข้อกำหนดและการแก้ไข ( CAR) — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 2,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag7",
+   "label": "วาระที่ 7 ผลการเฝ้าตรวจและการวัด ( Internal Audit) — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 3,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag8",
+   "label": "วาระที่ 8 ผลการตรวจประเมิน ( External Audit ) — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 1,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag9",
+   "label": "วาระที่ 9 ความสามารถของผู้จัดหาภายนอก — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 13,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag10",
+   "label": "วาระที่ 10 ความเพียงพอของทรัพยากร (4M 1E) — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 3,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag11",
+   "label": "วาระที่ 11 ประสิทธิผลของการระบุความเสี่ยงและโอกาส — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 3,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "key": "ag12",
+   "label": "วาระที่ 12 โอกาสในการปรับปรุง — รายละเอียด (1 แถว = 1 บรรทัด)",
+   "required": false,
+   "maxRows": 2,
+   "columns": [
+    {
+     "key": "line",
+     "label": "รายละเอียด",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-MR-008.xlsx",
+  "sourceSha": "6a6f75d9f793a93639008307eb95f3652a1b7ae00eb55c1ae8fe18f7a0fda7f7",
+  "clear": [
+   "C11:H22",
+   "G24:H35",
+   "B38:H39",
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D9:I11"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I8:I8"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D14:I18"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I13:I13"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D21:I25"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I20:I20"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D28:G34"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D35:I35"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I26:I26"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D47:I48"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I46:I46"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D51:I53"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I50:I50"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D56:I59"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I55:I55"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D61:I62"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I60:I60"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D64:I77"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I63:I63"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D112:I115"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I111:I111"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D118:I121"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I117:I117"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D124:I126"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "I123:I123"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "range": "D129:H131"
+   }
+  ],
+  "map": [
+   {
+    "cell": "C3",
+    "text": "บันทึกการประชุมทบทวนฝ่ายบริหารคุณภาพ ปี {meeting_date:yyyy}"
+   },
+   {
+    "cell": "B5",
+    "text": "วันที่ {meeting_date:d} {meeting_date:month} {meeting_date:yyyy} เวลา {time_from} - {time_to}  น."
+   },
+   {
+    "cell": "B6",
+    "text": "ณ {place}"
+   },
+   {
+    "table": "attendees",
+    "startRow": 11,
+    "maxRows": 12,
+    "cols": {
+     "name": "C",
+     "position": "E"
+    }
+   },
+   {
+    "field": "absent",
+    "cell": "C38"
+   },
+   {
+    "field": "resp1",
+    "cell": "G24"
+   },
+   {
+    "field": "resp2",
+    "cell": "G25"
+   },
+   {
+    "field": "resp3",
+    "cell": "G26"
+   },
+   {
+    "field": "resp4",
+    "cell": "G27"
+   },
+   {
+    "field": "resp5",
+    "cell": "G28"
+   },
+   {
+    "field": "resp6",
+    "cell": "G29"
+   },
+   {
+    "field": "resp7",
+    "cell": "G30"
+   },
+   {
+    "field": "resp8",
+    "cell": "G31"
+   },
+   {
+    "field": "resp9",
+    "cell": "G32"
+   },
+   {
+    "field": "resp10",
+    "cell": "G33"
+   },
+   {
+    "field": "resp11",
+    "cell": "G34"
+   },
+   {
+    "field": "resp12",
+    "cell": "G35"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D4",
+    "text": "บันทึกการประชุมทบทวนฝ่ายบริหารคุณภาพ ปี {meeting_date:yyyy}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D40",
+    "text": "บันทึกการประชุมทบทวนฝ่ายบริหารคุณภาพ ปี {meeting_date:yyyy}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D107",
+    "text": "บันทึกการประชุมทบทวนฝ่ายบริหารคุณภาพ ปี {meeting_date:yyyy}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "C5",
+    "text": "วันที่ {meeting_date:d} {meeting_date:month} {meeting_date:yyyy} เวลา {time_from} - {time_to}  น."
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "C43",
+    "text": "วันที่ {meeting_date:d} {meeting_date:month} {meeting_date:yyyy} เวลา {time_from} - {time_to}  น."
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "C108",
+    "text": "วันที่ {meeting_date:d} {meeting_date:month} {meeting_date:yyyy} เวลา {time_from} - {time_to}  น."
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "C6",
+    "text": "ณ {place}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "C44",
+    "text": "ณ {place}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "C109",
+    "text": "ณ {place}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep1",
+    "cell": "I8"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag1",
+    "startRow": 9,
+    "maxRows": 2,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D11",
+    "text": "มติที่ประชุม : {res1}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep2",
+    "cell": "I13"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag2",
+    "startRow": 14,
+    "maxRows": 4,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D18",
+    "text": "มติที่ประชุม : {res2}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep3",
+    "cell": "I20"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag3",
+    "startRow": 21,
+    "maxRows": 4,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D25",
+    "text": "มติที่ประชุม : {res3}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep4",
+    "cell": "I26"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "kpi",
+    "startRow": 28,
+    "maxRows": 7,
+    "cols": {
+     "kpi": "D",
+     "target": "E",
+     "result": "F",
+     "owner": "G"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D35",
+    "text": "มติที่ประชุม : {res4}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep5",
+    "cell": "I46"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag5",
+    "startRow": 47,
+    "maxRows": 1,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D48",
+    "text": "มติที่ประชุม : {res5}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep6",
+    "cell": "I50"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag6",
+    "startRow": 51,
+    "maxRows": 2,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D53",
+    "text": "มติที่ประชุม : {res6}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep7",
+    "cell": "I55"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag7",
+    "startRow": 56,
+    "maxRows": 3,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D59",
+    "text": "มติที่ประชุม : {res7}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep8",
+    "cell": "I60"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag8",
+    "startRow": 61,
+    "maxRows": 1,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D62",
+    "text": "มติที่ประชุม : {res8}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep9",
+    "cell": "I63"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag9",
+    "startRow": 64,
+    "maxRows": 13,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D77",
+    "text": "มติที่ประชุม : {res9}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep10",
+    "cell": "I111"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag10",
+    "startRow": 112,
+    "maxRows": 3,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D115",
+    "text": "มติที่ประชุม : {res10}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep11",
+    "cell": "I117"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag11",
+    "startRow": 118,
+    "maxRows": 3,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D121",
+    "text": "มติที่ประชุม : {res11}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "rep12",
+    "cell": "I123"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "table": "ag12",
+    "startRow": 124,
+    "maxRows": 2,
+    "cols": {
+     "line": "D"
+    }
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D126",
+    "text": "มติที่ประชุม : {res12}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "field": "summary",
+    "cell": "D129"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "D133",
+    "text": "คุณ {@preparedName}"
+   },
+   {
+    "sheet": "รายงานการประชุม หน้า 2 (2)",
+    "cell": "G132",
+    "text": "( {@approveName} )"
+   }
+  ],
+  "sample": {
+   "meeting_date": "2026-11-20",
+   "time_from": "09.00",
+   "time_to": "12.00",
+   "place": "ห้องประชุมสำนักงานใหญ่",
+   "absent": [
+    "สมชาย ใจดี"
+   ],
+   "attendees": [
+    {
+     "name": "วิทยา รุ่งเรือง",
+     "position": "กรรมการผู้จัดการ"
+    },
+    {
+     "name": "กวิน ศรีสุข",
+     "position": "ผู้จัดการทั่วไป"
+    },
+    {
+     "name": "ปิยธิดา แสงทอง",
+     "position": "QMR"
+    }
+   ],
+   "kpi": [
+    {
+     "kpi": "อัตราของเสีย",
+     "target": "≤ 2%",
+     "result": "1.9%",
+     "owner": "ฝ่ายผลิต"
+    },
+    {
+     "kpi": "ส่งมอบตรงเวลา",
+     "target": "≥ 95%",
+     "result": "96%",
+     "owner": "ฝ่ายขาย"
+    }
+   ],
+   "summary": "ระบบบริหารคุณภาพมีความเหมาะสม เพียงพอ และมีประสิทธิผล",
+   "resp1": "QMR",
+   "rep1": "QMR",
+   "res1": "ที่ประชุมรับทราบ",
+   "ag1": [
+    {
+     "line": " - รายละเอียดวาระที่ 1 บรรทัดแรก"
+    },
+    {
+     "line": " - บรรทัดที่สอง"
+    }
+   ],
+   "resp2": "QMR",
+   "rep2": "QMR",
+   "res2": "ที่ประชุมรับทราบ",
+   "ag2": [
+    {
+     "line": " - รายละเอียดวาระที่ 2 บรรทัดแรก"
+    },
+    {
+     "line": " - บรรทัดที่สอง"
+    }
+   ],
+   "resp3": "MK/SALES",
+   "rep3": "QMR",
+   "res3": "ที่ประชุมรับทราบ",
+   "ag3": [
+    {
+     "line": " - รายละเอียดวาระที่ 3 บรรทัดแรก"
+    },
+    {
+     "line": " - บรรทัดที่สอง"
+    }
+   ],
+   "resp4": "QMR",
+   "rep4": "QMR",
+   "res4": "ที่ประชุมรับทราบ",
+   "resp5": "QMR",
+   "rep5": "QMR",
+   "res5": "ที่ประชุมรับทราบ",
+   "ag5": [
+    {
+     "line": " - รายละเอียดวาระที่ 5 บรรทัดแรก"
+    }
+   ],
+   "resp6": "QMR",
+   "rep6": "QMR",
+   "res6": "ที่ประชุมรับทราบ",
+   "ag6": [
+    {
+     "line": " - รายละเอียดวาระที่ 6 บรรทัดแรก"
+    },
+    {
+     "line": " - บรรทัดที่สอง"
+    }
+   ],
+   "resp7": "QMR",
+   "rep7": "QMR",
+   "res7": "ที่ประชุมรับทราบ",
+   "ag7": [
+    {
+     "line": " - รายละเอียดวาระที่ 7 บรรทัดแรก"
+    },
+    {
+     "line": " - บรรทัดที่สอง"
+    }
+   ],
+   "resp8": "QMR",
+   "rep8": "QMR",
+   "res8": "ที่ประชุมรับทราบ",
+   "ag8": [
+    {
+     "line": " - รายละเอียดวาระที่ 8 บรรทัดแรก"
+    }
+   ],
+   "resp9": "PUR",
+   "rep9": "QMR",
+   "res9": "ที่ประชุมรับทราบ",
+   "ag9": [
+    {
+     "line": " - รายละเอียดวาระที่ 9 บรรทัดแรก"
+    },
+    {
+     "line": " - บรรทัดที่สอง"
+    }
+   ],
+   "resp10": "QMR",
+   "rep10": "QMR",
+   "res10": "ที่ประชุมรับทราบ",
+   "ag10": [
+    {
+     "line": " - รายละเอียดวาระที่ 10 บรรทัดแรก"
+    },
+    {
+     "line": " - บรรทัดที่สอง"
+    }
+   ],
+   "resp11": "QMR",
+   "rep11": "QMR",
+   "res11": "ที่ประชุมรับทราบ",
+   "ag11": [
+    {
+     "line": " - รายละเอียดวาระที่ 11 บรรทัดแรก"
+    },
+    {
+     "line": " - บรรทัดที่สอง"
+    }
+   ],
+   "resp12": "QMR",
+   "rep12": "QMR",
+   "res12": "ที่ประชุมรับทราบ",
+   "ag12": [
+    {
+     "line": " - รายละเอียดวาระที่ 12 บรรทัดแรก"
+    },
+    {
+     "line": " - บรรทัดที่สอง"
+    }
+   ]
+  },
+  "sheets": [
+   "รายงานการประชุม หน้า 1",
+   "รายงานการประชุม หน้า 2 (2)"
+  ]
+ }
+}

@@ -1,0 +1,280 @@
+{
+ "form_code": "FM-PD-001",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ใบสั่งผลิตแผงรั้ว",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ตรวจแบบ"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้ตรวจ (หลังผลิต)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "billNo",
+   "label": "เลขที่บิล",
+   "type": "text"
+  },
+  {
+   "key": "date",
+   "label": "วันที่",
+   "type": "date",
+   "required": true
+  },
+  {
+   "key": "source",
+   "label": "ชื่อแหล่งที่มาวัตถุดิบ",
+   "type": "lookup",
+   "span": 6,
+   "source": "qc_source"
+  },
+  {
+   "key": "customer",
+   "label": "ลูกค้า",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:customer"
+  },
+  {
+   "key": "height",
+   "label": "แผงสูง",
+   "type": "number",
+   "required": true
+  },
+  {
+   "key": "width",
+   "label": "กว้าง",
+   "type": "number",
+   "required": true
+  },
+  {
+   "key": "qty",
+   "label": "จำนวน (แผง)",
+   "type": "number",
+   "required": true
+  },
+  {
+   "key": "wire",
+   "label": "ลวด (มม.)",
+   "type": "lookup",
+   "required": true,
+   "source": "list:wire_size"
+  },
+  {
+   "key": "sec",
+   "label": "รายการเช็ค",
+   "type": "section"
+  },
+  {
+   "key": "chkH",
+   "no": "1)",
+   "label": "ความสูงแผง",
+   "type": "checkitem",
+   "options": [
+    {
+     "value": "ok",
+     "label": "ตรวจแล้ว"
+    }
+   ]
+  },
+  {
+   "key": "chkW",
+   "no": "2)",
+   "label": "ความกว้างแผง",
+   "type": "checkitem",
+   "options": [
+    {
+     "value": "ok",
+     "label": "ตรวจแล้ว"
+    }
+   ]
+  },
+  {
+   "key": "chkCW",
+   "no": "3)",
+   "label": "ช่องกว้าง",
+   "type": "checkitem",
+   "options": [
+    {
+     "value": "ok",
+     "label": "ตรวจแล้ว"
+    }
+   ]
+  },
+  {
+   "key": "chkCH",
+   "no": "4)",
+   "label": "ช่องสูง",
+   "type": "checkitem",
+   "options": [
+    {
+     "value": "ok",
+     "label": "ตรวจแล้ว"
+    }
+   ]
+  },
+  {
+   "key": "shape",
+   "label": "รูปทรง / รายละเอียด",
+   "type": "textarea",
+   "span": 12
+  },
+  {
+   "key": "maker",
+   "label": "ผู้ทำ",
+   "type": "lookup",
+   "source": "employee"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "machine",
+   "label": "หน้าเครื่อง",
+   "maxRows": 14,
+   "columns": [
+    {
+     "key": "slot",
+     "label": "ช่อง",
+     "type": "number"
+    },
+    {
+     "key": "round",
+     "label": "รอบ",
+     "type": "number"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-PD-001.xlsx",
+  "sourceSha": "200ed155c8740e1513b96677fa1e14a3999c82c3251f25755cd6bd6e86663df6",
+  "map": [
+   {
+    "cell": "B1",
+    "text": "                              ใบสั่งผลิตแผง"
+   },
+   {
+    "cell": "H1",
+    "text": "เลขที่บิล {billNo}",
+    "fill": "............................."
+   },
+   {
+    "cell": "B2",
+    "text": "    ชื่อแหล่งที่มาวัตถุดิบ  {source}",
+    "fill": "................................................................"
+   },
+   {
+    "cell": "B3",
+    "text": "    ลูกค้า  {customer}",
+    "fill": "...................................................................."
+   },
+   {
+    "cell": "H3",
+    "text": "วันที่  {date:short}",
+    "fill": "..................................."
+   },
+   {
+    "cell": "B4",
+    "text": "     แผงสูง {height} กว้าง {width}",
+    "fill": ".........."
+   },
+   {
+    "cell": "F4",
+    "text": "จำนวน {qty} แผง",
+    "fill": "............."
+   },
+   {
+    "cell": "I4",
+    "text": "ลวด {wire} มม.",
+    "fill": "........."
+   },
+   {
+    "field": "shape",
+    "cell": "E8"
+   },
+   {
+    "table": "machine",
+    "startRow": 8,
+    "maxRows": 14,
+    "cols": {
+     "slot": "I",
+     "round": "J"
+    }
+   },
+   {
+    "cell": "B22",
+    "text": "ผู้วาดแบบ\n{@preparedName}",
+    "fill": "..................................."
+   },
+   {
+    "cell": "B23",
+    "text": "ผู้ตรวจแบบ\n{@reviewName}",
+    "fill": "..................................."
+   },
+   {
+    "cell": "I23",
+    "text": "ผู้ทำ\n{maker}",
+    "fill": "...................."
+   },
+   {
+    "cell": "I24",
+    "text": "ผู้ตรวจ\n{@approveName}",
+    "fill": "...................."
+   },
+   {
+    "cell": "C8",
+    "text": "ความสูงแผง {chkH=ok?✓|}",
+    "fill": ""
+   },
+   {
+    "cell": "C9",
+    "text": "ความกว้างแผง {chkW=ok?✓|}",
+    "fill": ""
+   },
+   {
+    "cell": "C10",
+    "text": "ช่องกว้าง {chkCW=ok?✓|}",
+    "fill": ""
+   },
+   {
+    "cell": "C11",
+    "text": "ช่องสูง {chkCH=ok?✓|}",
+    "fill": ""
+   }
+  ],
+  "sample": {
+   "billNo": "B-2611-07",
+   "date": "2026-11-06",
+   "source": "K GARDEN โรงงานเดชา",
+   "customer": "บริษัท ตัวอย่าง จำกัด",
+   "height": "120",
+   "width": "250",
+   "qty": "40",
+   "wire": "4.0",
+   "chkH": "ok",
+   "chkW": "ok",
+   "chkCW": "ok",
+   "chkCH": "",
+   "shape": "ช่อง 5x20 ซม. ขอบบนพับ",
+   "maker": "สมชาย ใจดี",
+   "machine": [
+    {
+     "slot": "5",
+     "round": "120"
+    },
+    {
+     "slot": "20",
+     "round": "80"
+    }
+   ]
+  }
+ }
+}

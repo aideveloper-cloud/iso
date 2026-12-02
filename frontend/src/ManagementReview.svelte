@@ -8,6 +8,7 @@
   import Icon from './Icon.svelte'
 
   export let me = null
+  export let focus = '' // เลขที่การประชุม/งานติดตามที่ต้องเปิดทันที (จากงานของฉัน/กระดิ่ง)
   const dispatch = createEventDispatcher()
 
   let data = null, err = '', openId = null
@@ -16,6 +17,7 @@
   async function load() {
     err = ''
     try { data = await api.mrList() } catch (e) { err = 'โหลดรายการไม่สำเร็จ: ' + e.message }
+    if (focus && data) { const f = focus; focus = ''; const id = data.meetings?.find((m) => m.refNo === f)?.id ?? data.myActions?.find((a) => a.refNo === f)?.meetingId; if (id) openId = id }
   }
   onMount(load)
 
@@ -43,9 +45,12 @@
     <MrDetail id={openId} {me} on:back={() => { openId = null; load() }} on:open={(e) => (openId = e.detail)} on:doc />
   {/key}
 {:else}
-  <div class="cat-head">
-    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="building" size={20} /> ทบทวนฝ่ายบริหาร</h2>
-    <p class="cat-desc">ISO 9001:2015 ข้อ 9.3 — ข้อมูลนำเข้า 13 หัวข้อดึงจากระบบจริง · มติและงานติดตาม · ลงนามผู้จัดทำ → ผู้อนุมัติ ด้วยบัญชีพนักงานและ PIN</p>
+  <div class="cat-head has-act">
+    <div class="min-w-0">
+      <h2 class="cat-title inline-flex items-center gap-2"><Icon name="building" size={20} /> ทบทวนฝ่ายบริหาร</h2>
+      <p class="cat-desc">ISO 9001:2015 ข้อ 9.3 — ข้อมูลนำเข้า 13 หัวข้อดึงจากระบบจริง · มติและงานติดตาม · ลงนามผู้จัดทำ → ผู้อนุมัติ ด้วยบัญชีพนักงานและ PIN</p>
+    </div>
+    <div class="cat-act">{#if data?.canCreate}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={newForm}><Icon name="plus" size={15} /> สร้างการประชุมทบทวน</button>{/if}</div>
   </div>
 
   {#if err}<div class="merr"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
@@ -73,7 +78,6 @@
     <div class="flex items-center gap-2 mb-3">
       <b class="text-brand">การประชุมทั้งหมด ({data.meetings.length})</b>
       <span class="flex-1"></span>
-      {#if data.canCreate}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={newForm}><Icon name="plus" size={14} /> สร้างการประชุมทบทวน</button>{/if}
     </div>
 
     {#if !data.meetings.length}

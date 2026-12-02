@@ -11,7 +11,7 @@
     capa: 'CAR/DAR/PAR', mr: 'ทบทวนฝ่ายบริหาร', readiness: 'ผลความพร้อม Audit', employee: 'ผู้ใช้และสิทธิ์', overview: 'ไฟล์ภาพรวมองค์กร',
   }
   const LABEL = {
-    login: 'เข้าสู่ระบบ', dcr_submit: 'ส่ง DCR', dcr_resubmit: 'ส่ง DCR ใหม่', dcr_review_pass: 'ตรวจสอบ DCR ผ่าน', dcr_review_return: 'ตีกลับ DCR (ตรวจสอบ)',
+    login: 'เข้าสู่ระบบ', ai_change: 'แก้ไขผ่านผู้ช่วย AI', ai_change_failed: 'สั่งผ่านผู้ช่วย AI (ไม่สำเร็จ)', dcr_submit: 'ส่ง DCR', dcr_resubmit: 'ส่ง DCR ใหม่', dcr_review_pass: 'ตรวจสอบ DCR ผ่าน', dcr_review_return: 'ตีกลับ DCR (ตรวจสอบ)',
     dcr_approve_pass: 'อนุมัติ DCR', dcr_approve_return: 'ตีกลับ DCR (อนุมัติ)', dcr_cancel: 'ยกเลิก DCR', doc_obsolete: 'ยกเลิกใช้เอกสาร', doc_reinstate: 'นำเอกสารกลับมาใช้',
     capa_open: 'เปิดใบ', capa_edit: 'แก้ไขใบ', capa_start: 'เริ่มดำเนินการ', capa_submit: 'ส่งทวนสอบ', capa_verify_effective: 'ทวนสอบ: มีประสิทธิผล', capa_verify_not_effective: 'ทวนสอบ: ไม่มีประสิทธิผล', capa_cancel: 'ยกเลิกใบ',
     mr_create: 'สร้างการประชุมทบทวน', mr_submit: 'ส่งตรวจสอบ (MR)', mr_pass: 'ตรวจสอบผ่าน (MR)', mr_return: 'ตีกลับ (MR)', mr_approve: 'อนุมัติ (MR)', mr_close: 'ปิดการประชุม',

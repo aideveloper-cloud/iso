@@ -1,0 +1,313 @@
+{
+ "form_code": "FM-QC-008",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "บันทึกผลการสอบเทียบ",
+ "effective": "22/08/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "หัวหน้า QC"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "name",
+   "label": "ชื่อเครื่องมือวัด",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "equipment",
+   "fill": {
+    "code": "code",
+    "serial": "serial",
+    "range": "range",
+    "criteria": "accuracy"
+   }
+  },
+  {
+   "key": "code",
+   "label": "รหัสเครื่องมือวัด",
+   "type": "text",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "period",
+   "label": "ระยะเวลาของการสอบเทียบแต่ละครั้ง",
+   "type": "radio",
+   "required": true,
+   "span": 4,
+   "options": [
+    {
+     "value": "6 เดือน",
+     "label": "6 เดือน"
+    },
+    {
+     "value": "1 ปี",
+     "label": "1 ปี"
+    },
+    {
+     "value": "2 ปี",
+     "label": "2 ปี"
+    }
+   ]
+  },
+  {
+   "key": "range",
+   "label": "ช่วงการวัด",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "res",
+   "label": "ความละเอียด",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "serial",
+   "label": "หมายเลขประจำเครื่องมือวัด",
+   "type": "text",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "cal_type",
+   "label": "ประเภทการสอบเทียบ",
+   "type": "radio",
+   "required": true,
+   "span": 6,
+   "options": [
+    {
+     "value": "in",
+     "label": "สอบเทียบภายในบริษัท ฯ"
+    },
+    {
+     "value": "out",
+     "label": "สอบเทียบภายนอกบริษัทฯ"
+    }
+   ]
+  },
+  {
+   "key": "criteria",
+   "label": "เกณฑ์การยอมรับเครื่องมือ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "note1",
+   "label": "บันทึกเพิ่มเติมเกี่ยวกับเครื่องมือวัดและการใช้งาน (บรรทัด 1)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "note2",
+   "label": "บันทึกเพิ่มเติม (บรรทัด 2)",
+   "type": "text",
+   "span": 12
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "cal",
+   "label": "บันทึกผลการสอบเทียบ",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 8,
+   "columns": [
+    {
+     "key": "date",
+     "label": "ว/ด/ป ที่สอบเทียบ",
+     "type": "date",
+     "required": true
+    },
+    {
+     "key": "due",
+     "label": "ว/ด/ป ที่ครบกำหนดสอบเทียบ",
+     "type": "date",
+     "required": true
+    },
+    {
+     "key": "result",
+     "label": "ผลการสอบเทียบ",
+     "type": "select",
+     "required": true,
+     "options": [
+      {
+       "value": "pass",
+       "label": "ผ่าน"
+      },
+      {
+       "value": "fail",
+       "label": "ไม่ผ่าน"
+      }
+     ]
+    },
+    {
+     "key": "by",
+     "label": "ผู้ดำเนินการสอบเทียบ",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "ack",
+     "label": "ผู้รับทราบการ",
+     "type": "lookup",
+     "source": "employee"
+    },
+    {
+     "key": "note",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-QC-008.xlsx",
+  "sourceSha": "a11576fa9fb46eb6b474d80a23b7322d09858c96db733ca504a8421fffda0212",
+  "sheets": [
+   "FM-QC-008 Rev.0-Form"
+  ],
+  "clear": [
+   {
+    "sheet": "FM-QC-008 Rev.0-1",
+    "range": "E5:H5"
+   },
+   {
+    "sheet": "FM-QC-008 Rev.0-1",
+    "range": "J5:K5"
+   },
+   {
+    "sheet": "FM-QC-008 Rev.0-1",
+    "range": "O5"
+   },
+   {
+    "sheet": "FM-QC-008 Rev.0-1",
+    "range": "E6:F6"
+   },
+   {
+    "sheet": "FM-QC-008 Rev.0-1",
+    "range": "H6"
+   },
+   {
+    "sheet": "FM-QC-008 Rev.0-1",
+    "range": "K6"
+   },
+   {
+    "sheet": "FM-QC-008 Rev.0-1",
+    "range": "N7:O7"
+   },
+   {
+    "sheet": "FM-QC-008 Rev.0-1",
+    "range": "D12:O19"
+   },
+   {
+    "sheet": "FM-QC-008 Rev.0-1",
+    "range": "H21:O22"
+   }
+  ],
+  "map": [
+   {
+    "field": "name",
+    "cell": "E5"
+   },
+   {
+    "field": "code",
+    "cell": "J5"
+   },
+   {
+    "field": "period",
+    "cell": "O5"
+   },
+   {
+    "field": "range",
+    "cell": "E6"
+   },
+   {
+    "field": "res",
+    "cell": "H6"
+   },
+   {
+    "field": "serial",
+    "cell": "K6"
+   },
+   {
+    "field": "cal_type",
+    "option": "in",
+    "cell": "D7",
+    "text": "✓"
+   },
+   {
+    "field": "cal_type",
+    "option": "out",
+    "cell": "H7",
+    "text": "✓"
+   },
+   {
+    "field": "criteria",
+    "cell": "N7"
+   },
+   {
+    "field": "note1",
+    "cell": "H21"
+   },
+   {
+    "field": "note2",
+    "cell": "H22"
+   },
+   {
+    "table": "cal",
+    "startRow": 12,
+    "maxRows": 8,
+    "cols": {
+     "date": "D",
+     "due": "F",
+     "result": {
+      "col": "H",
+      "values": {
+       "pass": "ผ่าน",
+       "fail": "ไม่ผ่าน"
+      }
+     },
+     "by": "I",
+     "ack": "L",
+     "note": "N"
+    }
+   }
+  ],
+  "sample": {
+   "name": "ตลับเมตร",
+   "code": "Tape Measure",
+   "period": "1 ปี",
+   "range": "3 เมตร",
+   "res": "0.7 mm.",
+   "serial": "T0008",
+   "cal_type": "out",
+   "criteria": "EC CLASS II (MM)",
+   "note1": "เก็บในกล่องหลังใช้งาน ห้ามดึงสายสุดแรง",
+   "note2": "ตรวจสภาพปลายตะขอทุกเดือน",
+   "cal": [
+    {
+     "date": "2025-03-16",
+     "due": "2026-03-16",
+     "result": "pass",
+     "by": "ธนานันต์ จันทรณี",
+     "ack": "สมศรี ใจดี",
+     "note": ""
+    },
+    {
+     "date": "2026-03-16",
+     "due": "2027-03-16",
+     "result": "fail",
+     "by": "บจก. แคลแล็บ",
+     "ack": "สมศรี ใจดี",
+     "note": "ส่งซ่อม"
+    }
+   ]
+  }
+ }
+}

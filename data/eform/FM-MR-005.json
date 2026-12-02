@@ -1,0 +1,325 @@
+{
+ "form_code": "FM-MR-005",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "แผนการดำเนินการ Action Plan",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ทบทวน (QMR)"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ (MD)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "objective",
+   "label": "วัตถุประสงค์",
+   "type": "lookup",
+   "required": true,
+   "span": 12,
+   "source": "list:quality_objective"
+  },
+  {
+   "key": "goal",
+   "label": "เป้าหมาย",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "owner",
+   "label": "ผู้รับผิดชอบ",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "employee"
+  },
+  {
+   "key": "unit",
+   "label": "หน่วยงาน",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "dept"
+  },
+  {
+   "key": "plan_no",
+   "label": "เลขที่แผน",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "note",
+   "label": "บันทึกเพิ่มเติม(ถ้ามี)",
+   "type": "textarea"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "steps",
+   "label": "กิจกรรมและขั้นตอนการปฏิบัติ (ติ๊กเดือนที่ดำเนินการ)",
+   "required": true,
+   "maxRows": 12,
+   "minRows": 1,
+   "columns": [
+    {
+     "key": "no",
+     "label": "ลำดับ",
+     "type": "text"
+    },
+    {
+     "key": "activity",
+     "label": "หัวข้อกิจกรรม",
+     "type": "text"
+    },
+    {
+     "key": "step",
+     "label": "ขั้นตอนการปฏิบัติ",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "resp",
+     "label": "ผู้รับผิดชอบ",
+     "type": "lookup",
+     "source": "list:responsible"
+    },
+    {
+     "key": "expect",
+     "label": "ผลที่คาดหวัง / ตัวชี้วัด / เป้าหมาย",
+     "type": "text"
+    },
+    {
+     "key": "m1",
+     "label": "ม.ค",
+     "type": "check"
+    },
+    {
+     "key": "m2",
+     "label": "ก.พ",
+     "type": "check"
+    },
+    {
+     "key": "m3",
+     "label": "มี.ค",
+     "type": "check"
+    },
+    {
+     "key": "m4",
+     "label": "เม.ย",
+     "type": "check"
+    },
+    {
+     "key": "m5",
+     "label": "พ.ค",
+     "type": "check"
+    },
+    {
+     "key": "m6",
+     "label": "มิ.ย",
+     "type": "check"
+    },
+    {
+     "key": "m7",
+     "label": "ก.ค",
+     "type": "check"
+    },
+    {
+     "key": "m8",
+     "label": "ส.ค",
+     "type": "check"
+    },
+    {
+     "key": "m9",
+     "label": "ก.ย",
+     "type": "check"
+    },
+    {
+     "key": "m10",
+     "label": "ต.ค",
+     "type": "check"
+    },
+    {
+     "key": "m11",
+     "label": "พ.ย",
+     "type": "check"
+    },
+    {
+     "key": "m12",
+     "label": "ธ.ค",
+     "type": "check"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-MR-005.xlsx",
+  "sourceSha": "e45032f0ac0feb37eec37f95dc58094632c6203a99387e6c325aa42d87a94127",
+  "clear": [
+   {
+    "sheet": "งานขายและการตลาด",
+    "range": "A5:BF16"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "range": "O2:AM3"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "range": "AS2:AX2"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "range": "BC2:BF3"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "range": "AE18:BF18"
+   }
+  ],
+  "map": [
+   {
+    "sheet": "งานขายและการตลาด",
+    "cell": "J1",
+    "text": "แผนการดำเนินการ Action Plan"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "field": "objective",
+    "cell": "O2"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "field": "owner",
+    "cell": "AS2"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "field": "unit",
+    "cell": "BC2"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "field": "goal",
+    "cell": "O3"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "field": "plan_no",
+    "cell": "BC3"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "table": "steps",
+    "startRow": 5,
+    "maxRows": 12,
+    "cols": {
+     "no": "A",
+     "activity": "B",
+     "step": "J",
+     "resp": "X",
+     "expect": "AC",
+     "m1": "AI",
+     "m2": "AK",
+     "m3": "AM",
+     "m4": "AO",
+     "m5": "AQ",
+     "m6": "AS",
+     "m7": "AU",
+     "m8": "AW",
+     "m9": "AY",
+     "m10": "BA",
+     "m11": "BC",
+     "m12": "BE"
+    }
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "field": "note",
+    "cell": "AE18"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "cell": "A18",
+    "text": "{@preparedName}"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "cell": "A20",
+    "text": "ลงวันที่ {@submittedAt:short}"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "step": "review",
+    "name": "J18"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "cell": "J20",
+    "text": "ลงวันที่ {@reviewAt:short}"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "step": "approve",
+    "name": "U18"
+   },
+   {
+    "sheet": "งานขายและการตลาด",
+    "cell": "U20",
+    "text": "ลงวันที่ {@approveAt:short}"
+   }
+  ],
+  "sample": {
+   "objective": "เพิ่มคุณภาพ ลดของเสีย",
+   "goal": "อัตราของเสีย ≤ 2%",
+   "owner": "สมชาย ใจดี",
+   "unit": "PD ผลิต",
+   "plan_no": "AP-PD-01",
+   "note": "ทบทวนผลทุกไตรมาส",
+   "steps": [
+    {
+     "no": "1",
+     "activity": "ลดของเสียงานเชื่อม",
+     "step": "– วิเคราะห์สาเหตุของเสีย",
+     "resp": "ฝ่ายผลิต",
+     "expect": "รายงานสาเหตุ",
+     "m1": true,
+     "m2": true
+    },
+    {
+     "no": "",
+     "activity": "",
+     "step": "– อบรมช่างเชื่อม",
+     "resp": "ฝ่ายบุคคล",
+     "expect": "ช่างผ่านอบรม 100%",
+     "m3": true
+    },
+    {
+     "no": "2",
+     "activity": "ตรวจคุณภาพระหว่างผลิต",
+     "step": "– ตรวจ First piece ทุกกะ",
+     "resp": "ฝ่าย QC",
+     "expect": "ของเสีย ≤ 2%",
+     "m4": true,
+     "m5": true,
+     "m6": true,
+     "m7": true,
+     "m8": true,
+     "m9": true,
+     "m10": true,
+     "m11": true,
+     "m12": true
+    }
+   ]
+  },
+  "sheets": [
+   "งานขายและการตลาด"
+  ]
+ }
+}

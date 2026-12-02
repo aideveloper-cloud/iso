@@ -26,9 +26,9 @@
   .brand .tx small { @apply block text-mut text-[11px] leading-[1.4]; }
   .sidebar.slim .brand .tx { @apply hidden; }
   .sidebar nav { @apply flex flex-col gap-[2px] px-[10px] py-3 flex-1 overflow-y-auto overflow-x-hidden; }
-  .navgroup-label { @apply text-[10.5px] uppercase tracking-[0.06em] text-faint font-bold px-[10px] pt-[14px] pb-[6px] whitespace-nowrap overflow-hidden; }
+  .navgroup-label { @apply text-[11px] leading-[1.6] tracking-[0.02em] text-faint font-bold px-[10px] pt-[14px] pb-[6px] whitespace-nowrap overflow-hidden text-ellipsis flex-shrink-0; }
   .sidebar.slim .navgroup-label { @apply opacity-0 h-2 pt-1 px-0; }
-  .sidebar nav button {
+  .sidebar nav button { flex-shrink: 0;
     @apply flex items-center gap-[11px] bg-transparent border-none px-[11px] py-[10px] text-[13.5px] font-sans cursor-pointer rounded-sm text-left whitespace-nowrap w-full;
     color: #41506a;
   }
@@ -45,15 +45,20 @@
   /* ---- main / topbar ---- */
   .main { @apply flex-1 min-w-0 flex flex-col min-h-screen; }
   .topbar {
-    @apply text-white px-[26px] py-5 sticky top-0 z-30 shadow relative;
+    @apply text-white px-[22px] py-2.5 sticky top-0 z-30 shadow relative;
     background: linear-gradient(120deg, theme(colors.brand.700) 0%, theme(colors.brand.DEFAULT) 55%, theme(colors.brand.600) 100%);
   }
   /* แถบเน้นสีเขียวด้านล่าง topbar (สไตล์ KO) */
   .topbar::after { content: ""; @apply absolute left-0 right-0 bottom-0 h-[3px]; background: linear-gradient(90deg, theme(colors.accent.DEFAULT), theme(colors.accent.600)); }
   .topbar h1 { @apply m-0 text-[19px] font-semibold tracking-[0.01em]; }
   .topbar p { @apply mt-1 mb-0 opacity-90 text-[12.5px]; }
-  .tb-row { @apply flex items-start justify-between gap-4 flex-wrap; }
-  .tb-row > div:first-child { @apply min-w-0; }
+  /* ส่วนหัวแถวเดียว: ชื่อระบบ · ค้นหา · งาน/บัญชี — ประหยัดพื้นที่ให้เนื้อหา */
+  .tb-row { @apply flex items-center gap-4; }
+  .tb-title { @apply whitespace-nowrap !text-[16px] min-w-0 overflow-hidden text-ellipsis; flex: 0 1 auto; }
+  /* ช่องค้นหาหดได้ — กันปุ่มบัญชี/ออกจากระบบหลุดขอบจอบนจอแคบ (โน้ตบุ๊กเล็ก/แท็บเล็ต/ซูม) */
+  .tb-row .gsearch { @apply max-w-[560px] ml-auto; flex: 1 1 180px; min-width: 120px; }
+  @media (min-width: 861px) and (max-width: 1150px) { .tb-title { display: none; } }
+  .tb-user { @apply flex items-center gap-2 flex-shrink-0; }
   .wrap { @apply max-w-[1280px] w-full mx-auto p-[22px] flex-1; }
 
   /* ---- cards / sections ---- */
@@ -313,6 +318,8 @@
   .mbtn:disabled { @apply opacity-50 cursor-not-allowed; }
   .mbody { @apply px-[18px] py-4 overflow-auto flex-1; }
   .mnote { @apply text-[12.5px] text-mut; }
+  .acct-btn { @apply inline-flex items-center gap-1 max-w-[200px]; }
+  .acct-btn .acct-name { @apply overflow-hidden text-ellipsis; }
   .merr { @apply text-danger rounded-lg px-3 py-[9px] text-[13px] mb-[10px] flex items-center gap-[10px] flex-wrap; background: #fdeaea; border: 1px solid #f1c2c2; }
   .merr .retry { @apply ml-auto bg-white text-danger rounded-md px-3 py-[5px] font-sans text-[12.5px] font-bold cursor-pointer; border: 1px solid theme(colors.danger.DEFAULT); }
   .merr .retry:hover { @apply bg-danger text-white; }
@@ -560,6 +567,13 @@
 
   /* ---- categories (Overview / Procedures) ---- */
   .cat-head { @apply mb-[14px]; }
+  /* หัวหน้าเพจแบบเดียวกันทุกเมนู: ชื่อ/คำอธิบายซ้าย · ปุ่มสร้างใหม่ขวาบนเสมอ */
+  .cat-head.has-act { @apply flex items-start gap-3 flex-wrap; }
+  .cat-head.has-act > .min-w-0 { flex: 1 1 320px; }
+  .cat-act { @apply flex items-center gap-2 flex-wrap ml-auto; }
+  .cat-act:empty { display: none; }
+  .form-new { @apply rounded-full font-sans font-bold text-[13.5px] text-white cursor-pointer px-4 py-2 border-0 max-w-[340px] w-full min-w-0; background: theme(colors.accent.DEFAULT); }
+  .form-new option, .form-new optgroup { color: #0f172a; background: #fff; font-weight: 400; }
   .cat-title { @apply mt-0 mb-1 text-[19px] text-brand; }
   .cat-desc { @apply m-0 text-[13px] text-mut; }
   .subtabs { @apply flex gap-2 flex-wrap mb-3; }
@@ -578,7 +592,17 @@
   .ov-row:hover { background: #f8fafd; }
   .ov-ic { @apply text-[20px] flex-shrink-0; }
   .ov-name { @apply flex-1 text-[13.5px] min-w-0 break-words; }
-  .ov-btns { @apply flex gap-[7px] flex-shrink-0; }
+  .ov-btns { @apply flex gap-[7px] flex-shrink-0 items-center; }
+  .ovg-add { @apply ml-auto inline-flex items-center gap-1 text-[12px] font-medium text-brand bg-white rounded-full cursor-pointer font-sans; border: 1px solid #cdd4df; padding: 3px 10px; }
+  .ovg-add:hover { @apply border-brand-600; }
+  .ovg-add:disabled, .ov-newgrp button:disabled { opacity: .5; cursor: wait; }
+  .ov-mini { @apply inline-flex items-center justify-center w-7 h-7 rounded-full bg-white text-mut cursor-pointer; border: 1px solid #dfe5ee; }
+  .ov-mini:hover { @apply text-brand border-brand-600; }
+  @media (hover: hover) { .ov-row .ov-mini { opacity: 0; } .ov-row:hover .ov-mini, .ov-mini:focus-visible { opacity: 1; } }
+  .ov-mini.danger:hover { color: #c0392b; border-color: #c0392b; }
+  .ov-msg { @apply text-[13px] mb-3 px-3 py-2 rounded-lg; background: #eef4ff; color: #24427a; }
+  .ov-newgrp { @apply flex items-center gap-2 bg-white rounded-lg px-4 py-3 mb-4 text-mut flex-wrap; border: 1px dashed #cdd4df; }
+  .ov-newgrp input { @apply flex-1 min-w-[200px] px-3 py-2 rounded-lg font-sans text-[13.5px]; border: 1px solid #cdd4df; }
 
   /* ---- วัตถุประสงค์คุณภาพ (Kpi.svelte) ---- */
   .kpi-table td { vertical-align: middle; }
@@ -655,6 +679,21 @@
   .aic-bubble { @apply rounded-lg px-3 py-2 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words max-w-[90%] bg-white; border: 1px solid #e3e7ee; }
   .aic-msg.user .aic-bubble { @apply bg-brand text-white border-brand; }
   .aic-src { @apply flex flex-wrap gap-1 mt-1; }
+  /* การ์ดยืนยันคำสั่งแก้ไขจากผู้ช่วย (AiActionCard.svelte) */
+  .aia-card { @apply mt-1.5 rounded-lg bg-white px-3 py-2 text-[12.5px] max-w-[95%]; border: 1.5px solid #f0b429; }
+  .aia-card.done { border-color: #2f9e6b; }
+  .aia-card.off { @apply opacity-70; border-color: #d5dbe5; }
+  .aia-head { @apply flex items-start gap-1.5 mb-1.5 leading-snug; }
+  .aia-tbl { @apply w-full border-collapse; }
+  .aia-tbl th { @apply text-left font-semibold text-mut text-[11.5px] py-1 pr-2 border-b border-line; }
+  .aia-tbl td { @apply py-1 pr-2 align-top border-b border-line break-words; }
+  .aia-old { @apply text-mut line-through; }
+  .aia-new { @apply font-semibold; }
+  .aia-foot { @apply flex items-center gap-1.5 mt-2 flex-wrap; }
+  .aia-st { @apply text-[11.5px] font-semibold; }
+  .aia-st.s-proposed { color: #b7791f; }
+  .aia-st.s-done { color: #2f9e6b; }
+  .aia-st.s-failed { @apply text-danger; }
   .aic-code { @apply inline-block font-mono text-[11.5px] px-[6px] py-[1px] mx-[1px] rounded-sm bg-brand-light text-brand cursor-pointer border-0; }
   .aic-code:hover { @apply bg-brand-pale; }
   .aic-empty { @apply px-4 py-6 text-center text-mut text-[13px] flex flex-col items-center gap-2; }
@@ -663,6 +702,12 @@
   .aic-input { @apply flex items-end gap-2 p-2 border-t border-line; }
   .aic-input textarea { @apply flex-1 resize-none rounded-md px-2 py-[6px] text-[13.5px] font-sans; border: 1px solid #d5dbe5; }
   .aic-list { @apply flex-1 overflow-y-auto; }
+  .aic-conn { @apply px-4 py-3 text-[13px] leading-relaxed; }
+  .aic-conn h4 { @apply text-[13.5px] font-bold text-brand mt-2 mb-1; }
+  .aic-conn ol { @apply pl-5 my-1 flex flex-col gap-1; list-style: decimal; }
+  .aic-conn p { @apply text-[12px] my-2; }
+  .aic-url { @apply flex items-center gap-1 mt-1 flex-wrap; }
+  .aic-url code { @apply bg-canvas px-2 py-[2px] rounded text-[12px] break-all; border: 1px solid #e3e7ee; }
   .aic-li { @apply flex items-center gap-2 px-3 py-2 border-b border-line text-[13px]; }
   .aic-li.cur { @apply bg-brand-light; }
   .aic-li button { @apply bg-transparent border-0 cursor-pointer; }
@@ -670,16 +715,40 @@
 }
 
 /* ---- responsive: sidebar becomes topbar on narrow screens ---- */
+/* ---- มือถือ/จอแคบ: เมนูเป็นลิ้นชักด้านซ้าย เปิดด้วยปุ่ม "เมนู" ---- */
+.navtoggle, .navshade { display: none; }
 @media (max-width: 860px) {
   .app { flex-direction: column; }
-  .sidebar { position: static; width: 100% !important; height: auto; flex-direction: row; align-items: center; border-right: none; border-bottom: 1px solid theme(colors.line); overflow-x: auto; }
-  .brand { border-bottom: none; }
+  .navtoggle { display: inline-flex; align-items: center; gap: 6px; position: fixed; left: 10px; bottom: 14px; z-index: 60; background: theme(colors.brand.DEFAULT); color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 700; box-shadow: 0 4px 14px rgba(16,35,90,.3); }
+  .navshade { display: block; position: fixed; inset: 0; background: rgba(15,23,42,.35); z-index: 55; }
+  .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 280px !important; max-width: 85vw; z-index: 58; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 4px 0 18px rgba(0,0,0,.12); }
+  .sidebar.navopen { transform: none; }
+  .sidebar nav { padding-bottom: 80px; }
+  .main { padding-bottom: 70px; }
   .sidebar.slim .brand .tx { display: block; }
-  .sidebar nav { flex-direction: row; flex-wrap: nowrap; overflow: visible; }
   .sidebar.slim nav button .lb { display: inline; }
+  .sidebar.slim nav button { justify-content: flex-start; padding: 10px 11px; }
+  .sidebar.slim .navgroup-label { opacity: 1; height: auto; padding: 14px 10px 6px; }
   .sidebar-foot { display: none; }
   .gsearch { max-width: none; min-width: 0; }
-  .tb-row { @apply flex-col; }
+  .tb-row { @apply flex-wrap gap-2; }
+  .tb-title { font-size: 14px !important; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tb-row .gsearch { order: 2; flex-basis: 100%; margin-left: 0; }
+  .tb-user { margin-left: 0; }
+  .acct-btn .acct-name { max-width: 120px; }
+  .topbar p { display: none; }
+  /* มือถือ: ซ่อนคำอธิบายข้อกำหนดยาว ๆ · ปุ่มสร้างใหม่เต็มความกว้าง กดง่าย */
+  .cat-desc { display: none; }
+  .cat-head.has-act { gap: 8px; }
+  .cat-act { width: 100%; margin-left: 0; }
+  .cat-act > .mbtn, .cat-act > .form-new { flex: 1 1 auto; justify-content: center; min-height: 44px; max-width: none; }
+  .cat-act > .form-new { width: 100%; min-width: 0; }
+  .capa-grid > *, .mr-two > * { min-width: 0; overflow-x: auto; }
+  /* ตารางในกรอบเนื้อหาเลื่อนซ้ายขวาในกรอบตัวเอง ไม่ดันทั้งหน้าให้กว้างเกินจอ */
+  .sec:has(> table), .sec:has(> .chg-table), .sgbox:has(> table) { overflow-x: auto; }
+  .desk-only { display: none !important; }
+  .wrap { padding: 14px; }
+  .sgbox { max-width: calc(100vw - 20px) !important; max-height: calc(100vh - 20px); overflow-y: auto; }
 }
 
 /* ---- print (เตรียม Audit) ---- */
@@ -695,3 +764,45 @@
   .mr-minutes { box-shadow: none; border: none; padding: 0; }
   .mm-table th { background: #f2f2f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ช่องที่ไม่บังคับในฟอร์มยาว — พับไว้ให้เห็นเฉพาะที่ต้องกรอก */
+.more-fields { margin: 6px 0 10px; border: 1px dashed var(--line, #d6dde8); border-radius: 10px; padding: 8px 12px; }
+.more-fields > summary { cursor: pointer; font-size: 13px; color: var(--brand, #0b3a75); font-weight: 600; list-style: none; }
+.more-fields > summary::before { content: '＋ '; }
+.more-fields[open] > summary::before { content: '－ '; }
+.more-fields[open] > summary { margin-bottom: 8px; }
+
+/* หน้าแรก งานของฉัน */
+.home-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.home-q { display: flex; align-items: center; gap: 12px; text-align: left; padding: 14px 16px; background: #fff; border: 1px solid var(--line, #e2e8f0); border-radius: 14px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.home-q:hover { border-color: #0b3a75; box-shadow: 0 4px 14px rgba(11, 58, 117, .08); }
+.home-q b { display: block; font-size: 14.5px; color: #0b3a75; }
+.home-q small { display: block; font-size: 12px; color: #64748b; margin-top: 2px; }
+.home-qi { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: #eef4fb; color: #0b3a75; }
+.home-item { border-radius: 10px; }
+
+/* ป้ายงานใหม่ (ยังไม่เคยเปิดดู) */
+.new-tag { display: inline-block; font-size: 10.5px; font-weight: 700; color: #fff; background: #c2410c; border-radius: 999px; padding: 0 7px; line-height: 17px; vertical-align: 1px; }
+
+
+
+/* ---- แท็บ "ดูเอกสารทั้งหมด" ในหน้าเอกสาร FM ---- */
+.fr-wrap { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.fr-wrap.has-rec { grid-template-columns: minmax(300px, 0.9fr) minmax(420px, 1.1fr); }
+.fr-list, .fr-view { min-width: 0; }
+.fr-tools { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.fr-search { flex: 1 1 240px; border: 1px solid #d6dde8; border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 13.5px; background: #fff; }
+.fr-table-wrap { overflow-x: auto; max-height: calc(100vh - 300px); overflow-y: auto; }
+.fr-table td, .fr-table th { font-size: 12.5px; }
+.fr-table tr.on td { background: #eef4fb; }
+.fr-view { display: flex; flex-direction: column; }
+.fr-frame { flex: 1; width: 100%; min-height: calc(100vh - 300px); border: 1px solid #e5e9f0; border-radius: 10px; background: #fff; }
+.fr-back { display: none; }
+@media (max-width: 1100px) {
+  .fr-wrap.has-rec { grid-template-columns: 1fr; }
+  .fr-wrap.has-rec .fr-list { display: none; }
+  .fr-back { display: inline-flex; align-items: center; gap: 4px; }
+}
+.fr-drop { outline: 2px dashed #0b3a75; outline-offset: 4px; border-radius: 10px; background: #f3f7fc; }
+.fr-img { flex: 1; overflow: auto; border: 1px solid #e5e9f0; border-radius: 10px; background: #fff; padding: 8px; max-height: calc(100vh - 300px); }
+.fr-img img { max-width: 100%; height: auto; display: block; margin: 0 auto; }

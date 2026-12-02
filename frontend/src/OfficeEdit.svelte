@@ -27,6 +27,7 @@
   let root
   let full = false // เต็มจอ (Fullscreen API ถ้ามี ไม่งั้นขยายเต็มหน้าต่าง)
   let pdfSrc = '', pdfFor = '', pdfState = 'idle', pdfErr = ''
+  let pdfTipOff = false // ซ่อนคำแนะนำการแก้ PDF
 
   $: saved = session && session.saves > 0
   $: canSubmit = session && session.changed && !unsaved
@@ -188,6 +189,14 @@
         — แต่ละคนแก้คนละสำเนา ส่งขออนุมัติได้ครั้งละ 1 คำขอ ควรตกลงกันก่อนว่าใครเป็นผู้แก้</span>
     </div>
   {/if}
+  {#if state === 'editing' && session?.ext === 'pdf' && !pdfTipOff}
+    <div class="oo-tip">
+      <Icon name="info" size={16} />
+      <span><b>ไฟล์ PDF เปิดมาในโหมดแสดงความคิดเห็น</b> — กดปุ่ม <b>Edit PDF</b> ในแถบ Home ของตัวแก้ไข (ซ้ายบน) ก่อน จึงจะแก้ข้อความได้ แล้วกด Ctrl+S เพื่อบันทึก
+        · ถ้าต้องปรับโครงเยอะ (เพิ่ม/ย้ายกล่อง เส้น ตาราง) ให้แก้ในไฟล์ต้นฉบับ Word/Excel แล้วใช้ “อัปโหลดไฟล์ใหม่” แทน</span>
+      <button class="oo-tip-x" title="ซ่อนคำแนะนำ" on:click={() => (pdfTipOff = true)}><Icon name="x" size={14} /></button>
+    </div>
+  {/if}
   {#if err}<div class="merr"><span>{err}</span>{#if state === 'error'}<button class="retry" on:click={open}>ลองใหม่</button>{/if}</div>{/if}
 
   {#if state === 'loading'}
@@ -217,6 +226,10 @@
   .oo-title { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .oo-st { font-size: 12px; color: #5b6573; background: #f1f3f5; border-radius: 999px; padding: 2px 10px; }
   .oo-st.ok { color: #1f6b3a; background: #e6f5ec; }
+  .oo-tip { display: flex; align-items: flex-start; gap: 10px; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.6; background: #eaf2ff; border: 1px solid #c5d8f6; color: #1d3f7a; }
+  .oo-tip span { flex: 1; }
+  .oo-tip-x { flex-shrink: 0; background: none; border: 0; cursor: pointer; color: inherit; opacity: .7; padding: 2px; }
+  .oo-tip-x:hover { opacity: 1; }
   .oo-st.warn { color: #8a5a00; background: #fff3d6; }
   .grow { flex: 1; }
   .oo-seg { display: inline-flex; border: 1px solid #d5dbe1; border-radius: 8px; overflow: hidden; }

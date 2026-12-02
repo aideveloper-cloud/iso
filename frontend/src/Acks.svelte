@@ -1,4 +1,5 @@
 <script>
+  import { typesOf } from './lib/const.js'
   // การรับทราบเอกสาร (7.5.3, 7.3) — ของฉัน: เอกสารที่ต้องอ่านและรับทราบ · ภาพรวม (ผู้อนุมัติขึ้นไป): อัตรารับทราบ เลยกำหนด ส่งคำขอทีละหลายฉบับ
   import { onMount, createEventDispatcher } from 'svelte'
   import { api } from './lib/api.js'
@@ -94,7 +95,7 @@
   <div class="sec mb-3">
     <h2 class="!mb-2">ส่งคำขอรับทราบฉบับปัจจุบันทีละหลายฉบับ</h2>
     <div class="flex flex-wrap items-center gap-2">
-      <select class="ia-year" bind:value={bulkType}><option value="">ทุกประเภท</option>{#each ['QM', 'QP', 'WI', 'FM'] as t}<option value={t}>{t}</option>{/each}</select>
+      <select class="ia-year" bind:value={bulkType}><option value="">ทุกประเภท</option>{#each typesOf(docs) as t}<option value={t}>{t}</option>{/each}</select>
       <select class="ia-year" bind:value={bulkDept}><option value="">ทุกแผนก</option>{#each DEPTS as d}<option value={d}>{DEPTNAME[d]}</option>{/each}</select>
       <button class="mbtn accent" disabled={busy || !bulkCodes.length} on:click={bulk}>{busy ? 'กำลังส่ง…' : `ส่งให้รับทราบ ${bulkCodes.length} ฉบับ`}</button>
       <span class="mnote !m-0">ส่งตามรายชื่อแจกจ่ายของแต่ละเอกสาร · คนที่มีคำขอฉบับนั้นอยู่แล้วไม่ถูกส่งซ้ำ</span>

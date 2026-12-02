@@ -1,0 +1,974 @@
+{
+ "form_code": "FM-SA-005",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "แบบสำรวจความพึงพอใจลูกค้า ด้านผลิตภัณฑ์",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้จัดการฝ่ายขาย"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "months",
+   "label": "ด้านคุณภาพผลิตภัณฑ์และบริการหลังการติดตั้ง/ส่งมอบ (เดือน)",
+   "type": "radio",
+   "required": true,
+   "span": 6,
+   "options": [
+    {
+     "value": "1",
+     "label": "1 เดือน"
+    },
+    {
+     "value": "3",
+     "label": "3 เดือน"
+    },
+    {
+     "value": "6",
+     "label": "6 เดือน"
+    },
+    {
+     "value": "12",
+     "label": "12 เดือน"
+    }
+   ]
+  },
+  {
+   "key": "sales_order",
+   "label": "SALES ORDER",
+   "type": "text",
+   "required": true,
+   "span": 6
+  },
+  {
+   "key": "sec1",
+   "label": "ตอนที่ 1 ข้อมูลทั่วไปของผู้ตอบแบบสอบถาม",
+   "type": "section"
+  },
+  {
+   "key": "respondent",
+   "label": "ชื่อ/บริษัท/หน่วยงาน",
+   "type": "lookup",
+   "required": true,
+   "span": 12,
+   "source": "list:customer"
+  },
+  {
+   "key": "sec2a",
+   "label": "ตอนที่ 2 ความพึงพอใจ — 1. ด้านผลิตภัณฑ์ (ระดับ 5 = ดีมาก, 4 = ดี, 3 = น้อย, 2 = ไม่แน่ใจ, 1 = ควรปรับปรุง)",
+   "type": "section"
+  },
+  {
+   "key": "q1_1",
+   "no": "1.1",
+   "label": "คุณภาพโดยรวมของผลิตภัณฑ์",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q1_1_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "q1_2",
+   "no": "1.2",
+   "label": "ความเหมาะสมกับการใช้งานตามวัตถุประสงค์ของผู้ใช้",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q1_2_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "q1_3",
+   "no": "1.3",
+   "label": "ผลิตภัณฑ์ได้ตามมาตรฐานที่กำหนด",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q1_3_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "q1_4",
+   "no": "1.4",
+   "label": "แพ็คเกจสินค้ามีความเหมาะสม",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q1_4_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "q1_5",
+   "no": "1.5",
+   "label": "การขนส่งตรงตามเวลาที่นัดหมาย",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q1_5_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "sec2b",
+   "label": "2. ด้านการบริการหลังการขาย",
+   "type": "section"
+  },
+  {
+   "key": "q2_1",
+   "no": "2.1",
+   "label": "ความสะดวกในการแจ้งปัญหา และติดต่อเจ้าหน้าที่",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q2_1_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "q2_2",
+   "no": "2.2",
+   "label": "ความสุภาพของพนักงานรับและพนักงานให้บริการ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q2_2_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "q2_3",
+   "no": "2.3",
+   "label": "การตรงต่อเวลานัดหมาย และความรวดเร็วในการให้บริการ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q2_3_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "q2_4",
+   "no": "2.4",
+   "label": "ความสามารถในการจัดการและดำเนินการเกี่ยวกับการแก้ไขผลิตภัณฑ์",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q2_4_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "q2_5",
+   "no": "2.5",
+   "label": "ความเอาใจใส่ในการให้บริการโดยรวม",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "5",
+     "label": "5 ดีมาก"
+    },
+    {
+     "value": "4",
+     "label": "4 ดี"
+    },
+    {
+     "value": "3",
+     "label": "3 น้อย"
+    },
+    {
+     "value": "2",
+     "label": "2 ไม่แน่ใจ"
+    },
+    {
+     "value": "1",
+     "label": "1 ควรปรับปรุง"
+    }
+   ],
+   "noteKey": "q2_5_note",
+   "noteLabel": "ข้อเสนอแนะ"
+  },
+  {
+   "key": "rebuy",
+   "label": "หากท่านมีความต้องการผลิตภัณฑ์อีกครั้ง ท่านจะกลับมาซื้อผลิตภัณฑ์ของบริษัทฯ อีกหรือไม่ ?",
+   "type": "radio",
+   "required": true,
+   "span": 4,
+   "options": [
+    {
+     "value": "yes",
+     "label": "ซื้อ"
+    },
+    {
+     "value": "no",
+     "label": "ไม่ซื้อ"
+    }
+   ]
+  },
+  {
+   "key": "no_reason",
+   "label": "ไม่ซื้อ — เหตุผล",
+   "type": "text",
+   "span": 8
+  },
+  {
+   "key": "suggest1",
+   "label": "ข้อเสนอแนะอื่น ๆ",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "suggest2",
+   "label": "ข้อเสนอแนะอื่น ๆ (บรรทัดที่ 2)",
+   "type": "text",
+   "span": 12
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "docx",
+  "source": "docs/_fill/FM-SA-005.docx",
+  "sourceSha": "f1e8cde89a97e0c91887bcb11aea403c9c1369986bec27cdfbc66180ba8dabc1",
+  "map": [
+   {
+    "field": "suggest2",
+    "after": "………",
+    "nth": 2,
+    "trimDots": true
+   },
+   {
+    "field": "suggest1",
+    "after": "………",
+    "nth": 1,
+    "trimDots": true
+   },
+   {
+    "field": "months",
+    "option": "1",
+    "anchor": "เดือน",
+    "find": "……",
+    "with": " 1 "
+   },
+   {
+    "field": "months",
+    "option": "3",
+    "anchor": "เดือน",
+    "find": "……",
+    "with": " 3 "
+   },
+   {
+    "field": "months",
+    "option": "6",
+    "anchor": "เดือน",
+    "find": "……",
+    "with": " 6 "
+   },
+   {
+    "field": "months",
+    "option": "12",
+    "anchor": "เดือน",
+    "find": "……",
+    "with": " 12 "
+   },
+   {
+    "field": "sales_order",
+    "after": "SALES ORDER",
+    "trimDots": true
+   },
+   {
+    "field": "respondent",
+    "after": "หน่วยงาน",
+    "trimDots": true
+   },
+   {
+    "field": "rebuy",
+    "option": "yes",
+    "after": "ซื้อ",
+    "nth": 2,
+    "text": "(✓)"
+   },
+   {
+    "field": "rebuy",
+    "option": "no",
+    "after": "ไม่ซื้อ",
+    "nth": 0,
+    "text": "(✓)"
+   },
+   {
+    "field": "no_reason",
+    "after": "เหตุผล",
+    "trimDots": true
+   },
+   {
+    "field": "q1_1",
+    "option": "5",
+    "docTable": 0,
+    "row": 3,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q1_1",
+    "option": "4",
+    "docTable": 0,
+    "row": 3,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q1_1",
+    "option": "3",
+    "docTable": 0,
+    "row": 3,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q1_1",
+    "option": "2",
+    "docTable": 0,
+    "row": 3,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q1_1",
+    "option": "1",
+    "docTable": 0,
+    "row": 3,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q1_1_note",
+    "docTable": 0,
+    "row": 3,
+    "col": 6
+   },
+   {
+    "field": "q1_2",
+    "option": "5",
+    "docTable": 0,
+    "row": 4,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q1_2",
+    "option": "4",
+    "docTable": 0,
+    "row": 4,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q1_2",
+    "option": "3",
+    "docTable": 0,
+    "row": 4,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q1_2",
+    "option": "2",
+    "docTable": 0,
+    "row": 4,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q1_2",
+    "option": "1",
+    "docTable": 0,
+    "row": 4,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q1_2_note",
+    "docTable": 0,
+    "row": 4,
+    "col": 6
+   },
+   {
+    "field": "q1_3",
+    "option": "5",
+    "docTable": 0,
+    "row": 5,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q1_3",
+    "option": "4",
+    "docTable": 0,
+    "row": 5,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q1_3",
+    "option": "3",
+    "docTable": 0,
+    "row": 5,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q1_3",
+    "option": "2",
+    "docTable": 0,
+    "row": 5,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q1_3",
+    "option": "1",
+    "docTable": 0,
+    "row": 5,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q1_3_note",
+    "docTable": 0,
+    "row": 5,
+    "col": 6
+   },
+   {
+    "field": "q1_4",
+    "option": "5",
+    "docTable": 0,
+    "row": 6,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q1_4",
+    "option": "4",
+    "docTable": 0,
+    "row": 6,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q1_4",
+    "option": "3",
+    "docTable": 0,
+    "row": 6,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q1_4",
+    "option": "2",
+    "docTable": 0,
+    "row": 6,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q1_4",
+    "option": "1",
+    "docTable": 0,
+    "row": 6,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q1_4_note",
+    "docTable": 0,
+    "row": 6,
+    "col": 6
+   },
+   {
+    "field": "q1_5",
+    "option": "5",
+    "docTable": 0,
+    "row": 7,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q1_5",
+    "option": "4",
+    "docTable": 0,
+    "row": 7,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q1_5",
+    "option": "3",
+    "docTable": 0,
+    "row": 7,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q1_5",
+    "option": "2",
+    "docTable": 0,
+    "row": 7,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q1_5",
+    "option": "1",
+    "docTable": 0,
+    "row": 7,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q1_5_note",
+    "docTable": 0,
+    "row": 7,
+    "col": 6
+   },
+   {
+    "field": "q2_1",
+    "option": "5",
+    "docTable": 0,
+    "row": 10,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q2_1",
+    "option": "4",
+    "docTable": 0,
+    "row": 10,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q2_1",
+    "option": "3",
+    "docTable": 0,
+    "row": 10,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q2_1",
+    "option": "2",
+    "docTable": 0,
+    "row": 10,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q2_1",
+    "option": "1",
+    "docTable": 0,
+    "row": 10,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q2_1_note",
+    "docTable": 0,
+    "row": 10,
+    "col": 6
+   },
+   {
+    "field": "q2_2",
+    "option": "5",
+    "docTable": 0,
+    "row": 11,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q2_2",
+    "option": "4",
+    "docTable": 0,
+    "row": 11,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q2_2",
+    "option": "3",
+    "docTable": 0,
+    "row": 11,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q2_2",
+    "option": "2",
+    "docTable": 0,
+    "row": 11,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q2_2",
+    "option": "1",
+    "docTable": 0,
+    "row": 11,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q2_2_note",
+    "docTable": 0,
+    "row": 11,
+    "col": 6
+   },
+   {
+    "field": "q2_3",
+    "option": "5",
+    "docTable": 0,
+    "row": 12,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q2_3",
+    "option": "4",
+    "docTable": 0,
+    "row": 12,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q2_3",
+    "option": "3",
+    "docTable": 0,
+    "row": 12,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q2_3",
+    "option": "2",
+    "docTable": 0,
+    "row": 12,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q2_3",
+    "option": "1",
+    "docTable": 0,
+    "row": 12,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q2_3_note",
+    "docTable": 0,
+    "row": 12,
+    "col": 6
+   },
+   {
+    "field": "q2_4",
+    "option": "5",
+    "docTable": 0,
+    "row": 13,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q2_4",
+    "option": "4",
+    "docTable": 0,
+    "row": 13,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q2_4",
+    "option": "3",
+    "docTable": 0,
+    "row": 13,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q2_4",
+    "option": "2",
+    "docTable": 0,
+    "row": 13,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q2_4",
+    "option": "1",
+    "docTable": 0,
+    "row": 13,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q2_4_note",
+    "docTable": 0,
+    "row": 13,
+    "col": 6
+   },
+   {
+    "field": "q2_5",
+    "option": "5",
+    "docTable": 0,
+    "row": 14,
+    "col": 1,
+    "text": "✓"
+   },
+   {
+    "field": "q2_5",
+    "option": "4",
+    "docTable": 0,
+    "row": 14,
+    "col": 2,
+    "text": "✓"
+   },
+   {
+    "field": "q2_5",
+    "option": "3",
+    "docTable": 0,
+    "row": 14,
+    "col": 3,
+    "text": "✓"
+   },
+   {
+    "field": "q2_5",
+    "option": "2",
+    "docTable": 0,
+    "row": 14,
+    "col": 4,
+    "text": "✓"
+   },
+   {
+    "field": "q2_5",
+    "option": "1",
+    "docTable": 0,
+    "row": 14,
+    "col": 5,
+    "text": "✓"
+   },
+   {
+    "field": "q2_5_note",
+    "docTable": 0,
+    "row": 14,
+    "col": 6
+   }
+  ],
+  "sample": {
+   "months": "3",
+   "sales_order": "SO6911-0045",
+   "respondent": "คุณสมหญิง ใจงาม / บจก. กรีนโฮม / ฝ่ายจัดซื้อ",
+   "q1_1": "5",
+   "q1_2": "4",
+   "q1_3": "4",
+   "q1_4": "3",
+   "q1_5": "5",
+   "q2_1": "4",
+   "q2_2": "5",
+   "q2_3": "3",
+   "q2_4": "5",
+   "q2_5": "4",
+   "q1_1_note": "ลวดแข็งแรงดี",
+   "q2_3_note": "ช่างมาช้า 1 ชม.",
+   "rebuy": "yes",
+   "no_reason": "",
+   "suggest1": "อยากให้มีสีเขียวเข้มให้เลือก",
+   "suggest2": "แจ้งเวลาช่างเข้างานล่วงหน้า"
+  }
+ }
+}

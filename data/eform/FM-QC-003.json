@@ -1,0 +1,768 @@
+{
+ "form_code": "FM-QC-003",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ใบตรวจสอบสินค้าขาออก (QC)",
+ "effective": "22/08/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "หัวหน้า QC"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "date",
+   "label": "วันที่",
+   "type": "date",
+   "required": true
+  },
+  {
+   "key": "shipper",
+   "label": "ผู้ส่งสินค้า",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "employee"
+  },
+  {
+   "key": "receiver",
+   "label": "ผู้รับสินค้า",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:customer"
+  },
+  {
+   "key": "sec_items",
+   "label": "รายละเอียด (ประเภทสินค้า : รั้วตาข่าย / แผงตะแกรงเหล็ก / เสาตะแกรงเหล็ก)",
+   "type": "section"
+  },
+  {
+   "key": "products",
+   "label": "รายการสินค้าที่ส่ง (ติ๊ก)",
+   "type": "checkbox",
+   "required": true,
+   "options": [
+    {
+     "value": "p1",
+     "label": "แผงรั้ว รุ่น กัลวาไนซ์"
+    },
+    {
+     "value": "p2",
+     "label": "แผงรั้ว รุ่น สีเทาเข้ม"
+    },
+    {
+     "value": "p3",
+     "label": "แผงรั้ว รุ่น สีเขียวเข้ม"
+    },
+    {
+     "value": "p4",
+     "label": "เสารั้ว"
+    },
+    {
+     "value": "p5",
+     "label": "ยูคลิป"
+    },
+    {
+     "value": "p6",
+     "label": "น็อตตัวผู้"
+    },
+    {
+     "value": "p7",
+     "label": "น็อตตัวเมีย"
+    },
+    {
+     "value": "p8",
+     "label": "รั้วตาข่าย"
+    },
+    {
+     "value": "p9",
+     "label": "เสารั้ว (Y Port / T Port)"
+    },
+    {
+     "value": "p10",
+     "label": "เสาหลัก"
+    }
+   ]
+  },
+  {
+   "key": "p1_sec",
+   "label": "แผงรั้ว รุ่น กัลวาไนซ์",
+   "type": "section"
+  },
+  {
+   "key": "p1_s",
+   "label": "ขนาด (x2.4 เมตร)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p1_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p1_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p1_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p2_sec",
+   "label": "แผงรั้ว รุ่น สีเทาเข้ม",
+   "type": "section"
+  },
+  {
+   "key": "p2_s",
+   "label": "ขนาด (x2.4 เมตร)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p2_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p2_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p2_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p3_sec",
+   "label": "แผงรั้ว รุ่น สีเขียวเข้ม",
+   "type": "section"
+  },
+  {
+   "key": "p3_s",
+   "label": "ขนาด (x2.4 เมตร)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p3_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p3_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p3_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p4_sec",
+   "label": "เสารั้ว",
+   "type": "section"
+  },
+  {
+   "key": "p4_s",
+   "label": "ขนาด (เมตร)",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p4_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p4_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p4_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p5_sec",
+   "label": "ยูคลิป",
+   "type": "section"
+  },
+  {
+   "key": "p5_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p5_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p5_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p6_sec",
+   "label": "น็อตตัวผู้",
+   "type": "section"
+  },
+  {
+   "key": "p6_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p6_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p6_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p7_sec",
+   "label": "น็อตตัวเมีย",
+   "type": "section"
+  },
+  {
+   "key": "p7_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p7_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p7_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p8_sec",
+   "label": "รั้วตาข่าย",
+   "type": "section"
+  },
+  {
+   "key": "p8_type",
+   "label": "รุ่น",
+   "type": "radio",
+   "options": [
+    {
+     "value": "HJ",
+     "label": "HJ"
+    },
+    {
+     "value": "SS",
+     "label": "SS"
+    }
+   ],
+   "span": 3
+  },
+  {
+   "key": "p8_h",
+   "label": "สูง",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p8_l",
+   "label": "ยาว",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p8_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p8_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p8_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p9_sec",
+   "label": "เสารั้ว (Y Port / T Port)",
+   "type": "section"
+  },
+  {
+   "key": "p9_type",
+   "label": "ชนิด",
+   "type": "radio",
+   "options": [
+    {
+     "value": "Y",
+     "label": "Y Port"
+    },
+    {
+     "value": "T",
+     "label": "T Port"
+    }
+   ],
+   "span": 3
+  },
+  {
+   "key": "p9_l",
+   "label": "ยาว (เมตร)",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p9_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p9_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p9_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "p10_sec",
+   "label": "เสาหลัก",
+   "type": "section"
+  },
+  {
+   "key": "p10_type",
+   "label": "ชนิด",
+   "type": "radio",
+   "options": [
+    {
+     "value": "2",
+     "label": "2 ขา"
+    },
+    {
+     "value": "3",
+     "label": "3 ขา"
+    }
+   ],
+   "span": 3
+  },
+  {
+   "key": "p10_h",
+   "label": "สูง (เมตร)",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p10_q",
+   "label": "จำนวน",
+   "type": "number",
+   "span": 2
+  },
+  {
+   "key": "p10_w",
+   "label": "น้ำหนัก",
+   "type": "text",
+   "span": 2
+  },
+  {
+   "key": "p10_n",
+   "label": "ข้อสังเกตุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "sec_cust",
+   "label": "*****ลูกค้าได้ตรวจสอบจำนวนสินค้าครบถ้วนและสภาพสมบูรณ์เรียบร้อยแล้ว",
+   "type": "section"
+  },
+  {
+   "key": "customer",
+   "label": "ลูกค้า",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "cust_date",
+   "label": "วันที่ (ลูกค้า)",
+   "type": "date",
+   "span": 3
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "others",
+   "label": "รายการอื่นๆ",
+   "required": false,
+   "maxRows": 7,
+   "columns": [
+    {
+     "key": "item",
+     "label": "รายละเอียด",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "qty",
+     "label": "จำนวน",
+     "type": "number"
+    },
+    {
+     "key": "weight",
+     "label": "น้ำหนัก",
+     "type": "text"
+    },
+    {
+     "key": "note",
+     "label": "ข้อสังเกตุ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "10321de6e7da2ef2cb09d84dd3940b4bf97ad9236057fef2a5551b69f65b8a10",
+  "map": [
+   {
+    "cell": "F3",
+    "text": "วันที่ {date:d} เดือน {date:month} ปี {date:yyyy}"
+   },
+   {
+    "cell": "A6",
+    "text": "ผู้ส่งสินค้า : {shipper}"
+   },
+   {
+    "cell": "F6",
+    "text": "ผู้รับสินค้า : {receiver}"
+   },
+   {
+    "field": "products",
+    "option": "p1",
+    "cell": "A9",
+    "text": "        ✓"
+   },
+   {
+    "cell": "B9",
+    "text": "แผงรั้ว รุ่น กัลวาไนซ์ ขนาด{p1_s}x2.4 เมตร",
+    "fill": "........"
+   },
+   {
+    "field": "p1_q",
+    "cell": "G9"
+   },
+   {
+    "field": "p1_w",
+    "cell": "H9"
+   },
+   {
+    "field": "p1_n",
+    "cell": "I9"
+   },
+   {
+    "field": "products",
+    "option": "p2",
+    "cell": "A10",
+    "text": "        ✓"
+   },
+   {
+    "cell": "B10",
+    "text": "แผงรั้ว รุ่น สีเทาเข้ม ขนาด{p2_s}x2.4 เมตร",
+    "fill": "........"
+   },
+   {
+    "field": "p2_q",
+    "cell": "G10"
+   },
+   {
+    "field": "p2_w",
+    "cell": "H10"
+   },
+   {
+    "field": "p2_n",
+    "cell": "I10"
+   },
+   {
+    "field": "products",
+    "option": "p3",
+    "cell": "A11",
+    "text": "        ✓"
+   },
+   {
+    "cell": "B11",
+    "text": "แผงรั้ว รุ่น สีเขียวเข้ม ขนาด{p3_s}x2.4 เมตร",
+    "fill": "........"
+   },
+   {
+    "field": "p3_q",
+    "cell": "G11"
+   },
+   {
+    "field": "p3_w",
+    "cell": "H11"
+   },
+   {
+    "field": "p3_n",
+    "cell": "I11"
+   },
+   {
+    "field": "products",
+    "option": "p4",
+    "cell": "A12",
+    "text": "        ✓"
+   },
+   {
+    "cell": "B12",
+    "text": "เสารั้ว ขนาด{p4_s}เมตร",
+    "fill": "........"
+   },
+   {
+    "field": "p4_q",
+    "cell": "G12"
+   },
+   {
+    "field": "p4_w",
+    "cell": "H12"
+   },
+   {
+    "field": "p4_n",
+    "cell": "I12"
+   },
+   {
+    "field": "products",
+    "option": "p5",
+    "cell": "A13",
+    "text": "        ✓"
+   },
+   {
+    "field": "p5_q",
+    "cell": "G13"
+   },
+   {
+    "field": "p5_w",
+    "cell": "H13"
+   },
+   {
+    "field": "p5_n",
+    "cell": "I13"
+   },
+   {
+    "field": "products",
+    "option": "p6",
+    "cell": "A14",
+    "text": "        ✓"
+   },
+   {
+    "field": "p6_q",
+    "cell": "G14"
+   },
+   {
+    "field": "p6_w",
+    "cell": "H14"
+   },
+   {
+    "field": "p6_n",
+    "cell": "I14"
+   },
+   {
+    "field": "products",
+    "option": "p7",
+    "cell": "A15",
+    "text": "        ✓"
+   },
+   {
+    "field": "p7_q",
+    "cell": "G15"
+   },
+   {
+    "field": "p7_w",
+    "cell": "H15"
+   },
+   {
+    "field": "p7_n",
+    "cell": "I15"
+   },
+   {
+    "field": "products",
+    "option": "p8",
+    "cell": "A16",
+    "text": "        ✓"
+   },
+   {
+    "cell": "B16",
+    "text": "รั้วตาข่าย รุ่น           HJ{p8_type=HJ?✓               |                }SS{p8_type=SS?✓  |   }สูง {p8_h} ยาว {p8_l}",
+    "fill": "........"
+   },
+   {
+    "field": "p8_q",
+    "cell": "G16"
+   },
+   {
+    "field": "p8_w",
+    "cell": "H16"
+   },
+   {
+    "field": "p8_n",
+    "cell": "I16"
+   },
+   {
+    "field": "products",
+    "option": "p9",
+    "cell": "A17",
+    "text": "        ✓"
+   },
+   {
+    "cell": "B17",
+    "text": "เสารั้ว                     Y Port{p9_type=Y?✓          |           }T Port{p9_type=T?✓ |  }ยาว {p9_l} เมตร",
+    "fill": "........"
+   },
+   {
+    "field": "p9_q",
+    "cell": "G17"
+   },
+   {
+    "field": "p9_w",
+    "cell": "H17"
+   },
+   {
+    "field": "p9_n",
+    "cell": "I17"
+   },
+   {
+    "field": "products",
+    "option": "p10",
+    "cell": "A18",
+    "text": "        ✓"
+   },
+   {
+    "cell": "B18",
+    "text": "เสาหลัก                  2 ขา{p10_type=2?✓             |              }3 ขา{p10_type=3?✓  |   }สูง {p10_h} เมตร",
+    "fill": "........"
+   },
+   {
+    "field": "p10_q",
+    "cell": "G18"
+   },
+   {
+    "field": "p10_w",
+    "cell": "H18"
+   },
+   {
+    "field": "p10_n",
+    "cell": "I18"
+   },
+   {
+    "table": "others",
+    "startRow": 19,
+    "maxRows": 7,
+    "cols": {
+     "item": "B",
+     "qty": "G",
+     "weight": "H",
+     "note": "I"
+    }
+   },
+   {
+    "cell": "A29",
+    "text": "ลูกค้า : {customer}"
+   },
+   {
+    "cell": "A30",
+    "text": "            (วันที่ {cust_date:d}/{cust_date:m}/{cust_date:yyyy})"
+   }
+  ],
+  "sample": {
+   "date": "2026-11-06",
+   "shipper": "นายสมชาย ใจดี",
+   "receiver": "หจก. รุ่งเรืองวัสดุ",
+   "products": [
+    "p1",
+    "p4",
+    "p5",
+    "p8",
+    "p9",
+    "p10"
+   ],
+   "p1_s": "1.5",
+   "p1_q": 40,
+   "p1_w": "520 กก.",
+   "p1_n": "สภาพดี",
+   "p4_s": "2.0",
+   "p4_q": 42,
+   "p4_w": "310 กก.",
+   "p5_q": 200,
+   "p5_w": "4 กก.",
+   "p8_type": "SS",
+   "p8_h": "1.8",
+   "p8_l": "30",
+   "p8_q": 5,
+   "p8_w": "150 กก.",
+   "p9_type": "T",
+   "p9_l": "2.4",
+   "p9_q": 12,
+   "p10_type": "3",
+   "p10_h": "2.1",
+   "p10_q": 4,
+   "p10_n": "แถมฝาครอบ",
+   "others": [
+    {
+     "item": "ฝาครอบเสา",
+     "qty": 20,
+     "weight": "2 กก.",
+     "note": ""
+    },
+    {
+     "item": "ลวดผูก",
+     "qty": 2,
+     "weight": "10 กก.",
+     "note": "ม้วน"
+    }
+   ],
+   "customer": "นายวิชัย รุ่งเรือง",
+   "cust_date": "2026-11-07"
+  }
+ }
+}

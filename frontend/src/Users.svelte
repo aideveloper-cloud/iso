@@ -2,6 +2,8 @@
   // ผู้ใช้และสิทธิ์ (ผู้ดูแลระบบ) — กำหนดบทบาท เปิด/ปิดบัญชี ตั้ง PIN ใหม่ และตารางสิทธิ์ตามบทบาท
   import { onMount } from 'svelte'
   import { api } from './lib/api.js'
+  import EmpSignature from './EmpSignature.svelte'
+  let sigFor = null
   import { ROLES, PERMISSIONS } from './lib/mreview.js'
   import { DEPTNAME } from './lib/const.js'
   import Icon from './Icon.svelte'
@@ -30,6 +32,35 @@
     msg = r.ok ? `${on ? 'ขึ้นทะเบียน' : 'ถอน'} ${e.nameTh} ${on ? 'เป็น' : 'จาก'}ผู้ตรวจติดตามภายในแล้ว` : (r.body.error || 'บันทึกไม่สำเร็จ')
     load()
   }
+  // สิทธิ์เห็นเอกสารรายคน: ตาราง แผนก × ประเภท · ติ๊ก = เห็น · เก็บเฉพาะช่องที่ต่างจากค่าเริ่มต้น (server ตรวจทุกคำขอ)
+  const SCOPE_TYPES = ['QM', 'QP', 'WI', 'FM']
+  const DEPTS = Object.keys(DEPTNAME)
+  let scopeFor = null, scopeShow = {}, scopeSaving = false, scopeErr = '', docCount = {}
+  const nScope = (e) => Object.keys(e.docScope || {}).length
+  // ค่าเริ่มต้น: DCC เห็นทุกหมวด · คนอื่นเห็นเอกสารแผนกตนเอง + คู่มือคุณภาพ (QM) — ไม่นับฉบับที่แชร์ผ่านรายชื่อแจกจ่าย
+  const defSees = (e, d, t) => e.dept === 'DCC' || d === e.dept || t === 'QM'
+  async function openScope(e) {
+    if (!Object.keys(docCount).length) {
+      try { const docs = await api.docs(); docCount = {}; for (const x of docs) { const k = `${x.dept}:${x.type}`; docCount[k] = (docCount[k] || 0) + 1 } } catch (er) {}
+    }
+    const sc = e.docScope || {}
+    scopeShow = Object.fromEntries(DEPTS.flatMap((d) => SCOPE_TYPES.map((t) => { const k = `${d}:${t}`; return [k, k in sc ? sc[k] : defSees(e, d, t)] })))
+    scopeFor = e; scopeErr = ''
+  }
+  function setRow(d, on) { for (const t of SCOPE_TYPES) scopeShow[`${d}:${t}`] = on }
+  function setCol(t, on) { for (const d of DEPTS) scopeShow[`${d}:${t}`] = on }
+  function resetScope() { for (const d of DEPTS) for (const t of SCOPE_TYPES) scopeShow[`${d}:${t}`] = defSees(scopeFor, d, t) }
+  async function saveScope() {
+    const scope = Object.fromEntries(Object.entries(scopeShow).filter(([k, on]) => { const [d, t] = k.split(':'); return on !== defSees(scopeFor, d, t) }))
+    scopeSaving = true; scopeErr = ''
+    const r = await api.employeeDocScope(scopeFor.empCode, scope)
+    scopeSaving = false
+    if (!r.ok) { scopeErr = r.body.error || 'บันทึกไม่สำเร็จ'; return }
+    msg = `บันทึกสิทธิ์เห็นเอกสารของ ${scopeFor.empCode} ${scopeFor.nameTh} แล้ว — มีผลทันทีในคำขอถัดไป`
+    scopeFor = null
+    load()
+  }
+
   async function save() {
     if (edit.isNew) {
       edit.empCode = (edit.empCode || '').trim()
@@ -76,13 +107,15 @@
 
   <div class="sec !p-0 overflow-auto mb-4">
     <table>
-      <thead><tr><th>รหัส</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>แผนก</th><th>บทบาท</th><th>ผู้ตรวจภายใน</th><th>สถานะ</th><th></th></tr></thead>
+      <thead><tr><th>รหัส</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>แผนก</th><th>บทบาท</th><th>ผู้ตรวจภายใน</th><th>ลายเซ็น</th><th>เห็นเอกสาร</th><th>สถานะ</th><th></th></tr></thead>
       <tbody>
         {#each rows as e (e.empCode)}
           <tr class:opacity-50={e.status !== 'active'}>
             <td class="code">{e.empCode}</td><td>{e.nameTh}</td><td>{e.position}</td><td>{DEPTNAME[e.dept] || e.dept}</td>
             <td><span class="role-pill r-{e.role}">{ROLES[e.role] || e.role}</span></td>
             <td class="text-center"><input type="checkbox" checked={e.internalAuditor} title="ขึ้นทะเบียนผู้ตรวจติดตามคุณภาพภายใน (FM-MR-011)" on:change={(ev) => setAuditor(e, ev.target.checked)} /></td>
+            <td class="text-center"><button class="mbtn gh !px-2 !py-1 whitespace-nowrap" title="ตั้ง/ดูลายเซ็น" on:click={() => (sigFor = e)}>{#if e.hasSignature}<span class="text-ok">✓ มีแล้ว</span>{:else}ตั้งลายเซ็น{/if}</button></td>
+            <td class="text-center"><button class="mbtn gh !px-2 !py-1 whitespace-nowrap" title="เปิด/ปิดสิทธิ์เห็นเอกสารแต่ละแผนกและประเภทของผู้ใช้คนนี้" on:click={() => openScope(e)}>{#if e.role === 'admin'}ทั้งหมด{:else if nScope(e)}<span class="text-accent-600 font-semibold">กำหนดเอง {nScope(e)}</span>{:else}ตามแผนก{/if}</button></td>
             <td>{e.status === 'active' ? 'ใช้งาน' : 'ปิดใช้งาน'}{#if e.mustChangePin}<br /><span class="mut text-[11px]">รอตั้ง PIN ใหม่</span>{/if}</td>
             <td><button class="mbtn gh" on:click={() => open(e)}>แก้ไข</button></td>
           </tr>
@@ -127,3 +160,54 @@
     </div>
   {/if}
 {/if}
+
+{#if scopeFor}
+  <div class="sgbg" on:mousedown|self={() => (scopeFor = null)}>
+    <div class="sgbox doc-scope">
+      <h3>สิทธิ์เห็นเอกสาร · {scopeFor.empCode} {scopeFor.nameTh}</h3>
+      {#if scopeFor.role === 'admin'}
+        <p class="mnote">ผู้ดูแลระบบเห็นเอกสารทุกฉบับเสมอ — กำหนดรายคนไม่ได้</p>
+        <div class="sgact"><button class="mbtn gh" on:click={() => (scopeFor = null)}>ปิด</button></div>
+      {:else}
+        <p class="mut text-[12px] !mb-2">ติ๊ก = เห็นเอกสารของแผนกและประเภทนั้น (คลังเอกสาร ค้นหา ผู้ช่วย AI และบันทึกแบบฟอร์ม FM) · ค่าเริ่มต้น: แผนกตนเอง <b>{DEPTNAME[scopeFor.dept] || scopeFor.dept || '—'}</b> + คู่มือคุณภาพ{#if scopeFor.dept === 'DCC'} (DCC เห็นทุกหมวด){/if} · ช่อง <span class="ds-ov-key">ไฮไลต์</span> = ต่างจากค่าเริ่มต้น · ฉบับที่ต้องรับทราบ คำขอที่ค้าง และใบที่ตนจัดทำ/ลงนาม ยังเห็นเสมอ</p>
+        <div class="overflow-auto">
+          <table class="ds-table">
+            <thead><tr><th>แผนก</th>{#each SCOPE_TYPES as t}<th><button class="ds-hdr" title="สลับทั้งคอลัมน์" on:click={() => setCol(t, !DEPTS.every((d) => scopeShow[`${d}:${t}`]))}>{t}</button></th>{/each}</tr></thead>
+            <tbody>
+              {#each DEPTS as d}
+                <tr>
+                  <td><button class="ds-hdr ds-row" title="สลับทั้งแถว" on:click={() => setRow(d, !SCOPE_TYPES.every((t) => scopeShow[`${d}:${t}`]))}>{DEPTNAME[d]}</button></td>
+                  {#each SCOPE_TYPES as t}
+                    {@const k = `${d}:${t}`}
+                    <td class="text-center" class:ds-ov={scopeShow[k] !== defSees(scopeFor, d, t)}>
+                      <label class="ds-cell"><input type="checkbox" bind:checked={scopeShow[k]} /><span class="ds-n">{docCount[k] || '–'}</span></label>
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        <p class="mut text-[11px] !mt-1">ตัวเลข = จำนวนเอกสารในหมวดนั้น · เอกสารที่แชร์ให้เฉพาะผ่านแท็บ "การแจกจ่าย/รับทราบ" ยังเห็นตามเดิม เว้นแต่ปิดหมวดนั้นที่นี่</p>
+        {#if scopeErr}<div class="merr">{scopeErr}</div>{/if}
+        <div class="sgact"><button class="mbtn gh mr-auto" on:click={resetScope}>คืนค่าเริ่มต้น</button><button class="mbtn gh" on:click={() => (scopeFor = null)}>ยกเลิก</button><button class="mbtn accent" disabled={scopeSaving} on:click={saveScope}>{scopeSaving ? 'กำลังบันทึก…' : 'บันทึก'}</button></div>
+      {/if}
+    </div>
+  </div>
+{/if}
+
+{#if sigFor}<EmpSignature emp={sigFor} on:close={() => (sigFor = null)} on:saved={() => { sigFor = null; load() }} />{/if}
+
+<style>
+  .doc-scope { max-width: 600px; max-height: 90vh; overflow: auto; }
+  .ds-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ds-table th, .ds-table td { border-bottom: 1px solid var(--line, #e5e7eb); padding: 5px 6px; }
+  .ds-table td:first-child { text-align: left; }
+  .ds-hdr { font: inherit; font-weight: 600; background: none; border: 0; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+  .ds-hdr:hover { background: #f1f5f9; }
+  .ds-row { font-weight: 500; text-align: left; }
+  .ds-cell { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .ds-n { font-size: 11px; color: #94a3b8; min-width: 14px; text-align: left; }
+  .ds-ov, .ds-ov-key { background: #fef3c7; }
+  .ds-ov-key { padding: 0 4px; border-radius: 4px; }
+</style>

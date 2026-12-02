@@ -1,0 +1,278 @@
+{
+ "form_code": "FM-QC-005",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ทะเบียนเครื่องมือวัดและเครื่องทดสอบ",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "Checked by"
+  },
+  {
+   "step": "approve",
+   "label": "Approved by"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "sec",
+   "label": "ทะเบียนรายชื่อเครื่องมือวัดและเครื่องทดสอบ — กรอกรายการเครื่องมือในตารางด้านล่าง (สอบเทียบ/ทวนสอบ ติ๊ก ภายใน หรือ ภายนอก)",
+   "type": "section"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "imt",
+   "label": "ทะเบียนรายชื่อเครื่องมือวัดและเครื่องทดสอบ",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 14,
+   "columns": [
+    {
+     "key": "name",
+     "label": "IMT Name ชื่อเครื่องมือ",
+     "type": "lookup",
+     "required": true,
+     "source": "equipment",
+     "fill": {
+      "reg": "code",
+      "serial": "serial",
+      "maker": "maker",
+      "range": "range",
+      "acc": "accuracy",
+      "useplace": "location"
+     }
+    },
+    {
+     "key": "reg",
+     "label": "Registration No. ขึ้นทะเบียนเลขที่",
+     "type": "text"
+    },
+    {
+     "key": "model",
+     "label": "IMT Type or Model ชนิดหรือรุ่นของเครื่องมือ",
+     "type": "text"
+    },
+    {
+     "key": "maker",
+     "label": "Manufacturer ผู้ผลิต",
+     "type": "text"
+    },
+    {
+     "key": "serial",
+     "label": "Serial No. หมายเลขเครื่องมือ",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "range",
+     "label": "Range พิสัยใช้งาน",
+     "type": "text"
+    },
+    {
+     "key": "res",
+     "label": "Resolution ความละเอียด",
+     "type": "text"
+    },
+    {
+     "key": "acc",
+     "label": "Accuracy ความถูกต้อง",
+     "type": "text"
+    },
+    {
+     "key": "regplace",
+     "label": "Reg. & Place หน่วยที่ขึ้นทะเบียน",
+     "type": "lookup",
+     "source": "list:dept_code"
+    },
+    {
+     "key": "useplace",
+     "label": "Use place หน่วยที่ใช้งาน",
+     "type": "lookup",
+     "source": "list:dept_code"
+    },
+    {
+     "key": "cal",
+     "label": "สอบเทียบ/ทวนสอบ",
+     "type": "select",
+     "options": [
+      {
+       "value": "in",
+       "label": "ภายใน"
+      },
+      {
+       "value": "out",
+       "label": "ภายนอก"
+      }
+     ]
+    },
+    {
+     "key": "freq",
+     "label": "ความถี่",
+     "type": "select",
+     "options": [
+      {
+       "value": "6 เดือน /ครั้ง",
+       "label": "6 เดือน /ครั้ง"
+      },
+      {
+       "value": "1 ปี /ครั้ง",
+       "label": "1 ปี /ครั้ง"
+      },
+      {
+       "value": "2 ปี /ครั้ง",
+       "label": "2 ปี /ครั้ง"
+      }
+     ]
+    },
+    {
+     "key": "remark",
+     "label": "Remark",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "176ed6b36dc5f7421c5ca62bf08d6491e8803506daa3435de4e17262eb66d4c7",
+  "sheets": [
+   "FM-QC-005 Rev.0-Form"
+  ],
+  "clear": [
+   {
+    "sheet": "FM-QC-005 Rev.0- ปี 2567",
+    "range": "A5:O20"
+   },
+   {
+    "sheet": "FM-QC-005 Rev.0-ปี 2568",
+    "range": "A5:O20"
+   }
+  ],
+  "map": [
+   {
+    "table": "imt",
+    "startRow": 5,
+    "maxRows": 14,
+    "cols": {
+     "#": "A",
+     "name": "B",
+     "reg": "C",
+     "model": "D",
+     "maker": "E",
+     "serial": "F",
+     "range": "G",
+     "res": "H",
+     "acc": "I",
+     "regplace": "J",
+     "useplace": "K",
+     "freq": "N",
+     "remark": "O",
+     "cal": {
+      "col": "L",
+      "values": {
+       "in": "✓",
+       "out": ""
+      }
+     }
+    }
+   },
+   {
+    "table": "imt",
+    "startRow": 5,
+    "maxRows": 14,
+    "cols": {
+     "cal": {
+      "col": "M",
+      "values": {
+       "in": "",
+       "out": "✓"
+      }
+     }
+    }
+   },
+   {
+    "cell": "L27",
+    "text": "{@approveName}",
+    "fill": ""
+   },
+   {
+    "cell": "L28",
+    "text": "{@approveAt:short}",
+    "fill": ""
+   },
+   {
+    "cell": "N27",
+    "text": "{@reviewName}",
+    "fill": ""
+   },
+   {
+    "cell": "N28",
+    "text": "{@reviewAt:short}",
+    "fill": ""
+   },
+   {
+    "cell": "O27",
+    "text": "{@preparedName}",
+    "fill": ""
+   },
+   {
+    "cell": "O28",
+    "text": "{@submittedAt:short}",
+    "fill": ""
+   }
+  ],
+  "sample": {
+   "imt": [
+    {
+     "name": "Tape Measure",
+     "reg": "N/A",
+     "model": "500032566",
+     "maker": "STANLEY",
+     "serial": "T0001",
+     "range": "0-2000 mm",
+     "res": "0.01 mm",
+     "acc": "± 0.1 mm",
+     "regplace": "QC",
+     "useplace": "QC",
+     "freq": "1 ปี /ครั้ง",
+     "remark": "",
+     "cal": "in"
+    },
+    {
+     "name": "Vernier Caliper",
+     "reg": "N/A",
+     "model": "530-312",
+     "maker": "Mitutoyo",
+     "serial": "V0001",
+     "range": "0-150 mm",
+     "res": "0.02 mm",
+     "acc": "± 0.03 mm",
+     "regplace": "QC",
+     "useplace": "PD",
+     "freq": "1 ปี /ครั้ง",
+     "remark": "ส่งสอบเทียบภายนอก",
+     "cal": "out"
+    },
+    {
+     "name": "Electronic Balance",
+     "reg": "N/A",
+     "model": "LP7553E",
+     "maker": "N/A",
+     "serial": "53E200915025",
+     "range": "2000 Kg",
+     "res": "0.2 KG",
+     "acc": "2000 KG",
+     "regplace": "QC",
+     "useplace": "QC",
+     "freq": "1 ปี /ครั้ง",
+     "remark": "QN-2025-11-0061",
+     "cal": "out"
+    }
+   ]
+  }
+ }
+}

@@ -229,6 +229,12 @@ async fn one(c: &impl deadpool_postgres::GenericClient, u: &AuthUser, id: i64) -
     Json(json!({ "ok": true, "objective": o })).into_response()
 }
 
+/// GET รายการเดียว (ใช้โดยผู้ช่วย AI ตอนเสนอแก้ไข)
+pub async fn get(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extension<AuthUser>) -> Response {
+    let Ok(c) = st.db.get().await else { return db_err() };
+    one(&c, &u, id).await
+}
+
 #[derive(Deserialize, Default)]
 #[allow(non_snake_case)]
 pub struct Fields {

@@ -1,0 +1,172 @@
+{
+ "form_code": "FM-WH-001",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "STOCK CARD (Google Sheet)",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "หัวหน้าคลังสินค้า"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "customer",
+   "label": "ชื่อลูกค้า",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:customer"
+  },
+  {
+   "key": "product",
+   "label": "รายการสินค้า",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:product"
+  },
+  {
+   "key": "status",
+   "label": "สถานะ",
+   "type": "radio",
+   "span": 12,
+   "options": [
+    {
+     "value": "กำลังผลิต",
+     "label": "กำลังผลิต"
+    },
+    {
+     "value": "เก็บในคลัง / รอส่ง",
+     "label": "เก็บในคลัง / รอส่ง"
+    },
+    {
+     "value": "ทยอยส่ง",
+     "label": "ทยอยส่ง"
+    },
+    {
+     "value": "ส่งครบแล้ว",
+     "label": "ส่งครบแล้ว"
+    }
+   ]
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "moves",
+   "label": "การเคลื่อนไหวสินค้า",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 33,
+   "columns": [
+    {
+     "key": "prod_date",
+     "label": "วดป.ที่ผลิต",
+     "type": "date"
+    },
+    {
+     "key": "ship_date",
+     "label": "วดป.ที่ส่ง",
+     "type": "date"
+    },
+    {
+     "key": "so_no",
+     "label": "เลขที่ใบสั่งขาย",
+     "type": "text"
+    },
+    {
+     "key": "qty_in",
+     "label": "เข้า",
+     "type": "number"
+    },
+    {
+     "key": "qty_out",
+     "label": "ออก",
+     "type": "number"
+    },
+    {
+     "key": "balance",
+     "label": "คงเหลือ",
+     "type": "number"
+    },
+    {
+     "key": "note",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "8a0a8405243cedd9aeb6ee7f91aecfd56b38479ddf59e1d577eda4745fa829d6",
+  "clear": [
+   "A10:J42"
+  ],
+  "map": [
+   {
+    "field": "customer",
+    "cell": "C5"
+   },
+   {
+    "field": "product",
+    "cell": "C6"
+   },
+   {
+    "field": "status",
+    "cell": "C7"
+   },
+   {
+    "table": "moves",
+    "startRow": 10,
+    "maxRows": 33,
+    "cols": {
+     "prod_date": "A",
+     "ship_date": "B",
+     "so_no": "C",
+     "qty_in": "E",
+     "qty_out": "F",
+     "balance": "G",
+     "note": "I"
+    }
+   }
+  ],
+  "sample": {
+   "customer": "บริษัท สวนสวย โฮมดีไซน์ จำกัด",
+   "product": "รั้วตาข่าย",
+   "status": "ทยอยส่ง",
+   "moves": [
+    {
+     "prod_date": "2026-11-01",
+     "ship_date": "",
+     "so_no": "",
+     "qty_in": 100,
+     "qty_out": "",
+     "balance": 100,
+     "note": "ผลิตล็อต W6911-01"
+    },
+    {
+     "prod_date": "",
+     "ship_date": "2026-11-05",
+     "so_no": "SO6911-0045",
+     "qty_in": "",
+     "qty_out": 40,
+     "balance": 60,
+     "note": ""
+    },
+    {
+     "prod_date": "",
+     "ship_date": "2026-11-06",
+     "so_no": "SO6911-0051",
+     "qty_in": "",
+     "qty_out": 20,
+     "balance": 40,
+     "note": "ลูกค้ารับเอง"
+    }
+   ]
+  }
+ }
+}

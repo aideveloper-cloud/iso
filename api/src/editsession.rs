@@ -397,6 +397,17 @@ pub(crate) async fn take(st: &S, client: &impl deadpool_postgres::GenericClient,
 }
 
 /// ปิดรอบแก้ไขหลังส่งคำขอสำเร็จ — token ใช้ไม่ได้อีก ไฟล์ที่ลงนามถูกเก็บแยกไว้ใน storage/changes แล้ว
+/// ส่งคำขอเปลี่ยนแปลงแล้ว (เช่น อัปโหลดไฟล์แทนการแก้บนเว็บ) → ปิดรอบแก้ไขบนเว็บที่ค้างของผู้ใช้คนนี้กับเอกสารนี้
+/// ไม่งั้นเปิดเอกสารครั้งถัดไปจะเข้าโหมดแก้ไขเองแล้วขึ้น "มีคำขอที่ยังไม่จบ"
+pub(crate) async fn drop_stale(st: &S, client: &impl deadpool_postgres::GenericClient, code: &str, emp_code: &str) {
+    if let Ok(rows) = client.query(
+        "UPDATE edit_sessions SET status='cancelled',updated_at=$3 WHERE doc_code=$1 AND emp_code=$2 AND status='open' AND change_id=0 AND ov_path='' RETURNING stored_name",
+        &[&code, &emp_code, &now_iso()],
+    ).await {
+        for r in rows { let _ = fs::remove_file(edits_dir(st).join(r.get::<_, String>(0))); }
+    }
+}
+
 pub(crate) async fn finish(st: &S, client: &impl deadpool_postgres::GenericClient, id: i64) {
     if let Some(s) = load(client, id).await {
         let _ = client.execute("UPDATE edit_sessions SET status='submitted',updated_at=$2 WHERE id=$1", &[&id, &now_iso()]).await;

@@ -1,0 +1,1432 @@
+{
+ "form_code": "FM-HR-003",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "แบบประเมินผลทดลองงาน",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้มีอำนาจอนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "empName",
+   "label": "ชื่อ นาย/นาง/นางสาว",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "employee",
+   "fill": {
+    "empCode": "code",
+    "dept": "dept"
+   }
+  },
+  {
+   "key": "empCode",
+   "label": "รหัสพนักงาน",
+   "type": "text",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "dept",
+   "label": "สังกัดแผนก/ฝ่าย",
+   "type": "lookup",
+   "required": true,
+   "span": 3,
+   "source": "dept"
+  },
+  {
+   "key": "startDate",
+   "label": "วันเริ่มงาน",
+   "type": "date",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "probationEnd",
+   "label": "วันครบทดลองงาน",
+   "type": "date",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "secStat",
+   "label": "สถิติการมาทำงานและความประพฤติ",
+   "type": "section"
+  },
+  {
+   "key": "statFrom",
+   "label": "ระหว่างวันที่",
+   "type": "date",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "statTo",
+   "label": "ถึงวันที่",
+   "type": "date",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "late",
+   "label": "สาย",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "leaveBiz",
+   "label": "กิจ",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "sick",
+   "label": "ป่วย",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "leaveOther",
+   "label": "อื่นๆ",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "absent",
+   "label": "ขาดงาน",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "warnVerbal",
+   "label": "เตือนด้วยวาจา",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "warnWritten",
+   "label": "เตือนหนังสือ",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "suspend",
+   "label": "พักงาน",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "statNote",
+   "label": "หมายเหตุอื่นๆ",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "period",
+   "label": "ข้อ 2. การประเมินช่วง (วัน)",
+   "type": "number",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "secEval",
+   "label": "หัวข้อการประเมิน — ดีมาก (9-10) / ดี (7-8) / พอใช้ (5-6) / ต้องปรับปรุง (3-4) / ใช้ไม่ได้ (1-2)",
+   "type": "section"
+  },
+  {
+   "key": "s1",
+   "no": "2.1",
+   "label": "ความปลอดภัย — พิจารณาถึงการปฏิบัติงานด้วยความปลอดภัย",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "s2",
+   "no": "2.2",
+   "label": "ความตรงต่อเวลา — พิจารณาถึงความสม่ำเสมอในการมาปฏิบัติงาน",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "s3",
+   "no": "2.3",
+   "label": "ความขยันหมั่นเพียร — พิจารณาถึงความขยันขันแข็ง เอาใจใส่ในการทำงานอย่างไม่ย่อท้อ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "s4",
+   "no": "2.4",
+   "label": "ความสามารถในการปฏิบัติงาน — พิจารณาถึงความสามารถในการปฏิบัติงานทั้งด้านปริมาณและคุณภาพ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "s5",
+   "no": "2.5",
+   "label": "การพัฒนาตนเอง — พิจารณาถึงการปรับปรุงการทำงานและเรียนรู้งานใหม่ๆ",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "s6",
+   "no": "2.6",
+   "label": "การใช้เครื่องมืออุปกรณ์ — พิจารณาถึงการใช้/ดูแลรักษา/ทำความสะอาดเครื่องมือและอุปกรณ์",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "s7",
+   "no": "2.7",
+   "label": "วิธีและขั้นตอนการปฏิบัติงาน — พิจารณาถึงการปฏิบัติตามวิธีและขั้นตอนการปฏิบัติงานที่กำหนด",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "s8",
+   "no": "2.8",
+   "label": "การทำงานร่วมกับผู้อื่น — พิจารณาถึงการให้ความร่วมมือและช่วยเหลือเพื่อนร่วมงาน",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "s9",
+   "no": "2.9",
+   "label": "ทัศนคติและท่าทีต่อผู้บังคับบัญชา — พิจารณาถึงการยอมรับและปฏิบัติตามคำสั่งของผู้บังคับบัญชา",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "s10",
+   "no": "2.10",
+   "label": "ทัศนคติต่อนโยบายของบริษัท — พิจารณาถึงการยอมรับและปฏิบัติตามนโยบายของบริษัท",
+   "type": "checkitem",
+   "required": true,
+   "options": [
+    {
+     "value": "10",
+     "label": "10 (ดีมาก)"
+    },
+    {
+     "value": "9",
+     "label": "9 (ดีมาก)"
+    },
+    {
+     "value": "8",
+     "label": "8 (ดี)"
+    },
+    {
+     "value": "7",
+     "label": "7 (ดี)"
+    },
+    {
+     "value": "6",
+     "label": "6 (พอใช้)"
+    },
+    {
+     "value": "5",
+     "label": "5 (พอใช้)"
+    },
+    {
+     "value": "4",
+     "label": "4 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "3",
+     "label": "3 (ต้องปรับปรุง)"
+    },
+    {
+     "value": "2",
+     "label": "2 (ใช้ไม่ได้)"
+    },
+    {
+     "value": "1",
+     "label": "1 (ใช้ไม่ได้)"
+    }
+   ]
+  },
+  {
+   "key": "total",
+   "label": "รวมคะแนน (เต็ม 100)",
+   "type": "number",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "comment",
+   "label": "สรุปความคิดเห็นเพิ่มเติม",
+   "type": "textarea"
+  },
+  {
+   "key": "result",
+   "label": "เห็นควร",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "hire",
+     "label": "บรรจุเป็นพนักงาน"
+    },
+    {
+     "value": "extend",
+     "label": "ขยายระยะเวลาทดลองงาน"
+    },
+    {
+     "value": "terminate",
+     "label": "เลิกจ้าง"
+    }
+   ]
+  },
+  {
+   "key": "extendDays",
+   "label": "ขยายระยะเวลาทดลองงาน จำนวน (วัน)",
+   "type": "number",
+   "span": 3
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-HR-003.xlsx",
+  "sourceSha": "d969dea230556df96755f8c67812b5e65e2358aa49fe4211508b64155b54e4c4",
+  "map": [
+   {
+    "cell": "C4",
+    "field": "empName"
+   },
+   {
+    "cell": "J4",
+    "field": "empCode"
+   },
+   {
+    "cell": "C5",
+    "field": "dept"
+   },
+   {
+    "cell": "F5",
+    "field": "startDate"
+   },
+   {
+    "cell": "J5",
+    "field": "probationEnd"
+   },
+   {
+    "cell": "F7",
+    "field": "statFrom"
+   },
+   {
+    "cell": "I7",
+    "field": "statTo"
+   },
+   {
+    "field": "late",
+    "cell": "A9"
+   },
+   {
+    "field": "leaveBiz",
+    "cell": "B9"
+   },
+   {
+    "field": "sick",
+    "cell": "C9"
+   },
+   {
+    "field": "leaveOther",
+    "cell": "D9"
+   },
+   {
+    "field": "absent",
+    "cell": "E9"
+   },
+   {
+    "field": "warnVerbal",
+    "cell": "F9"
+   },
+   {
+    "field": "warnWritten",
+    "cell": "G9"
+   },
+   {
+    "field": "suspend",
+    "cell": "H9"
+   },
+   {
+    "field": "statNote",
+    "cell": "I9"
+   },
+   {
+    "cell": "B10",
+    "text": "การประเมินช่วง {period} วัน"
+   },
+   {
+    "field": "s1",
+    "option": "10",
+    "cell": "G13",
+    "text": "10"
+   },
+   {
+    "field": "s1",
+    "option": "9",
+    "cell": "G13",
+    "text": "9"
+   },
+   {
+    "field": "s1",
+    "option": "8",
+    "cell": "H13",
+    "text": "8"
+   },
+   {
+    "field": "s1",
+    "option": "7",
+    "cell": "H13",
+    "text": "7"
+   },
+   {
+    "field": "s1",
+    "option": "6",
+    "cell": "I13",
+    "text": "6"
+   },
+   {
+    "field": "s1",
+    "option": "5",
+    "cell": "I13",
+    "text": "5"
+   },
+   {
+    "field": "s1",
+    "option": "4",
+    "cell": "J13",
+    "text": "4"
+   },
+   {
+    "field": "s1",
+    "option": "3",
+    "cell": "J13",
+    "text": "3"
+   },
+   {
+    "field": "s1",
+    "option": "2",
+    "cell": "K13",
+    "text": "2"
+   },
+   {
+    "field": "s1",
+    "option": "1",
+    "cell": "K13",
+    "text": "1"
+   },
+   {
+    "field": "s2",
+    "option": "10",
+    "cell": "G15",
+    "text": "10"
+   },
+   {
+    "field": "s2",
+    "option": "9",
+    "cell": "G15",
+    "text": "9"
+   },
+   {
+    "field": "s2",
+    "option": "8",
+    "cell": "H15",
+    "text": "8"
+   },
+   {
+    "field": "s2",
+    "option": "7",
+    "cell": "H15",
+    "text": "7"
+   },
+   {
+    "field": "s2",
+    "option": "6",
+    "cell": "I15",
+    "text": "6"
+   },
+   {
+    "field": "s2",
+    "option": "5",
+    "cell": "I15",
+    "text": "5"
+   },
+   {
+    "field": "s2",
+    "option": "4",
+    "cell": "J15",
+    "text": "4"
+   },
+   {
+    "field": "s2",
+    "option": "3",
+    "cell": "J15",
+    "text": "3"
+   },
+   {
+    "field": "s2",
+    "option": "2",
+    "cell": "K15",
+    "text": "2"
+   },
+   {
+    "field": "s2",
+    "option": "1",
+    "cell": "K15",
+    "text": "1"
+   },
+   {
+    "field": "s3",
+    "option": "10",
+    "cell": "G17",
+    "text": "10"
+   },
+   {
+    "field": "s3",
+    "option": "9",
+    "cell": "G17",
+    "text": "9"
+   },
+   {
+    "field": "s3",
+    "option": "8",
+    "cell": "H17",
+    "text": "8"
+   },
+   {
+    "field": "s3",
+    "option": "7",
+    "cell": "H17",
+    "text": "7"
+   },
+   {
+    "field": "s3",
+    "option": "6",
+    "cell": "I17",
+    "text": "6"
+   },
+   {
+    "field": "s3",
+    "option": "5",
+    "cell": "I17",
+    "text": "5"
+   },
+   {
+    "field": "s3",
+    "option": "4",
+    "cell": "J17",
+    "text": "4"
+   },
+   {
+    "field": "s3",
+    "option": "3",
+    "cell": "J17",
+    "text": "3"
+   },
+   {
+    "field": "s3",
+    "option": "2",
+    "cell": "K17",
+    "text": "2"
+   },
+   {
+    "field": "s3",
+    "option": "1",
+    "cell": "K17",
+    "text": "1"
+   },
+   {
+    "field": "s4",
+    "option": "10",
+    "cell": "G19",
+    "text": "10"
+   },
+   {
+    "field": "s4",
+    "option": "9",
+    "cell": "G19",
+    "text": "9"
+   },
+   {
+    "field": "s4",
+    "option": "8",
+    "cell": "H19",
+    "text": "8"
+   },
+   {
+    "field": "s4",
+    "option": "7",
+    "cell": "H19",
+    "text": "7"
+   },
+   {
+    "field": "s4",
+    "option": "6",
+    "cell": "I19",
+    "text": "6"
+   },
+   {
+    "field": "s4",
+    "option": "5",
+    "cell": "I19",
+    "text": "5"
+   },
+   {
+    "field": "s4",
+    "option": "4",
+    "cell": "J19",
+    "text": "4"
+   },
+   {
+    "field": "s4",
+    "option": "3",
+    "cell": "J19",
+    "text": "3"
+   },
+   {
+    "field": "s4",
+    "option": "2",
+    "cell": "K19",
+    "text": "2"
+   },
+   {
+    "field": "s4",
+    "option": "1",
+    "cell": "K19",
+    "text": "1"
+   },
+   {
+    "field": "s5",
+    "option": "10",
+    "cell": "G21",
+    "text": "10"
+   },
+   {
+    "field": "s5",
+    "option": "9",
+    "cell": "G21",
+    "text": "9"
+   },
+   {
+    "field": "s5",
+    "option": "8",
+    "cell": "H21",
+    "text": "8"
+   },
+   {
+    "field": "s5",
+    "option": "7",
+    "cell": "H21",
+    "text": "7"
+   },
+   {
+    "field": "s5",
+    "option": "6",
+    "cell": "I21",
+    "text": "6"
+   },
+   {
+    "field": "s5",
+    "option": "5",
+    "cell": "I21",
+    "text": "5"
+   },
+   {
+    "field": "s5",
+    "option": "4",
+    "cell": "J21",
+    "text": "4"
+   },
+   {
+    "field": "s5",
+    "option": "3",
+    "cell": "J21",
+    "text": "3"
+   },
+   {
+    "field": "s5",
+    "option": "2",
+    "cell": "K21",
+    "text": "2"
+   },
+   {
+    "field": "s5",
+    "option": "1",
+    "cell": "K21",
+    "text": "1"
+   },
+   {
+    "field": "s6",
+    "option": "10",
+    "cell": "G23",
+    "text": "10"
+   },
+   {
+    "field": "s6",
+    "option": "9",
+    "cell": "G23",
+    "text": "9"
+   },
+   {
+    "field": "s6",
+    "option": "8",
+    "cell": "H23",
+    "text": "8"
+   },
+   {
+    "field": "s6",
+    "option": "7",
+    "cell": "H23",
+    "text": "7"
+   },
+   {
+    "field": "s6",
+    "option": "6",
+    "cell": "I23",
+    "text": "6"
+   },
+   {
+    "field": "s6",
+    "option": "5",
+    "cell": "I23",
+    "text": "5"
+   },
+   {
+    "field": "s6",
+    "option": "4",
+    "cell": "J23",
+    "text": "4"
+   },
+   {
+    "field": "s6",
+    "option": "3",
+    "cell": "J23",
+    "text": "3"
+   },
+   {
+    "field": "s6",
+    "option": "2",
+    "cell": "K23",
+    "text": "2"
+   },
+   {
+    "field": "s6",
+    "option": "1",
+    "cell": "K23",
+    "text": "1"
+   },
+   {
+    "field": "s7",
+    "option": "10",
+    "cell": "G25",
+    "text": "10"
+   },
+   {
+    "field": "s7",
+    "option": "9",
+    "cell": "G25",
+    "text": "9"
+   },
+   {
+    "field": "s7",
+    "option": "8",
+    "cell": "H25",
+    "text": "8"
+   },
+   {
+    "field": "s7",
+    "option": "7",
+    "cell": "H25",
+    "text": "7"
+   },
+   {
+    "field": "s7",
+    "option": "6",
+    "cell": "I25",
+    "text": "6"
+   },
+   {
+    "field": "s7",
+    "option": "5",
+    "cell": "I25",
+    "text": "5"
+   },
+   {
+    "field": "s7",
+    "option": "4",
+    "cell": "J25",
+    "text": "4"
+   },
+   {
+    "field": "s7",
+    "option": "3",
+    "cell": "J25",
+    "text": "3"
+   },
+   {
+    "field": "s7",
+    "option": "2",
+    "cell": "K25",
+    "text": "2"
+   },
+   {
+    "field": "s7",
+    "option": "1",
+    "cell": "K25",
+    "text": "1"
+   },
+   {
+    "field": "s8",
+    "option": "10",
+    "cell": "G27",
+    "text": "10"
+   },
+   {
+    "field": "s8",
+    "option": "9",
+    "cell": "G27",
+    "text": "9"
+   },
+   {
+    "field": "s8",
+    "option": "8",
+    "cell": "H27",
+    "text": "8"
+   },
+   {
+    "field": "s8",
+    "option": "7",
+    "cell": "H27",
+    "text": "7"
+   },
+   {
+    "field": "s8",
+    "option": "6",
+    "cell": "I27",
+    "text": "6"
+   },
+   {
+    "field": "s8",
+    "option": "5",
+    "cell": "I27",
+    "text": "5"
+   },
+   {
+    "field": "s8",
+    "option": "4",
+    "cell": "J27",
+    "text": "4"
+   },
+   {
+    "field": "s8",
+    "option": "3",
+    "cell": "J27",
+    "text": "3"
+   },
+   {
+    "field": "s8",
+    "option": "2",
+    "cell": "K27",
+    "text": "2"
+   },
+   {
+    "field": "s8",
+    "option": "1",
+    "cell": "K27",
+    "text": "1"
+   },
+   {
+    "field": "s9",
+    "option": "10",
+    "cell": "G29",
+    "text": "10"
+   },
+   {
+    "field": "s9",
+    "option": "9",
+    "cell": "G29",
+    "text": "9"
+   },
+   {
+    "field": "s9",
+    "option": "8",
+    "cell": "H29",
+    "text": "8"
+   },
+   {
+    "field": "s9",
+    "option": "7",
+    "cell": "H29",
+    "text": "7"
+   },
+   {
+    "field": "s9",
+    "option": "6",
+    "cell": "I29",
+    "text": "6"
+   },
+   {
+    "field": "s9",
+    "option": "5",
+    "cell": "I29",
+    "text": "5"
+   },
+   {
+    "field": "s9",
+    "option": "4",
+    "cell": "J29",
+    "text": "4"
+   },
+   {
+    "field": "s9",
+    "option": "3",
+    "cell": "J29",
+    "text": "3"
+   },
+   {
+    "field": "s9",
+    "option": "2",
+    "cell": "K29",
+    "text": "2"
+   },
+   {
+    "field": "s9",
+    "option": "1",
+    "cell": "K29",
+    "text": "1"
+   },
+   {
+    "field": "s10",
+    "option": "10",
+    "cell": "G31",
+    "text": "10"
+   },
+   {
+    "field": "s10",
+    "option": "9",
+    "cell": "G31",
+    "text": "9"
+   },
+   {
+    "field": "s10",
+    "option": "8",
+    "cell": "H31",
+    "text": "8"
+   },
+   {
+    "field": "s10",
+    "option": "7",
+    "cell": "H31",
+    "text": "7"
+   },
+   {
+    "field": "s10",
+    "option": "6",
+    "cell": "I31",
+    "text": "6"
+   },
+   {
+    "field": "s10",
+    "option": "5",
+    "cell": "I31",
+    "text": "5"
+   },
+   {
+    "field": "s10",
+    "option": "4",
+    "cell": "J31",
+    "text": "4"
+   },
+   {
+    "field": "s10",
+    "option": "3",
+    "cell": "J31",
+    "text": "3"
+   },
+   {
+    "field": "s10",
+    "option": "2",
+    "cell": "K31",
+    "text": "2"
+   },
+   {
+    "field": "s10",
+    "option": "1",
+    "cell": "K31",
+    "text": "1"
+   },
+   {
+    "field": "total",
+    "cell": "F33"
+   },
+   {
+    "cell": "C34",
+    "text": "คะแนนเต็ม 100 คะแนน   ได้ {total} คะแนน   คิดเป็น {total} %"
+   },
+   {
+    "field": "comment",
+    "cell": "C35"
+   },
+   {
+    "field": "result",
+    "option": "hire",
+    "cell": "C37",
+    "text": "(  ✓  )"
+   },
+   {
+    "field": "result",
+    "option": "extend",
+    "cell": "C38",
+    "text": "(  ✓  )"
+   },
+   {
+    "field": "result",
+    "option": "terminate",
+    "cell": "C39",
+    "text": "(  ✓  )"
+   },
+   {
+    "cell": "D38",
+    "text": "ขยายระยะเวลาทดลองงาน จำนวน {extendDays} วัน",
+    "fill": "............"
+   },
+   {
+    "cell": "G38",
+    "text": "ลงชื่อ {@preparedName} ผู้ประเมิน"
+   },
+   {
+    "cell": "G39",
+    "text": "วันที่ {@submittedAt:short}"
+   },
+   {
+    "cell": "B43",
+    "text": "ลงชื่อ {@approveName}",
+    "fill": "………………….…..……………...…………"
+   },
+   {
+    "cell": "B44",
+    "text": "วันที่ {@approveAt:short}",
+    "fill": "…………...……………………………………"
+   }
+  ],
+  "sample": {
+   "empName": "นายทดสอบ ใจดี",
+   "empCode": "EMP-0999",
+   "dept": "PD ผลิต",
+   "startDate": "2026-08-10",
+   "probationEnd": "2026-12-07",
+   "statFrom": "2026-08-10",
+   "statTo": "2026-11-06",
+   "late": 2,
+   "leaveBiz": 1,
+   "sick": 1,
+   "leaveOther": 0,
+   "absent": 0,
+   "warnVerbal": 1,
+   "warnWritten": 0,
+   "suspend": 0,
+   "statNote": "ลาป่วยมีใบรับรองแพทย์",
+   "period": 90,
+   "s1": "10",
+   "s2": "7",
+   "s3": "8",
+   "s4": "6",
+   "s5": "5",
+   "s6": "9",
+   "s7": "4",
+   "s8": "3",
+   "s9": "2",
+   "s10": "1",
+   "total": 55,
+   "comment": "ทำงานได้ตามมาตรฐาน ควรพัฒนาเรื่องการปฏิบัติตามขั้นตอน",
+   "result": "extend",
+   "extendDays": 30
+  }
+ }
+}

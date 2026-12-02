@@ -45,6 +45,10 @@ pub fn render(p: &Value) -> String {
     // ช่องหัวฟอร์ม: ข้อความเรียงต่อกันเป็นบรรทัด (ขีดเส้นใต้ค่า) · ช่องตัวเลือกขึ้นบรรทัดของตัวเองพร้อมช่องติ๊ก
     let mut fields = String::from(r#"<div class="line">"#);
     for f in list(&p["fields"]) {
+        if f["section"].is_string() {
+            fields += &format!(r#"</div><div class="line sec"><b>{}</b></div><div class="line">"#, e(&f["section"]));
+            continue;
+        }
         if let Some(opts) = f["options"].as_array() {
             fields += &format!(r#"</div><div class="line choice"><b>{}</b>"#, e(&f["label"]));
             for o in opts {
@@ -74,10 +78,38 @@ pub fn render(p: &Value) -> String {
         body += "</tr>";
     }
 
+    // ตารางของแบบฟอร์มทั่วไป (ใบที่ไม่มีรายชื่อผู้เข้าอบรม ไม่แสดงตารางผู้เข้าอบรมว่าง)
+    let mut extra = String::new();
+    for t in list(&p["tables"]) {
+        let tc = list(&t["columns"]);
+        let tr = list(&t["rows"]);
+        let mut h = String::from(r#"<tr><th class="no">ลำดับ</th>"#);
+        for c in tc { h += &format!("<th>{}</th>", e(c)); }
+        h += "</tr>";
+        let mut b = String::new();
+        let min = t["minRows"].as_u64().unwrap_or(3) as usize;
+        for i in 0..tr.len().max(min) {
+            b += &format!(r#"<tr><td class="c">{}</td>"#, i + 1);
+            match tr.get(i) {
+                Some(r) => for c in list(r) { b += &format!("<td>{}</td>", cell(c)); },
+                None => for _ in tc { b += "<td></td>"; },
+            }
+            b += "</tr>";
+        }
+        let lbl = s(&t["label"]);
+        if !lbl.is_empty() { extra += &format!(r#"<div class="tlabel">{}</div>"#, esc(&lbl)); }
+        extra += &format!(r#"<table class="tb">{}<tbody>{b}</tbody></table>"#, format!("<thead>{h}</thead>"));
+    }
+    let main_table = if cols.is_empty() { String::new() } else { format!(r#"<table class="tb"><thead>{head}</thead><tbody>{body}</tbody></table>"#) };
+
+    let legend = if main_table.is_empty() { String::new() } else { format!(r#"<div class="legend"><b>หมายเหตุ</b> ผลการอบรม <span>{} = ผ่าน</span> <span><span class="bx no"></span> = ไม่ผ่าน</span></div>"#, bx(true)) };
+
     let mut sigs = String::new();
     for a in list(&p["approvals"]) {
         let name = s(&a["name"]);
         let line = if name.is_empty() { r#"<div class="sl blank"></div>"#.to_string() } else { format!(r#"<div class="sl">{}</div>"#, esc(&name)) };
+        let sig = s(&a["signature"]);
+        let line = if sig.starts_with("data:image/png;base64,") && !name.is_empty() { format!(r#"<img class="sig-img" alt="" src="{}">{line}"#, esc(&sig)) } else { line };
         let at = match s(&a["at"]) { t if t.is_empty() => "วันที่ ........./........./.........".to_string(), t => t };
         sigs += &format!(r#"<div class="sig-box"><div class="k">{}</div>{line}<div class="t">{}</div><div class="cmt">{}</div></div>"#, e(&a["label"]), esc(&at), e(&a["comment"]));
     }
@@ -96,12 +128,12 @@ pub fn render(p: &Value) -> String {
 </tr></table>
 <div class="ref"><span>เลขที่ <b>{ref_no}</b></span><span>สถานะ: {status}</span></div>
 {fields}
-<table class="tb"><thead>{head}</thead><tbody>{body}</tbody></table>
-<div class="legend"><b>หมายเหตุ</b> ผลการอบรม <span>{on} = ผ่าน</span> <span><span class="bx no"></span> = ไม่ผ่าน</span></div>
+{main_table}{extra}
+{legend}
 <div class="sigs">{sigs}</div>
 <div class="foot"><span>{code} {rev} วันที่มีผลบังคับใช้ {eff}</span><span class="q">{qr}</span></div>
 </div></body></html>"#,
-        ref_no = e(&p["refNo"]), status = e(&p["status"]), on = bx(true), qr = e(&p["qrText"]))
+        ref_no = e(&p["refNo"]), status = e(&p["status"]), qr = e(&p["qrText"]), legend = legend)
 }
 
 const CSS: &str = r#"
@@ -140,7 +172,11 @@ img.sig { height: 22px; max-width: 32mm; object-fit: contain; display: block; ma
 .sig-box { flex: 1; border: 1px solid #222; padding: 6px 8px 8px; text-align: center; min-height: 30mm; display: flex; flex-direction: column; }
 .sig-box .k { font-weight: 700; }
 .sig-box .sl { margin: auto 6mm 2px; border-bottom: 1px dotted #444; min-height: 20px; padding-top: 10mm; font-weight: 600; }
+.sig-box .sig-img { display: block; margin: auto auto -9mm; max-height: 13mm; max-width: 80%; object-fit: contain; position: relative; }
+.sig-box .sig-img + .sl { margin-top: 0; }
 .sig-box .t { font-size: 11.5px; }
+.line.sec { margin-top: 8px; }
+.tlabel { font-weight: 700; margin: 10px 0 4px; }
 .sig-box .cmt { font-size: 10.5px; color: #444; }
 .foot { display: flex; justify-content: space-between; margin-top: 10px; font-size: 10.5px; color: #333; }
 .foot .q { max-width: 60%; text-align: right; word-break: break-all; color: #666; }

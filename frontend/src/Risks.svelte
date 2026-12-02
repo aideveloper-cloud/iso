@@ -127,9 +127,12 @@
   }
 </script>
 
-<div class="cat-head">
-  <h2 class="cat-title inline-flex items-center gap-2"><Icon name="shield-alert" size={20} /> ความเสี่ยงและโอกาส</h2>
-  <p class="cat-desc">ISO 9001:2015 ข้อ 6.1 — ระบุจากบริบทองค์กร (4.1) และผู้มีส่วนได้ส่วนเสีย (4.2) → ประเมินโอกาสเกิด × ผลกระทบ → แผนจัดการ → ทบทวนประสิทธิผลตามกำหนด</p>
+<div class="cat-head has-act">
+  <div class="min-w-0">
+    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="shield-alert" size={20} /> ความเสี่ยงและโอกาส</h2>
+    <p class="cat-desc">ISO 9001:2015 ข้อ 6.1 — ระบุจากบริบทองค์กร (4.1) และผู้มีส่วนได้ส่วนเสีย (4.2) → ประเมินโอกาสเกิด × ผลกระทบ → แผนจัดการ → ทบทวนประสิทธิผลตามกำหนด</p>
+  </div>
+  <div class="cat-act">{#if me && me.role !== 'viewer'}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => openCreate('risk')}><Icon name="plus" size={15} /> บันทึกความเสี่ยง</button><button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => openCreate('opportunity')}><Icon name="plus" size={15} /> โอกาส</button>{/if}</div>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-4 mb-4">
@@ -170,11 +173,6 @@
   <button class="type-tab {kind === 'all' ? 'active' : ''}" on:click={() => (kind = 'all')}>ทั้งหมด <span class="tt-n">{list.length}</span></button>
   <button class="type-tab {kind === 'risk' ? 'active' : ''}" on:click={() => (kind = 'risk')}>ความเสี่ยง <span class="tt-n">{list.filter((r) => r.kind === 'risk').length}</span></button>
   <button class="type-tab {kind === 'opportunity' ? 'active' : ''}" on:click={() => (kind = 'opportunity')}>โอกาส <span class="tt-n">{list.filter((r) => r.kind === 'opportunity').length}</span></button>
-  <span class="flex-1"></span>
-  {#if me && me.role !== 'viewer'}
-    <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => openCreate('risk')}><Icon name="plus" size={15} /> ความเสี่ยง</button>
-    <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => openCreate('opportunity')}><Icon name="plus" size={15} /> โอกาส</button>
-  {/if}
 </div>
 <div class="dept-chips">
   {#each FILTERS as [k, label]}<button class="dept-chip {filter === k ? 'active' : ''}" on:click={() => (filter = k)}>{label} <span class="dc-n">{counts[k]}</span></button>{/each}
@@ -288,19 +286,11 @@
     <div class="sgbox wide">
       <h3>{editing ? `แก้ไข ${editing.refNo}` : `บันทึก${KIND[f.kind]}ใหม่`}</h3>
       <div class="sgf"><label>{KIND[f.kind]} <em>*</em></label><input bind:value={f.title} placeholder={f.kind === 'risk' ? 'เช่น วัตถุดิบเหล็กขาดตลาด ส่งมอบล่าช้า' : 'เช่น ลูกค้ากลุ่มโครงการหมู่บ้านขยายตัว'} /></div>
-      <div class="sgf"><label>รายละเอียด / สาเหตุ / ผลที่อาจเกิด</label><textarea rows="2" bind:value={f.detail}></textarea></div>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="sgf"><label>ที่มา</label><select bind:value={f.context}><option value="">—</option>{#each Object.entries(CONTEXT) as [k, l]}<option value={k}>{l}</option>{/each}</select></div>
-        <div class="sgf"><label>ผู้มีส่วนได้ส่วนเสีย</label><input bind:value={f.party} placeholder="ลูกค้า, ผู้ขาย, ชุมชน…" /></div>
-        <div class="sgf"><label>กระบวนการ</label><input bind:value={f.process} /></div>
-        <div class="sgf"><label>แผนก</label><select bind:value={f.dept}><option value="">—</option>{#each DEPTS as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}</select></div>
-      </div>
       <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div class="sgf"><label>โอกาสเกิด</label><select bind:value={f.likelihood}>{#each [1, 2, 3, 4, 5] as n}<option value={n}>{n} · {L_TEXT[n]}</option>{/each}</select></div>
         <div class="sgf"><label>{f.kind === 'risk' ? 'ผลกระทบ' : 'ประโยชน์'}</label><select bind:value={f.impact}>{#each [1, 2, 3, 4, 5] as n}<option value={n}>{n} · {I_TEXT[n]}</option>{/each}</select></div>
         <div class="sgf"><label>ระดับ</label><div class="pt-1.5"><span class="lvl-badge h-{lvl(fScore)}">{LEVEL[lvl(fScore)]} {fScore}</span></div></div>
       </div>
-      <div class="sgf"><label>มาตรการที่มีอยู่แล้ว</label><input bind:value={f.existingControls} placeholder="เช่น มีผู้ขายสำรอง 2 ราย, ตรวจรับ 100%" /></div>
       <div class="grid grid-cols-2 gap-3">
         <div class="sgf"><label>แนวทางจัดการ <em>*</em></label><select bind:value={f.treatment}><option value="">—</option>{#each Object.entries(TREAT[f.kind]) as [k, l]}<option value={k}>{l}</option>{/each}</select></div>
         <div class="sgf mr-person"><label>ผู้รับผิดชอบ <em>*</em></label>
@@ -310,12 +300,23 @@
         </div>
       </div>
       <div class="sgf"><label>{f.treatment === 'accept' ? 'เหตุผลการยอมรับ' : 'แผนจัดการ / มาตรการ'}{lvl(fScore) !== 'low' && f.treatment !== 'accept' ? ' *' : ''}</label><textarea rows="3" bind:value={f.plan} placeholder="ทำอะไร ใคร เมื่อไร — มาตรการต้องเหมาะสมกับผลกระทบต่อความสอดคล้องของผลิตภัณฑ์ (6.1.2)"></textarea></div>
+      <details class="more-fields">
+        <summary>รายละเอียดเพิ่มเติม (ไม่บังคับ) — ที่มา แผนก มาตรการเดิม ระดับเป้าหมายหลังจัดการ กำหนดทบทวน</summary>
+      <div class="sgf"><label>รายละเอียด / สาเหตุ / ผลที่อาจเกิด</label><textarea rows="2" bind:value={f.detail}></textarea></div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="sgf"><label>ที่มา</label><select bind:value={f.context}><option value="">—</option>{#each Object.entries(CONTEXT) as [k, l]}<option value={k}>{l}</option>{/each}</select></div>
+        <div class="sgf"><label>ผู้มีส่วนได้ส่วนเสีย</label><input bind:value={f.party} placeholder="ลูกค้า, ผู้ขาย, ชุมชน…" /></div>
+        <div class="sgf"><label>กระบวนการ</label><input bind:value={f.process} /></div>
+        <div class="sgf"><label>แผนก</label><select bind:value={f.dept}><option value="">—</option>{#each DEPTS as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}</select></div>
+      </div>
+      <div class="sgf"><label>มาตรการที่มีอยู่แล้ว</label><input bind:value={f.existingControls} placeholder="เช่น มีผู้ขายสำรอง 2 ราย, ตรวจรับ 100%" /></div>
       <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
         <div class="sgf"><label>โอกาสเกิดหลังจัดการ (เป้าหมาย)</label><select bind:value={f.residualLikelihood}><option value={0}>—</option>{#each [1, 2, 3, 4, 5] as n}<option value={n}>{n}</option>{/each}</select></div>
         <div class="sgf"><label>ผลกระทบหลังจัดการ (เป้าหมาย)</label><select bind:value={f.residualImpact}><option value={0}>—</option>{#each [1, 2, 3, 4, 5] as n}<option value={n}>{n}</option>{/each}</select></div>
         <div class="sgf"><label>กำหนดทบทวน</label><input type="date" min={today()} bind:value={f.reviewDue} />{#if !editing && !f.reviewDue}<div class="mut text-[11.5px]">ว่าง = อัตโนมัติ ({lvl(fScore) === 'high' ? '3 เดือน' : '12 เดือน'})</div>{/if}</div>
       </div>
       {#if fResidual}<p class="mnote">ระดับคงเหลือเป้าหมาย: <span class="lvl-badge h-{lvl(fResidual)}">{LEVEL[lvl(fResidual)]} {fResidual}</span></p>{/if}
+      </details>
       {#if formErr}<div class="merr">{formErr}</div>{/if}
       <div class="sgact"><button class="mbtn gh" on:click={() => (f = null)}>ยกเลิก</button><button class="mbtn accent" disabled={saving} on:click={saveForm}>{saving ? 'กำลังบันทึก…' : 'บันทึก'}</button></div>
     </div>

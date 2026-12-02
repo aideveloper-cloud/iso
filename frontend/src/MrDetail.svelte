@@ -1,5 +1,5 @@
 <script>
-  // การประชุมทบทวนฝ่ายบริหารหนึ่งรายการ: ภาพรวม · ข้อมูลนำเข้า · มติและงาน · ลงนามและบันทึกการประชุม
+  // การประชุมทบทวนฝ่ายบริหาร — หน้าเดียว: รายละเอียด · ประเด็นจากระบบ · มติและงานติดตาม (ส่วนเดียวที่ต้องกรอก) · ข้อมูลนำเข้า (พับไว้)
   import { onMount, createEventDispatcher } from 'svelte'
   import { api } from './lib/api.js'
   import { MR_STATUS, MR_STEPS, HEALTH, SIG_STAGE, SIG_ACTION } from './lib/mreview.js'
@@ -14,7 +14,8 @@
   export let me = null
   const dispatch = createEventDispatcher()
 
-  let m = null, err = '', msg = '', tab = 'overview', topic = null
+  let m = null, err = '', msg = '', topic = null
+  let printView = false, showAllInsights = false, inputsOpen = false, actionsEl, inputsEl
   let deciding = null // submit | pass | return | approve | close | revise
   let editing = false, form = {}, formErr = ''
 
@@ -37,6 +38,7 @@
   $: can = m?.can || {}
   $: stepIdx = m ? MR_STEPS.indexOf(m.status) : -1
   $: comp = m?.completeness
+  $: missing = (comp?.checks || []).filter((c) => c.required && !c.pass)
 
   const DECIDE = {
     submit: { title: 'ลงนามผู้จัดทำ — ส่งอนุมัติ', label: 'ส่งอนุมัติ', comment: 'หมายเหตุ' },
@@ -67,14 +69,10 @@
     editing = false
     apply(r, 'บันทึกรายละเอียดการประชุมแล้ว')
   }
-  function goCheck(c) {
-    if (m.topics.some((t) => t.key === c.key)) { topic = c.key; tab = 'inputs' }
-    else if (c.key === 'decisions') { topic = m.inputs.find((i) => !i.decision.trim())?.key || 'previous'; tab = 'inputs' }
-    else tab = 'actions'
-  }
   function goInsight(x) {
-    if (x.topic === 'actions') tab = 'actions'
-    else { topic = x.topic; tab = 'inputs' }
+    if (x.topic === 'actions') { actionsEl?.scrollIntoView({ behavior: 'smooth' }); return }
+    topic = x.topic; inputsOpen = true
+    setTimeout(() => inputsEl?.scrollIntoView({ behavior: 'smooth' }), 50)
   }
   const topicTitle = (k) => m?.topics.find((t) => t.key === k)?.title || k
 </script>
@@ -112,7 +110,7 @@
   <div class="mr-bar no-print">
     {#if can.edit}<button class="mbtn inline-flex items-center gap-1.5" on:click={sync}><Icon name="refresh-cw" size={14} /> ดึงข้อมูลจากระบบล่าสุด</button>{/if}
     {#if m.status === 'draft' && me?.role !== 'viewer'}
-      <button class="mbtn accent inline-flex items-center gap-1.5" disabled={!can.submit} title={can.submit ? '' : 'ต้องครบ 100% ก่อน'} on:click={() => (deciding = 'submit')}><Icon name="pen-line" size={14} /> ลงนามผู้จัดทำ · ส่งอนุมัติ ({can.percent}%)</button>
+      <button class="mbtn accent inline-flex items-center gap-1.5" disabled={!can.submit} title={can.submit ? '' : missing.map((c) => c.reason).join(' · ')} on:click={() => (deciding = 'submit')}><Icon name="pen-line" size={14} /> ลงนาม · ส่งอนุมัติ</button>
     {/if}
     {#if can.approve}
       <button class="mbtn accent" on:click={() => (deciding = 'approve')}>อนุมัติ</button>
@@ -120,6 +118,7 @@
     {/if}
     {#if can.close}<button class="mbtn accent" on:click={() => (deciding = 'close')}>ปิดการประชุม</button>{/if}
     {#if can.revise}<button class="mbtn gh" on:click={() => (deciding = 'revise')}>สร้างฉบับแก้ไข</button>{/if}
+    <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (printView = true)}><Icon name="printer" size={14} /> รายงานการประชุม / พิมพ์</button>
     {#if m.status === 'approve' && !can.approve}
       <span class="mnote">รอผู้อนุมัติลงนาม — ผู้จัดทำและผู้อนุมัติต้องเป็นคนละคน</span>
     {/if}
@@ -128,54 +127,48 @@
     {/if}
   </div>
 
-  <nav class="mtabs no-print !mb-3">
-    <button class={tab === 'overview' ? 'active' : ''} on:click={() => (tab = 'overview')}>ภาพรวม</button>
-    <button class={tab === 'inputs' ? 'active' : ''} on:click={() => (tab = 'inputs')}>ข้อมูลนำเข้า ({comp.reviewed}/13)</button>
-    <button class={tab === 'actions' ? 'active' : ''} on:click={() => (tab = 'actions')}>มติและงานติดตาม ({m.actions.length})</button>
-    <button class={tab === 'minutes' ? 'active' : ''} on:click={() => (tab = 'minutes')}>ลงนามและบันทึกการประชุม</button>
-  </nav>
-
-  {#if tab === 'overview'}
-    <div class="rd-metrics">
-      <div class="rd-metric"><div class="rd-ml">ความครบถ้วน<Icon name="list-checks" size={18} /></div><div class="rd-mv">{comp.percent}%</div><div class="rd-mn"><i class="dot {comp.percent === 100 ? 'ok' : 'warn'}"></i>{comp.passed}/{comp.total} รายการ</div></div>
-      <div class="rd-metric"><div class="rd-ml">ข้อมูลนำเข้าที่ทบทวนแล้ว<Icon name="clipboard-list" size={18} /></div><div class="rd-mv">{comp.reviewed}/13</div><div class="rd-mn"><i class="dot {comp.reviewed === 13 ? 'ok' : 'warn'}"></i>ตาม 9.3.2 a–f</div></div>
-      <div class="rd-metric"><div class="rd-ml">งานติดตาม<Icon name="flag" size={18} /></div><div class="rd-mv">{m.actions.length}</div><div class="rd-mn"><i class="dot {can.openActions ? 'warn' : 'ok'}"></i>ค้าง {can.openActions} · รอทวนสอบ {can.unverified}</div></div>
-      <div class="rd-metric"><div class="rd-ml">ประเด็นที่ควรพิจารณา<Icon name="alert-triangle" size={18} /></div><div class="rd-mv">{m.insights.filter((x) => x.level === 'critical' || x.level === 'attention').length}</div><div class="rd-mn"><i class="dot {m.insights.some((x) => x.level === 'critical') ? 'bad' : 'warn'}"></i>จากข้อมูลนำเข้าและงาน</div></div>
-    </div>
+  {#if printView}
+    <button class="mbtn gh no-print mb-3 inline-flex items-center gap-1.5" on:click={() => (printView = false)}><Icon name="chevrons-left" size={14} /> กลับหน้าการประชุม</button>
+    <MrMinutes {m} />
+  {:else}
+    <!-- หน้าเดียว: ระบบดึงข้อมูลนำเข้าให้ · ผู้ใช้กรอกแค่มติและงานติดตาม แล้วลงนามส่งอนุมัติ -->
+    {#if m.status === 'draft' && missing.length}
+      <div class="mnote no-print !mb-3">ก่อนส่งอนุมัติ: {missing.map((c) => c.reason).join(' · ')}</div>
+    {/if}
 
     <div class="grid gap-4 mr-two">
       <div class="sec">
-        <div class="flex items-center gap-2 mb-2"><h2 class="!m-0">รายละเอียดการประชุม</h2><span class="flex-1"></span>{#if can.edit}<button class="mbtn gh" on:click={startEdit}>แก้ไข</button>{/if}</div>
+        <div class="flex items-center gap-2 mb-2"><h2 class="!m-0">1. รายละเอียดการประชุม</h2><span class="flex-1"></span>{#if can.edit}<button class="mbtn gh" on:click={startEdit}>แก้ไข</button>{/if}</div>
         <div class="det-info">
           <div><b>รอบ:</b> {m.period || '—'}</div><div><b>วันที่:</b> {fmtDate(m.meetDate)} {m.meetTime}</div>
           <div><b>สถานที่:</b> {m.location || '—'}</div><div><b>ประธาน:</b> {m.chair || '—'}</div>
           <div><b>เลขานุการ:</b> {m.secretary || '—'}</div><div><b>ทบทวนครั้งถัดไป:</b> {m.nextDue ? fmtDate(m.nextDue) : '—'}</div>
-          <div><b>สร้างโดย:</b> {m.createdName}</div><div><b>ดึงข้อมูลระบบล่าสุด:</b> {m.syncedAt ? fmtWhen(m.syncedAt) : '—'}</div>
         </div>
         {#if m.attendees}<div class="text-[12.5px] mt-2"><b class="text-mut">ผู้เข้าประชุม:</b><div class="whitespace-pre-line">{m.attendees}</div></div>{/if}
       </div>
       <div class="sec">
-        <h2 class="!mb-2">รายการความครบถ้วน</h2>
-        {#each comp.checks as c}
-          <button class="rd-attn-row" on:click={() => goCheck(c)}>
-            <span class="rd-dot {c.pass ? 's-pass' : 's-warning'}"></span><b>{c.title}</b><span class="mut truncate">{c.reason}</span>
-          </button>
-        {/each}
-      </div>
-    </div>
-
-    {#if m.insights.length}
-      <div class="sec mt-4">
-        <h2 class="!mb-2">ประเด็นที่ควรหยิบยกในที่ประชุม</h2>
-        {#each m.insights.slice(0, 30) as x}
+        <h2 class="!mb-2">2. ประเด็นที่ควรหยิบยกในที่ประชุม</h2>
+        <p class="mut text-[12px] !mt-0">สรุปจากข้อมูลในระบบ (ดึงล่าสุด {m.syncedAt ? fmtWhen(m.syncedAt) : '—'}) — ใช้ตั้งมติและงานติดตามด้านล่าง</p>
+        {#each m.insights.slice(0, showAllInsights ? 60 : 8) as x}
           <button class="rd-attn-row" on:click={() => goInsight(x)}>
             <span class="rd-badge s-{x.level === 'critical' ? 'critical' : x.level === 'good' ? 'pass' : 'warning'}">{HEALTH[x.level] || x.level}</span>
             <span class="rd-clause">{x.topic === 'actions' ? 'งานติดตาม' : topicTitle(x.topic)}</span>
             <span class="truncate">{x.text}</span>
           </button>
-        {/each}
+        {:else}<p class="mut text-[12.5px]">ไม่มีประเด็นค้าง</p>{/each}
+        {#if m.insights.length > 8}<button class="mbtn gh mt-2" on:click={() => (showAllInsights = !showAllInsights)}>{showAllInsights ? 'แสดงน้อยลง' : `ดูทั้งหมด ${m.insights.length} ประเด็น`}</button>{/if}
       </div>
-    {/if}
+    </div>
+
+    <div class="sec mt-4" bind:this={actionsEl}>
+      <h2 class="!mb-2">3. มติและงานติดตาม <span class="mut text-[12.5px] font-normal">— ที่ต้องกรอกมีแค่ส่วนนี้: งาน ผู้รับผิดชอบ กำหนดเสร็จ</span></h2>
+      <MrActions {m} {me} on:saved={(e) => apply(e.detail, 'บันทึกงานแล้ว')} />
+    </div>
+
+    <details class="more-fields mt-4" bind:open={inputsOpen} bind:this={inputsEl}>
+      <summary>ข้อมูลนำเข้า 9.3.2 ทั้ง 13 หัวข้อ — ระบบดึงให้แล้ว {comp.reviewed}/13 หัวข้อมีข้อมูล (ดูรายละเอียด / เพิ่มข้อมูลเองได้ ไม่บังคับ)</summary>
+      <MrInputs {m} {me} bind:topic on:saved={(e) => apply(e.detail, 'บันทึกหัวข้อแล้ว')} on:doc />
+    </details>
 
     {#if m.signatures.length}
       <div class="sec mt-4">
@@ -186,12 +179,6 @@
         </table>
       </div>
     {/if}
-  {:else if tab === 'inputs'}
-    <MrInputs {m} {me} bind:topic on:saved={(e) => apply(e.detail, 'บันทึกหัวข้อแล้ว')} on:doc />
-  {:else if tab === 'actions'}
-    <MrActions {m} {me} on:saved={(e) => apply(e.detail, 'บันทึกงานแล้ว')} />
-  {:else}
-    <MrMinutes {m} />
   {/if}
 {/if}
 

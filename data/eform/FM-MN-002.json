@@ -1,0 +1,430 @@
+{
+ "form_code": "FM-MN-002",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "แผนและบันทึกบำรุงรักษาเครื่องจักรประจำปี",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "machine",
+   "label": "แผนการบำรุงรักษาเครื่องจักร (ชื่อเครื่องจักร)",
+   "type": "lookup",
+   "required": true,
+   "span": 8,
+   "source": "list:machine"
+  },
+  {
+   "key": "year",
+   "label": "ประจำปี (พ.ศ.)",
+   "type": "number",
+   "required": true,
+   "span": 4
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "items",
+   "label": "รายการบำรุงรักษา",
+   "required": true,
+   "maxRows": 12,
+   "minRows": 1,
+   "columns": [
+    {
+     "key": "item",
+     "label": "รายการ",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "pm1",
+     "label": "ครั้ง/เดือน: 1",
+     "type": "check"
+    },
+    {
+     "key": "pm4",
+     "label": "ครั้ง/เดือน: 4",
+     "type": "check"
+    },
+    {
+     "key": "daily",
+     "label": "ครั้ง/เดือน: ทุกวัน",
+     "type": "check"
+    },
+    {
+     "key": "py1",
+     "label": "ครั้ง/ปี: 1",
+     "type": "check"
+    },
+    {
+     "key": "py2",
+     "label": "ครั้ง/ปี: 2",
+     "type": "check"
+    },
+    {
+     "key": "m1",
+     "label": "เดือน 1",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "label": "เดือน 2",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m3",
+     "label": "เดือน 3",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m4",
+     "label": "เดือน 4",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m5",
+     "label": "เดือน 5",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m6",
+     "label": "เดือน 6",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m7",
+     "label": "เดือน 7",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m8",
+     "label": "เดือน 8",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m9",
+     "label": "เดือน 9",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m10",
+     "label": "เดือน 10",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m11",
+     "label": "เดือน 11",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "m12",
+     "label": "เดือน 12",
+     "type": "select",
+     "options": [
+      {
+       "value": "○",
+       "label": "○ ตามแผน"
+      },
+      {
+       "value": "✓",
+       "label": "✓ ดำเนินการแล้ว"
+      },
+      {
+       "value": "✗",
+       "label": "✗ ไม่ได้ดำเนินการ"
+      }
+     ]
+    },
+    {
+     "key": "note",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "b8f86967b6717fca3c800433568265216923048acc50c0e07640b508869efa22",
+  "clear": [
+   "B6:X17",
+   "I18:W18"
+  ],
+  "map": [
+   {
+    "cell": "B2",
+    "text": "แผนการบำรุงรักษาเครื่องจักร : {machine} ประจำปี {year}"
+   },
+   {
+    "cell": "J4",
+    "text": "ประจำปี {year}"
+   },
+   {
+    "table": "items",
+    "startRow": 6,
+    "maxRows": 12,
+    "cols": {
+     "#": "B",
+     "item": "C",
+     "pm1": "E",
+     "pm4": "F",
+     "daily": "G",
+     "py1": "H",
+     "py2": "I",
+     "note": "V",
+     "m1": "J",
+     "m2": "K",
+     "m3": "L",
+     "m4": "M",
+     "m5": "N",
+     "m6": "O",
+     "m7": "P",
+     "m8": "Q",
+     "m9": "R",
+     "m10": "S",
+     "m11": "T",
+     "m12": "U"
+    }
+   },
+   {
+    "meta": "preparedName",
+    "cell": "I18"
+   },
+   {
+    "step": "approve",
+    "name": "R18"
+   }
+  ],
+  "sample": {
+   "machine": "เครื่องรีดลวด (EF001)",
+   "year": 2569,
+   "items": [
+    {
+     "item": "หยอดน้ำมันจุดหมุนและจุดเสียดสี",
+     "daily": true,
+     "m1": "✓",
+     "m2": "✓",
+     "m3": "✓",
+     "m4": "✓",
+     "m5": "✓",
+     "m6": "✓",
+     "m7": "✓",
+     "m8": "✓",
+     "m9": "✓",
+     "m10": "✓",
+     "m11": "○",
+     "m12": "○"
+    },
+    {
+     "item": "ใส่จาระบี โซ่ขับเคลื่อน",
+     "pm4": true,
+     "m1": "✓",
+     "m2": "✓",
+     "m3": "✓",
+     "m4": "✓",
+     "m5": "✓",
+     "m6": "✓",
+     "m7": "✓",
+     "m8": "✓",
+     "m9": "✓",
+     "m10": "✓",
+     "m11": "○",
+     "m12": "○"
+    },
+    {
+     "item": "เปลี่ยนลูกปืน ตัวสอดลวด",
+     "py2": true,
+     "m6": "✓",
+     "m12": "○"
+    },
+    {
+     "item": "เปลี่ยนสปริงคันโยก",
+     "py1": true,
+     "m9": "✗",
+     "m10": "✓",
+     "note": "อะไหล่มาช้า"
+    },
+    {
+     "item": "ตรวจตั้งศูนย์ลูกกลิ้ง",
+     "pm1": true,
+     "m1": "✓",
+     "m2": "✓",
+     "m3": "✓",
+     "m4": "✓",
+     "m5": "✓",
+     "m6": "✓",
+     "m7": "✓",
+     "m8": "✓",
+     "m9": "✓",
+     "m10": "✓",
+     "m11": "○",
+     "m12": "○"
+    }
+   ]
+  },
+  "sheets": [
+   "FM-MN-002 Rev.0-Form"
+  ]
+ }
+}

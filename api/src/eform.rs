@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS employees(
   signature TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL);
 ALTER TABLE IF EXISTS employees ADD COLUMN IF NOT EXISTS must_change_pin BOOLEAN NOT NULL DEFAULT false;
+-- สิทธิ์เห็นเอกสารที่ผู้ดูแลกำหนดรายคน (JSON คีย์ แผนก:ประเภท เช่น QC:WI -> true=เห็น, false=ไม่เห็น) ไม่มีคีย์ = ตามรายชื่อแจกจ่าย/แผนกเดิม
+ALTER TABLE IF EXISTS employees ADD COLUMN IF NOT EXISTS doc_scope TEXT NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY,
   emp_code TEXT NOT NULL,
@@ -68,6 +70,7 @@ CREATE TABLE IF NOT EXISTS form_steps(
   actor_position TEXT NOT NULL DEFAULT '',
   comment TEXT NOT NULL DEFAULT '',
   at TEXT NOT NULL);
+ALTER TABLE IF EXISTS form_steps ADD COLUMN IF NOT EXISTS signature TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS form_files(
   id BIGSERIAL PRIMARY KEY,
   record_id BIGINT NOT NULL,
@@ -224,7 +227,8 @@ pub async fn user_from_token(st: &S, token: &str) -> Option<AuthUser> {
 
 pub async fn require_auth(State(st): State<S>, mut req: Request<Body>, next: Next) -> Response {
     let path = req.uri().path().to_string();
-    if path == "/api/health" || path == "/api/auth/login" || path.starts_with("/api/public/") {
+    if path == "/api/health" || path == "/api/auth/login" || path.starts_with("/api/public/")
+        || path == "/mcp" || path.starts_with("/oauth/") || path.starts_with("/.well-known/") {
         return next.run(req).await;
     }
     let header_token = req.headers().get("authorization").and_then(|h| h.to_str().ok()).unwrap_or("");
@@ -322,7 +326,16 @@ pub async fn me(State(st): State<S>, Extension(u): Extension<AuthUser>, headers:
     let pending = pending_count(&st, &u).await;
     let pending_docs = crate::doccontrol::pending_count(&st, &u).await;
     let pending_acks = crate::acks::pending_count(&st, &u).await;
-    let body = Json(json!({ "user": user_json(&u), "pending": pending, "pendingDocs": pending_docs, "pendingAcks": pending_acks }));
+    let (has_sig, auditor) = match st.db.get().await {
+        Ok(c) => (
+            !signature_of(&c, &u.emp_code).await.is_empty(),
+            c.query_opt("SELECT internal_auditor FROM employees WHERE emp_code=$1", &[&u.emp_code]).await.ok().flatten().map(|r| r.get::<_, bool>(0)).unwrap_or(false),
+        ),
+        Err(_) => (false, false),
+    };
+    let mut user = user_json(&u);
+    user["internalAuditor"] = json!(auditor); // ใช้แสดงเมนูตรวจติดตามภายในให้ผู้ตรวจที่ไม่ใช่ผู้อนุมัติ
+    let body = Json(json!({ "user": user, "pending": pending, "pendingDocs": pending_docs, "pendingAcks": pending_acks, "hasSignature": has_sig }));
     // เซสชันที่ login ก่อนเปลี่ยนมาใช้คุกกี้: ออกคุกกี้ให้จาก Bearer token เดิม (อายุไม่เกินเวลาที่เหลือของเซสชัน)
     let bearer = headers.get("authorization").and_then(|h| h.to_str().ok()).and_then(|h| h.strip_prefix("Bearer ")).unwrap_or("").trim().to_string();
     if !bearer.is_empty() && cookie_token(&headers) != bearer {
@@ -354,6 +367,114 @@ pub(crate) async fn verify_pin(st: &S, c: &impl deadpool_postgres::GenericClient
 
 #[derive(Deserialize)]
 pub struct PinReq { old: String, new: String }
+
+pub(crate) async fn signature_of(c: &impl deadpool_postgres::GenericClient, code: &str) -> String {
+    c.query_opt("SELECT signature FROM employees WHERE emp_code=$1", &[&code]).await.ok().flatten().map(|r| r.get::<_, String>(0)).unwrap_or_default()
+}
+
+const SIG_PREFIX: &str = "data:image/png;base64,";
+const SIG_MAX: usize = 300_000;
+
+/// ตรวจรูปลายเซ็น: PNG (data URL) ขนาดไม่เกิน ~220 KB ด้านละ 50–2000 px
+pub(crate) fn check_signature(img: &str) -> Result<(), &'static str> {
+    use base64::Engine;
+    let b64 = img.strip_prefix(SIG_PREFIX).ok_or("รูปลายเซ็นต้องเป็นไฟล์ PNG")?;
+    if b64.len() > SIG_MAX { return Err("รูปลายเซ็นใหญ่เกินไป — ใช้รูปไม่เกิน 200 KB"); }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|_| "อ่านรูปลายเซ็นไม่ได้")?;
+    if bytes.len() < 24 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" { return Err("รูปลายเซ็นต้องเป็นไฟล์ PNG"); }
+    let w = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
+    let h = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
+    if !(50..=2000).contains(&w) || !(20..=2000).contains(&h) { return Err("ขนาดรูปลายเซ็นไม่เหมาะสม"); }
+    Ok(())
+}
+
+pub async fn signature_get(State(st): State<S>, Extension(u): Extension<AuthUser>) -> Response {
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    Json(json!({ "image": signature_of(&c, &u.emp_code).await })).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct SigReq { image: String, pin: String }
+
+/// ชื่อไทยสำหรับเทียบ: ตัดคำนำหน้า ช่องว่าง และจุด
+pub(crate) fn name_key(n: &str) -> String {
+    let mut t: String = n.chars().filter(|c| !c.is_whitespace() && *c != '.').collect();
+    for p in ["นางสาว", "นส", "นาง", "นาย", "ดร", "คุณ"] { if let Some(r) = t.strip_prefix(p) { t = r.to_string(); break; } }
+    t
+}
+
+/// iso-api import-signatures <โฟลเดอร์> [--dry-run] — นำเข้ารูปลายเซ็น ชื่อไฟล์ "<ลำดับ>. <ชื่อ นามสกุล>.png" จับคู่กับชื่อพนักงาน (ต้องตรงคนเดียว)
+pub async fn cli_import_signatures(pool: &deadpool_postgres::Pool, args: &[String]) -> i32 {
+    use base64::Engine;
+    let Some(dir) = args.first() else { eprintln!("ใช้: iso-api import-signatures <โฟลเดอร์> [--dry-run]"); return 2 };
+    let dry = args.iter().any(|a| a == "--dry-run");
+    let Ok(c) = pool.get().await else { eprintln!("เชื่อมต่อฐานข้อมูลไม่ได้"); return 1 };
+    let emps: Vec<(String, String)> = c.query("SELECT emp_code,name_th FROM employees WHERE status='active'", &[]).await.unwrap_or_default()
+        .iter().map(|r| (r.get(0), r.get(1))).collect();
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir).map(|d| d.filter_map(|e| e.ok().map(|e| e.path())).collect()).unwrap_or_default();
+    files.retain(|p| p.extension().map(|e| e.eq_ignore_ascii_case("png")).unwrap_or(false)
+        && !p.file_name().map(|n| n.to_string_lossy().starts_with("._")).unwrap_or(true));   // ข้ามไฟล์แฝง AppleDouble ของ macOS
+    files.sort();
+    let sys = AuthUser { emp_code: "system".into(), name: "นำเข้าลายเซ็น (ผู้ดูแลระบบ)".into(), position: String::new(), dept: String::new(), role: "admin".into(), must_change_pin: false };
+    let (mut ok, mut bad) = (0, 0);
+    for f in files {
+        let stem = f.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        let name = stem.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.' || c == ' ' || c == '-' || c == '_').to_string();
+        let key = name_key(&name);
+        let hits: Vec<&(String, String)> = emps.iter().filter(|(_, n)| name_key(n) == key).collect();
+        if hits.len() != 1 {
+            eprintln!("✖ {name}: {}", if hits.is_empty() { "ไม่พบพนักงานชื่อนี้ (ที่ยังใช้งาน)".to_string() } else { format!("พบชื่อนี้ {} คน — ตั้งในหน้า ผู้ใช้และสิทธิ์ แทน", hits.len()) });
+            bad += 1; continue;
+        }
+        let (code, real) = hits[0];
+        let img = format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(std::fs::read(&f).unwrap_or_default()));
+        if let Err(e) = check_signature(&img) { eprintln!("✖ {name}: {e}"); bad += 1; continue; }
+        if dry { println!("• {real} ({code}) ← {}", f.display()); ok += 1; continue; }
+        if c.execute("UPDATE employees SET signature=$2 WHERE emp_code=$1", &[code, &img]).await.is_err() { eprintln!("✖ {name}: บันทึกไม่ได้"); bad += 1; continue; }
+        let _ = audit(&c, &sys, "signature", "employee", code, "นำเข้าลายเซ็นจากรูปที่พนักงานเซ็นส่งมา").await;
+        println!("✔ {real} ({code})");
+        ok += 1;
+    }
+    println!("นำเข้า {ok} คน · ไม่สำเร็จ {bad} คน{}", if dry { " (ทดลอง ยังไม่บันทึก)" } else { "" });
+    if bad > 0 { 1 } else { 0 }
+}
+
+/// ผู้ดูแลดูลายเซ็นของพนักงาน
+pub async fn emp_signature_get(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(code): Path<String>) -> Response {
+    if !is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "เฉพาะผู้ดูแลระบบ"); }
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    Json(json!({ "image": signature_of(&c, &code).await })).into_response()
+}
+
+/// ผู้ดูแลตั้ง/ลบลายเซ็นให้พนักงาน (จากรูปที่พนักงานเซ็นส่งมา) — ยืนยันด้วย PIN ของผู้ดูแล บันทึกใน audit
+/// รูปจะถูกใช้เฉพาะตอนพนักงานคนนั้นลงนามด้วย PIN ของตนเองเท่านั้น
+pub async fn emp_signature_save(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(code): Path<String>, Json(b): Json<SigReq>) -> Response {
+    if !is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "เฉพาะผู้ดูแลระบบ"); }
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    if let Err(r) = verify_pin(&st, &c, &u, &b.pin).await { return r; }
+    let img = b.image.trim().to_string();
+    if !img.is_empty() { if let Err(e) = check_signature(&img) { return err(StatusCode::BAD_REQUEST, e); } }
+    match c.execute("UPDATE employees SET signature=$2 WHERE emp_code=$1", &[&code, &img]).await {
+        Ok(1) => {}
+        Ok(_) => return err(StatusCode::NOT_FOUND, "ไม่พบพนักงาน"),
+        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "บันทึกลายเซ็นไม่ได้"),
+    }
+    let _ = audit(&c, &u, "signature", "employee", &code, if img.is_empty() { "ผู้ดูแลลบลายเซ็นของพนักงาน" } else { "ผู้ดูแลตั้งลายเซ็นให้พนักงาน (จากรูปที่ส่งมา)" }).await;
+    Json(json!({ "ok": true })).into_response()
+}
+
+/// ตั้ง/เปลี่ยน/ลบลายเซ็นของตนเอง — ต้องยืนยัน PIN (image ว่าง = ลบ)
+pub async fn signature_save(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<SigReq>) -> Response {
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    if let Err(r) = verify_pin(&st, &c, &u, &b.pin).await { return r; }
+    let img = b.image.trim().to_string();
+    if !img.is_empty() { if let Err(e) = check_signature(&img) { return err(StatusCode::BAD_REQUEST, e); } }
+    if c.execute("UPDATE employees SET signature=$2 WHERE emp_code=$1", &[&u.emp_code, &img]).await.is_err() {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, "บันทึกลายเซ็นไม่ได้");
+    }
+    let _ = audit(&c, &u, "signature", "employee", &u.emp_code, if img.is_empty() { "ลบลายเซ็น" } else { "ตั้งลายเซ็น" }).await;
+    Json(json!({ "ok": true, "image": img })).into_response()
+}
 
 /// PIN ที่เดาง่าย: เลขซ้ำทั้งหมด, เรียงขึ้น/ลง, ตรงกับท้ายรหัสพนักงาน
 pub(crate) fn weak_pin(code: &str, pin: &str) -> bool {
@@ -388,6 +509,8 @@ fn emp_json(r: &tokio_postgres::Row) -> Value {
         "position": r.get::<_, String>(3), "dept": r.get::<_, String>(4), "managerCode": r.get::<_, String>(5),
         "role": r.get::<_, String>(6), "status": r.get::<_, String>(7), "internalAuditor": r.get::<_, bool>(8),
         "mustChangePin": r.get::<_, bool>(9),
+        "hasSignature": r.try_get::<_, bool>(10).unwrap_or(false),
+        "docScope": parse_scope(&r.try_get::<_, String>(11).unwrap_or_default()),
     })
 }
 
@@ -397,11 +520,44 @@ pub async fn employees_list(State(st): State<S>, Extension(u): Extension<AuthUse
     let dept = q.get("dept").cloned().unwrap_or_default();
     // ผู้ดูแลระบบดูบัญชีที่ปิดใช้งานแล้วได้ด้วย (หน้า ผู้ใช้และสิทธิ์)
     let all = is_admin(&u.role) && q.get("all").map(|v| v == "1").unwrap_or(false);
-    let sql = "SELECT emp_code,name_th,name_en,position,dept,manager_code,role,status,internal_auditor,must_change_pin FROM employees WHERE ($3 OR status='active') AND ($2='' OR dept=$2) AND (emp_code ILIKE $1 OR name_th ILIKE $1 OR name_en ILIKE $1) ORDER BY emp_code LIMIT 1000";
-    match client.query(sql, &[&needle, &dept, &all]).await {
+    let sql = "SELECT emp_code,name_th,name_en,position,dept,manager_code,role,status,internal_auditor,must_change_pin,signature<>'',CASE WHEN $4 THEN doc_scope ELSE '{}' END FROM employees WHERE ($3 OR status='active') AND ($2='' OR dept=$2) AND (emp_code ILIKE $1 OR name_th ILIKE $1 OR name_en ILIKE $1) ORDER BY emp_code LIMIT 1000";
+    let admin = is_admin(&u.role);
+    match client.query(sql, &[&needle, &dept, &all, &admin]).await {
         Ok(rows) => Json(Value::Array(rows.iter().map(emp_json).collect())).into_response(),
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &format!("อ่านพนักงานไม่ได้: {e}")),
     }
+}
+
+/// เมนูที่ผู้ดูแลกำหนดได้ (ไม่รวม "งานของฉัน" และเมนูผู้ดูแล เพื่อไม่ให้ล็อกตัวเองออก)
+pub(crate) fn parse_scope(s: &str) -> Value {
+    serde_json::from_str::<Value>(s).ok().filter(|v| v.is_object()).unwrap_or_else(|| json!({}))
+}
+
+/// สิทธิ์เห็นเอกสารรายคนของผู้ใช้ ("แผนก:ประเภท" -> เห็น/ไม่เห็น)
+pub(crate) async fn doc_scope_of(c: &impl deadpool_postgres::GenericClient, code: &str) -> HashMap<String, bool> {
+    let raw: String = c.query_opt("SELECT doc_scope FROM employees WHERE emp_code=$1", &[&code]).await.ok().flatten().map(|r| r.get(0)).unwrap_or_default();
+    parse_scope(&raw).as_object().map(|m| m.iter().filter_map(|(k, v)| v.as_bool().map(|b| (k.clone(), b))).collect()).unwrap_or_default()
+}
+
+const SCOPE_TYPES: &[&str] = &["QM", "QP", "WI", "FM"];
+
+#[derive(Deserialize)]
+pub struct DocScopeReq { scope: HashMap<String, bool> }
+
+/// PUT /api/employees/:code/doc-scope — ผู้ดูแลเปิด/ปิดสิทธิ์เห็นเอกสารของแผนก×ประเภทให้เฉพาะคน (ส่งเฉพาะช่องที่ต่างจากค่าเริ่มต้น)
+pub async fn employee_doc_scope_save(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(code): Path<String>, Json(b): Json<DocScopeReq>) -> Response {
+    if !is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "เฉพาะผู้ดูแลระบบ"); }
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let ok_key = |k: &str| k.split_once(':').map(|(d, t)| !d.is_empty() && d.len() <= 10 && d.chars().all(|ch| ch.is_ascii_alphanumeric()) && SCOPE_TYPES.contains(&t)).unwrap_or(false);
+    let mut keys: Vec<(String, bool)> = b.scope.into_iter().filter(|(k, _)| ok_key(k)).collect();
+    keys.sort();
+    let map: serde_json::Map<String, Value> = keys.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
+    let n = c.execute("UPDATE employees SET doc_scope=$2 WHERE emp_code=$1", &[&code, &Value::Object(map).to_string()]).await.unwrap_or(0);
+    if n == 0 { return err(StatusCode::NOT_FOUND, "ไม่พบพนักงาน"); }
+    let list = |want: bool| { let v: Vec<&str> = keys.iter().filter(|(_, b)| *b == want).map(|(k, _)| k.as_str()).collect(); if v.is_empty() { "-".to_string() } else { v.join(",") } };
+    let note = if keys.is_empty() { "สิทธิ์เห็นเอกสารตามค่าเริ่มต้น".to_string() } else { format!("เห็นเพิ่ม: {} · ไม่เห็น: {}", list(true), list(false)) };
+    let _ = audit(&c, &u, "doc_scope", "employee", &code, &note).await;
+    Json(json!({ "ok": true })).into_response()
 }
 
 #[derive(Deserialize)]
@@ -519,7 +675,7 @@ async fn load_schema(c: &impl deadpool_postgres::GenericClient, code: &str) -> R
 }
 
 /// schema ตาม Rev. ที่ใบนั้นใช้กรอก (แสดง/พิมพ์ให้ตรงแบบฟอร์มขณะนั้น) — ไม่มีแล้วใช้ฉบับใช้งาน
-async fn load_schema_rev(c: &impl deadpool_postgres::GenericClient, code: &str, rev: &str) -> Result<Value, String> {
+pub(crate) async fn load_schema_rev(c: &impl deadpool_postgres::GenericClient, code: &str, rev: &str) -> Result<Value, String> {
     if let Ok(Some(r)) = c.query_opt("SELECT body FROM form_schemas WHERE form_code=$1 AND form_rev=$2", &[&code, &rev]).await {
         if let Ok(v) = serde_json::from_str(&r.get::<_, String>(0)) { return Ok(v); }
     }
@@ -547,7 +703,9 @@ fn schema_summary(body: &str) -> Value {
 pub async fn schemas_list(State(st): State<S>) -> Response {
     let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
     match client.query("SELECT body FROM form_schemas ORDER BY form_code", &[]).await {
-        Ok(rows) => Json(Value::Array(rows.iter().map(|r| schema_summary(&r.get::<_, String>(0))).collect())).into_response(),
+        // ซ่อนแบบฟอร์มที่เอกสารถูกถอดออกจากทะเบียนแล้ว (schema ยังอยู่ในฐานข้อมูลเพื่อเปิดใบเก่าได้)
+        Ok(rows) => Json(Value::Array(rows.iter().map(|r| schema_summary(&r.get::<_, String>(0)))
+            .filter(|s| s["formCode"].as_str().map_or(false, |c| st.by_code.contains_key(c))).collect())).into_response(),
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
     }
 }
@@ -579,6 +737,26 @@ pub async fn schema_save(State(st): State<S>, Extension(u): Extension<AuthUser>,
 
 fn parse_data(s: &str) -> Value { serde_json::from_str(s).unwrap_or(json!({})) }
 
+/// แผนกเจ้าของแบบฟอร์มจากรหัส เช่น FM-HR-001 → HR
+pub(crate) fn form_dept(code: &str) -> &str { code.split('-').nth(1).unwrap_or("") }
+
+/// เงื่อนไข SQL สิทธิ์ดูบันทึกแบบฟอร์ม (ใช้กับ form_records) — $1=ผู้ดูแลระบบ, $2=รหัสพนักงาน, $3=แผนก
+/// เห็นได้เมื่อ: ผู้ดูแลระบบ · แบบฟอร์มของแผนกตน (FM-HR-xxx → HR) · ใบที่จัดทำในแผนกตน · ใบที่ตนจัดทำ · ใบที่ตนเคยลงนาม
+/// · ใบที่รอตนอนุมัติ (ผู้อนุมัติขั้นตอนต้องเห็นจึงอนุมัติได้)
+/// · ผู้ดูแลกำหนดรายคนได้ (doc_scope "แผนก:FM") — เปิดให้เห็นแบบฟอร์มของแผนกอื่น หรือปิดแผนกตนเอง (ใบที่ตนจัดทำ/ลงนามยังเห็นเสมอ)
+pub(crate) const VIEW_SCOPE: &str = "($1 OR prepared_by=$2
+  OR EXISTS (SELECT 1 FROM form_steps fs WHERE fs.record_id=form_records.id AND fs.actor_code=$2)
+  OR COALESCE((SELECT (CASE WHEN e.doc_scope LIKE '{%' THEN e.doc_scope ELSE '{}' END)::jsonb ->> (split_part(form_code,'-',2) || ':FM') FROM employees e WHERE e.emp_code=$2)::boolean,
+       split_part(form_code,'-',2)=$3 OR dept=$3))";
+
+/// ดูบันทึกใบนี้ได้ไหม — ตามเงื่อนไขเดียวกับ VIEW_SCOPE และรวมใบที่รอผู้ใช้คนนี้อนุมัติอยู่
+pub(crate) async fn can_view_record(c: &impl deadpool_postgres::GenericClient, u: &AuthUser, id: i64) -> bool {
+    let admin = is_admin(&u.role);
+    if let Ok(Some(_)) = c.query_opt(&format!("SELECT 1 FROM form_records WHERE id=$4 AND {VIEW_SCOPE}"), &[&admin, &u.emp_code, &u.dept, &id]).await { return true; }
+    pending_items(c, u).await.map(|xs| xs.iter().any(|x| x["id"].as_i64() == Some(id))).unwrap_or(false)
+}
+fn no_view() -> Response { err(StatusCode::FORBIDDEN, "ไม่มีสิทธิ์ดูเอกสารนี้ — ดูได้เฉพาะแผนกเจ้าของแบบฟอร์ม") }
+
 fn record_summary(r: &tokio_postgres::Row) -> Value {
     let data = parse_data(&r.get::<_, String>(7));
     json!({
@@ -590,10 +768,11 @@ fn record_summary(r: &tokio_postgres::Row) -> Value {
     })
 }
 
-pub async fn records_list(State(st): State<S>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub async fn records_list(State(st): State<S>, Extension(u): Extension<AuthUser>, Query(q): Query<HashMap<String, String>>) -> Response {
     let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
-    let sql = format!("SELECT {RCOLS} FROM form_records ORDER BY updated_at DESC LIMIT 500");
-    let rows = match client.query(&sql, &[]).await {
+    let sql = format!("SELECT {RCOLS} FROM form_records WHERE {VIEW_SCOPE} ORDER BY updated_at DESC LIMIT 500");
+    let admin = is_admin(&u.role);
+    let rows = match client.query(&sql, &[&admin, &u.emp_code, &u.dept]).await {
         Ok(r) => r, Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
     };
     let form = q.get("form").map(|s| s.as_str()).unwrap_or("");
@@ -615,6 +794,81 @@ pub async fn records_list(State(st): State<S>, Query(q): Query<HashMap<String, S
         out.push(item);
     }
     Json(Value::Array(out)).into_response()
+}
+
+/// ช่องที่ใช้เป็นคอลัมน์ในหน้า "ดูเอกสารทั้งหมด" — ช่องชื่อก่อน แล้วตามลำดับในแบบฟอร์ม (สูงสุด 4)
+fn browse_columns(schema: &Value) -> Vec<(String, String)> {
+    let fields: Vec<&Value> = schema["header_fields"].as_array().map(|a| a.iter().collect()).unwrap_or_default();
+    let label = |f: &Value| f["label"].as_str().unwrap_or("").to_string();
+    // กำหนดเองได้ใน schema: "list_fields": ["nameTh", "position", ...]
+    if let Some(keys) = schema["list_fields"].as_array() {
+        return keys.iter().filter_map(|k| k.as_str()).filter_map(|k| fields.iter().find(|f| f["key"] == json!(k)).map(|f| (k.to_string(), label(f)))).collect();
+    }
+    let ok = |f: &&Value| matches!(f["type"].as_str().unwrap_or("text"), "text" | "lookup" | "date" | "number" | "select" | "radio") && f["key"].is_string()
+        && !label(f).starts_with("Name");
+    // ชื่อคน/ชื่อบริษัทที่เป็นเรื่องของเอกสารก่อน (ช่องชื่อช่องแรก) แล้วตามลำดับในแบบฟอร์ม
+    let mut cols: Vec<&Value> = fields.iter().copied().filter(|f| ok(f) && label(f).starts_with("ชื่อ")).take(1).collect();
+    for f in fields.iter().copied().filter(ok) {
+        if cols.len() >= 4 { break; }
+        if !cols.iter().any(|c| c["key"] == f["key"]) { cols.push(f); }
+    }
+    cols.iter().map(|f| (f["key"].as_str().unwrap_or("").to_string(), label(f))).collect()
+}
+
+fn show_val(v: &Value) -> String {
+    match v {
+        Value::String(x) => x.clone(),
+        Value::Array(a) => a.iter().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>().join(", "),
+        Value::Number(n) => n.to_string(),
+        Value::Bool(b) => if *b { "✓".into() } else { String::new() },
+        _ => String::new(),
+    }
+}
+
+/// ดูเอกสารทั้งหมด: ไม่ระบุ form = รายการแบบฟอร์มพร้อมจำนวนบันทึก · ระบุ form = บันทึกของแบบฟอร์มนั้นพร้อมช่องสำคัญ (เช่น ชื่อผู้สมัคร ตำแหน่ง)
+/// ไม่รวมใบร่าง/ยกเลิก · ผู้อนุมัติ/ผู้ดูแลเห็นทุกแผนก · คนอื่นเห็นของแผนกตนเองและที่ตนจัดทำ (ข้อมูลส่วนบุคคล เช่น ใบสมัครงาน)
+pub async fn records_browse(State(st): State<S>, Extension(u): Extension<AuthUser>, Query(q): Query<HashMap<String, String>>) -> Response {
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let all = is_admin(&u.role);
+    let scope = format!("status NOT IN ('draft','cancelled') AND {VIEW_SCOPE}");
+    let form = q.get("form").map(|x| x.trim().to_string()).unwrap_or_default();
+    if form.is_empty() {
+        let rows = match c.query(&format!("SELECT form_code, COUNT(*), MAX(COALESCE(NULLIF(submitted_at,''),updated_at)) FROM form_records WHERE {scope} GROUP BY form_code ORDER BY form_code"), &[&all, &u.emp_code, &u.dept]).await {
+            Ok(r) => r, Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+        };
+        let titles: HashMap<String, String> = c.query("SELECT DISTINCT ON (form_code) form_code,title FROM form_schemas ORDER BY form_code, updated_at DESC", &[]).await
+            .map(|rs| rs.iter().map(|r| (r.get::<_, String>(0), r.get::<_, String>(1))).collect()).unwrap_or_default();
+        let forms: Vec<Value> = rows.iter().map(|r| {
+            let code: String = r.get(0);
+            json!({ "formCode": code, "title": titles.get(&code).cloned().unwrap_or_default(), "count": r.get::<_, i64>(1), "last": r.get::<_, String>(2) })
+        }).collect();
+        return Json(json!({ "forms": forms, "all": all })).into_response();
+    }
+    let schema = load_schema(&c, &form).await.unwrap_or(json!({}));
+    let cols = browse_columns(&schema);
+    let needle = q.get("q").map(|x| x.trim().to_lowercase()).unwrap_or_default();
+    let rows = match c.query(&format!("SELECT {RCOLS} FROM form_records WHERE form_code=$4 AND {scope} ORDER BY COALESCE(NULLIF(submitted_at,''),updated_at) DESC LIMIT 2000"), &[&all, &u.emp_code, &u.dept, &form]).await {
+        Ok(r) => r, Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    };
+    let mut out = vec![];
+    for r in &rows {
+        let data = parse_data(&r.get::<_, String>(7));
+        let mut item = record_summary(r);
+        let vals: Vec<String> = cols.iter().map(|(k, _)| show_val(&data[k.as_str()])).collect();
+        if !needle.is_empty() {
+            let blob = format!("{} {} {} {}", item["refNo"], item["title"], item["preparedName"], data).to_lowercase();
+            if !blob.contains(&needle) { continue; }
+        }
+        item["values"] = json!(vals);
+        if let Ok(Some(f)) = c.query_opt("SELECT id,filename FROM form_files WHERE record_id=$1 ORDER BY id LIMIT 1", &[&item["id"].as_i64().unwrap_or(0)]).await {
+            item["fileId"] = json!(f.get::<_, i64>(0)); item["fileName"] = json!(f.get::<_, String>(1));
+        }
+        out.push(item);
+    }
+    Json(json!({
+        "formCode": form, "title": schema["title"], "columns": cols.iter().map(|(_, l)| l.clone()).collect::<Vec<_>>(),
+        "records": out, "all": all, "formDept": form_dept(&form), "ownDept": form_dept(&form) == u.dept.as_str(), "canImport": u.role != "viewer" && (is_admin(&u.role) || form_dept(&form) == u.dept.as_str()),
+    })).into_response()
 }
 
 #[derive(Deserialize)]
@@ -647,6 +901,7 @@ pub async fn record_create(State(st): State<S>, Extension(u): Extension<AuthUser
 }
 
 pub async fn record_get(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Response {
+    if let Ok(c) = st.db.get().await { if !can_view_record(&c, &u, id).await { return no_view(); } }
     let origin = q.get("origin").cloned().unwrap_or_else(|| "http://localhost:5173".into());
     record_detail_resp(&st, id, &u, &origin).await
 }
@@ -666,10 +921,11 @@ async fn record_detail_resp(st: &S, id: i64, _u: &AuthUser, origin: &str) -> Res
     let checkin = format!("{}/#checkin={token}", origin.trim_end_matches('/'));
     item["checkinUrl"] = json!(checkin);
     item["checkinQr"] = json!(qr_svg(&checkin));
-    let steps = client.query("SELECT step,action,actor_code,actor_name,actor_position,comment,at FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default();
+    let steps = client.query("SELECT step,action,actor_code,actor_name,actor_position,comment,at,signature FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default();
     item["steps"] = Value::Array(steps.iter().map(|s| json!({
         "step": s.get::<_, String>(0), "action": s.get::<_, String>(1), "actorCode": s.get::<_, String>(2),
         "actorName": s.get::<_, String>(3), "actorPosition": s.get::<_, String>(4), "comment": s.get::<_, String>(5), "at": s.get::<_, String>(6),
+        "signature": s.get::<_, String>(7),
     })).collect());
     let files = client.query("SELECT id,filename,created_at FROM form_files WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default();
     item["files"] = Value::Array(files.iter().map(|f| json!({ "id": f.get::<_, i64>(0), "filename": f.get::<_, String>(1), "createdAt": f.get::<_, String>(2) })).collect());
@@ -703,7 +959,7 @@ pub async fn record_save(State(st): State<S>, Extension(u): Extension<AuthUser>,
     Json(json!({ "ok": true, "updatedAt": now })).into_response()
 }
 
-async fn load_row(c: &impl deadpool_postgres::GenericClient, id: i64) -> Option<Value> {
+pub(crate) async fn load_row(c: &impl deadpool_postgres::GenericClient, id: i64) -> Option<Value> {
     let sql = format!("SELECT {RCOLS} FROM form_records WHERE id=$1");
     let r = c.query_opt(&sql, &[&id]).await.ok()??;
     Some(record_full(&r))
@@ -730,8 +986,11 @@ fn validate_data(schema: &Value, data: &Value) -> Result<(), String> {
             let label = f["label"].as_str().unwrap_or(key);
             let typ = f["type"].as_str().unwrap_or("");
             let v = &data[key];
-            let empty = if typ == "checkbox" {
+            if typ == "section" { continue; }
+            let empty = if typ == "checkbox" || v.is_array() {
                 v.as_array().map(|a| a.is_empty()).unwrap_or(true)
+            } else if v.is_number() || v.is_boolean() {
+                false
             } else {
                 v.as_str().map(|s| s.trim().is_empty()).unwrap_or(true)
             };
@@ -751,9 +1010,29 @@ fn validate_data(schema: &Value, data: &Value) -> Result<(), String> {
     }
     if let Some(tables) = schema["table_sections"].as_array() {
         for t in tables {
-            if t["required"].as_bool() != Some(true) { continue; }
             let key = t["key"].as_str().unwrap_or("participants");
             let rows = data[key].as_array().cloned().unwrap_or_default();
+            let label = t["label"].as_str().unwrap_or(key);
+            if let Some(max) = t["maxRows"].as_u64() {
+                if rows.len() as u64 > max { return Err(format!("{label}: แบบฟอร์มรองรับไม่เกิน {max} แถว")); }
+            }
+            if key != "participants" {
+                // ตารางทั่วไป: แถวที่มีค่าอย่างน้อย 1 ช่อง · คอลัมน์ required ต้องกรอกในทุกแถวที่มีค่า
+                let filled = |r: &Value| r.as_object().map(|o| o.values().any(|v| match v { Value::String(x) => !x.trim().is_empty(), Value::Bool(b) => *b, Value::Null => false, _ => true })).unwrap_or(false);
+                let meaningful: Vec<&Value> = rows.iter().filter(|r| filled(r)).collect();
+                if t["required"].as_bool() == Some(true) && meaningful.is_empty() { return Err(format!("{label}: ต้องมีอย่างน้อย 1 แถว")); }
+                for (i, r) in meaningful.iter().enumerate() {
+                    for c in t["columns"].as_array().cloned().unwrap_or_default() {
+                        if c["required"].as_bool() != Some(true) { continue; }
+                        let ck = c["key"].as_str().unwrap_or("");
+                        if r[ck].as_str().map(|x| x.trim().is_empty()).unwrap_or(r[ck].is_null()) {
+                            return Err(format!("{label} แถวที่ {}: กรุณากรอก{}", i + 1, c["label"].as_str().unwrap_or(ck)));
+                        }
+                    }
+                }
+                continue;
+            }
+            if t["required"].as_bool() != Some(true) { continue; }
             let meaningful: Vec<&Value> = rows.iter().filter(|r| {
                 !r["name"].as_str().unwrap_or("").trim().is_empty() || !r["empCode"].as_str().unwrap_or("").trim().is_empty()
             }).collect();
@@ -770,9 +1049,11 @@ fn validate_data(schema: &Value, data: &Value) -> Result<(), String> {
 }
 
 async fn add_step(c: &impl deadpool_postgres::GenericClient, id: i64, step: &str, action: &str, u: &AuthUser, comment: &str) -> Result<(), String> {
+    // ลายเซ็นประจำตัว ณ ขณะลงนาม (ส่งกลับไม่ใช่การลงนาม) — เปลี่ยนรูปภายหลังไม่กระทบใบเดิม
+    let sig = if action == "return" { String::new() } else { signature_of(c, &u.emp_code).await };
     c.execute(
-        "INSERT INTO form_steps(record_id,step,action,actor_code,actor_name,actor_position,comment,at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
-        &[&id, &step.to_string(), &action.to_string(), &u.emp_code, &u.name, &u.position, &comment.to_string(), &now_iso()],
+        "INSERT INTO form_steps(record_id,step,action,actor_code,actor_name,actor_position,comment,at,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        &[&id, &step.to_string(), &action.to_string(), &u.emp_code, &u.name, &u.position, &comment.to_string(), &now_iso(), &sig],
     ).await.map(|_| ()).map_err(|e| e.to_string())
 }
 
@@ -864,7 +1145,26 @@ async fn audit_user(st: &S, u: &AuthUser, action: &str, id: &str, detail: &str) 
 }
 
 #[derive(Deserialize)]
-pub struct ActReq { action: String, comment: Option<String> }
+pub struct ActReq { action: String, comment: Option<String>, pin: Option<String> }
+
+/// ขั้นอนุมัติของแบบฟอร์ม (ไม่รวม submit) — ไม่มี approval_flow = ขั้นเดียว "approve"
+pub(crate) fn flow_steps(schema: &Value) -> Vec<String> {
+    let v: Vec<String> = schema["approval_flow"].as_array().map(|a| a.iter().filter_map(|x| x["step"].as_str().map(String::from)).filter(|x| x != "submit").collect()).unwrap_or_default();
+    if v.is_empty() { vec!["approve".into()] } else { v }
+}
+/// ขั้นที่รออยู่ตอนนี้ = ขั้นแรกใน flow ที่ยังไม่ผ่านนับจากการส่งครั้งล่าสุด · คืนผู้ที่ผ่านขั้นก่อนหน้าด้วย (ห้ามคนเดิมทำขั้นถัดไป)
+pub(crate) fn current_step(flow: &[String], rows: &[(String, String, String)]) -> (String, Option<String>) {
+    let mut passed: Vec<(String, String)> = vec![];
+    for (step, action, actor) in rows {
+        match action.as_str() {
+            "submit" | "return" => passed.clear(),
+            "pass" => passed.push((step.clone(), actor.clone())),
+            _ => {}
+        }
+    }
+    let cur = flow.iter().find(|f| !passed.iter().any(|(s, _)| s == *f)).cloned().unwrap_or_else(|| flow.last().cloned().unwrap_or_else(|| "approve".into()));
+    (cur, passed.last().map(|(_, a)| a.clone()))
+}
 
 pub async fn record_act(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>, Json(b): Json<ActReq>) -> Response {
     let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
@@ -878,14 +1178,25 @@ pub async fn record_act(State(st): State<S>, Extension(u): Extension<AuthUser>, 
     let comment = b.comment.unwrap_or_default();
     if send_back && comment.trim().is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุเหตุผลที่ตีกลับ"); }
     if status != "approve" || !can_approve(&u.role) { return err(StatusCode::FORBIDDEN, "ไม่มีสิทธิ์ในขั้นนี้"); }
-    let step = "approve";
-    let next = if pass { "approved" } else { "returned" };
+    // ผ่านขั้น = ลงนามอิเล็กทรอนิกส์ ต้องยืนยัน PIN (ส่งกลับไม่ต้อง)
+    if pass { if let Err(r) = verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; } }
+    // ขั้นอนุมัติตาม approval_flow ของแบบฟอร์ม (เช่น ผู้ตรวจสอบ → ผู้อนุมัติ) — ทำทีละขั้น คนละคนกัน
+    let schema = load_schema_rev(&client, cur["formCode"].as_str().unwrap_or(""), cur["formRev"].as_str().unwrap_or("")).await.unwrap_or(json!({}));
+    let flow = flow_steps(&schema);
+    let rows: Vec<(String, String, String)> = client.query("SELECT step,action,actor_code FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default()
+        .iter().map(|r| (r.get(0), r.get(1), r.get(2))).collect();
+    let (step, prev_actor) = current_step(&flow, &rows);
+    if !is_admin(&u.role) && prev_actor.as_deref() == Some(u.emp_code.as_str()) {
+        return err(StatusCode::FORBIDDEN, "ผ่านขั้นก่อนหน้าแล้ว — ขั้นนี้ต้องเป็นผู้ตรวจ/ผู้อนุมัติอีกคน");
+    }
+    let last = flow.last().map(|x| x == &step).unwrap_or(true);
+    let next = if !pass { "returned" } else if last { "approved" } else { "approve" };
     let now = now_iso();
     if client.execute("UPDATE form_records SET status=$2,updated_at=$3 WHERE id=$1", &[&id, &next, &now]).await.is_err() {
         return err(StatusCode::INTERNAL_SERVER_ERROR, "อัปเดตสถานะไม่ได้");
     }
     let action = if pass { "pass" } else { "return" };
-    let _ = add_step(&client, id, step, action, &u, &comment).await;
+    let _ = add_step(&client, id, &step, action, &u, &comment).await;
     if next == "approved" { let _ = write_training(&client, &cur).await; }
     let _ = audit(&client, &u, action, "form_record", &id.to_string(), &comment).await;
     record_detail_resp(&st, id, &u, "").await
@@ -909,6 +1220,29 @@ pub async fn record_cancel(State(st): State<S>, Extension(u): Extension<AuthUser
     let _ = add_step(&client, id, "cancel", "cancel", &u, &reason).await;
     let _ = audit(&client, &u, "cancel", "form_record", &id.to_string(), &reason).await;
     record_detail_resp(&st, id, &u, "").await
+}
+
+/// ทิ้งใบร่างที่ยังไม่เคยส่ง (เปิดผิดฟอร์ม/ไม่ใช้แล้ว) — ลบจริง ไม่ทิ้งรายการ "ยกเลิก" ค้างไว้ในทะเบียน
+/// เฉพาะร่างครั้งแรกของผู้จัดทำเอง ที่ยังไม่มีขั้นตอนอนุมัติใด ๆ (ไม่มีเลขที่จริง ไม่มีประวัติให้ต้องเก็บ)
+pub async fn record_discard(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>) -> Response {
+    let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let cur = match load_row(&client, id).await { Some(v) => v, None => return err(StatusCode::NOT_FOUND, "ไม่พบบันทึก") };
+    // เอกสารเดิมที่เพิ่มเป็นไฟล์ (สถานะ imported) ลบได้ถ้าเพิ่มผิด — ไม่มีขั้นอนุมัติ/เลขที่จริงผูกอยู่
+    let imported = cur["status"].as_str() == Some("imported") && cur["refNo"].as_str().unwrap_or("").contains("-S");
+    if !imported && (cur["status"].as_str() != Some("draft") || cur["submittedAt"].as_str().map_or(false, |x| !x.is_empty())
+        || !cur["refNo"].as_str().unwrap_or("").starts_with("DRAFT-")) {
+        return err(StatusCode::BAD_REQUEST, "ทิ้งได้เฉพาะใบร่างที่ยังไม่เคยส่ง — ใบอื่นให้ใช้ยกเลิก");
+    }
+    if cur["preparedBy"].as_str() != Some(u.emp_code.as_str()) && !is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "ทิ้งได้เฉพาะใบร่างของตนเอง"); }
+    let steps: i64 = client.query_one("SELECT COUNT(*) FROM form_steps WHERE record_id=$1", &[&id]).await.map(|r| r.get(0)).unwrap_or(1);
+    if steps > 0 { return err(StatusCode::BAD_REQUEST, "ใบนี้มีประวัติการดำเนินการแล้ว — ใช้ยกเลิกแทน"); }
+    if let Ok(rows) = client.query("SELECT stored_name FROM form_files WHERE record_id=$1", &[&id]).await {
+        for r in rows { let _ = std::fs::remove_file(st.docs_root.join("storage").join("eform").join(r.get::<_, String>(0))); }
+    }
+    let _ = client.execute("DELETE FROM form_files WHERE record_id=$1", &[&id]).await;
+    let _ = client.execute("DELETE FROM form_records WHERE id=$1 AND status IN ('draft','imported')", &[&id]).await;
+    let _ = audit(&client, &u, "discard", "form_record", &id.to_string(), cur["formCode"].as_str().unwrap_or("")).await;
+    Json(json!({ "ok": true })).into_response()
 }
 
 pub async fn record_amend(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>, Json(b): Json<ReasonReq>) -> Response {
@@ -1026,25 +1360,89 @@ pub async fn file_add(State(st): State<S>, Extension(u): Extension<AuthUser>, Pa
     Json(json!({ "ok": true, "id": fid, "filename": name })).into_response()
 }
 
-pub async fn file_get(State(st): State<S>, Path(fid): Path<i64>) -> Response {
+#[derive(Deserialize)]
+#[allow(non_snake_case)]
+pub struct ImportReq { formCode: String, filename: String, data: String, title: Option<String> }
+
+/// เพิ่มเอกสารเดิม (สแกน/ไฟล์) เข้าแบบฟอร์ม — 1 ไฟล์ = 1 ใบ สถานะ "นำเข้าจากเอกสารเดิม" (เช่น ใบสมัครงานกระดาษหลายใบ)
+/// ผู้ที่เพิ่มได้: ผู้ดูแลระบบ หรือผู้มีสิทธิ์เขียนของแผนกเจ้าของแบบฟอร์ม · หน้าเว็บส่งทีละไฟล์
+pub async fn record_import(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<ImportReq>) -> Response {
+    if u.role == "viewer" { return err(StatusCode::FORBIDDEN, "สิทธิ์นี้ดูได้อย่างเดียว"); }
+    let code = b.formCode.trim().to_string();
+    if !is_admin(&u.role) && form_dept(&code) != u.dept { return err(StatusCode::FORBIDDEN, &format!("เพิ่มเอกสารได้เฉพาะแผนก {} (เจ้าของแบบฟอร์ม)", form_dept(&code))); }
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let schema = match load_schema(&c, &code).await { Ok(s) => s, Err(e) => return err(StatusCode::BAD_REQUEST, &e) };
+    let bytes = match B64.decode(b.data.trim()) { Ok(v) if !v.is_empty() => v, _ => return err(StatusCode::BAD_REQUEST, "ไฟล์ไม่ถูกต้อง") };
+    if bytes.len() > 25 * 1024 * 1024 { return err(StatusCode::BAD_REQUEST, "ไฟล์ใหญ่เกิน 25MB"); }
+    let name = b.filename.chars().filter(|c| *c != '/' && *c != '\\' && !c.is_control()).take(120).collect::<String>();
+    let ext = name.rsplit('.').next().unwrap_or("bin").to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).take(5).collect::<String>();
+    if !matches!(ext.as_str(), "pdf" | "jpg" | "jpeg" | "png" | "webp" | "heic" | "gif" | "doc" | "docx" | "xls" | "xlsx") {
+        return err(StatusCode::BAD_REQUEST, "รองรับ PDF รูปภาพ Word และ Excel");
+    }
+    let title = b.title.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(String::from)
+        .unwrap_or_else(|| name.rsplit_once('.').map(|x| x.0).unwrap_or(&name).trim().to_string());
+    let rev = schema["form_rev"].as_str().unwrap_or("").to_string();
+    let year = be_year_now();
+    let key = format!("{code}#S");
+    let seq: i64 = match c.query_one("INSERT INTO form_seq(form_code,year_be,last_seq) VALUES($1,$2,1) ON CONFLICT(form_code,year_be) DO UPDATE SET last_seq=form_seq.last_seq+1 RETURNING last_seq", &[&key, &year]).await {
+        Ok(r) => r.get(0), Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    };
+    let ref_no = format!("{code}-{year}-S{seq:04}");
+    let now = now_iso();
+    let id: i64 = match c.query_one(
+        "INSERT INTO form_records(form_code,form_rev,ref_no,status,title,dept,data,prepared_by,prepared_name,prepared_position,rev_no,family_id,checkin_token,cancel_reason,created_at,updated_at,submitted_at)
+         VALUES($1,$2,$3,'imported',$4,$5,'{\"participants\":[]}',$6,$7,$8,1,0,'','',$9,$9,$9) RETURNING id",
+        &[&code, &rev, &ref_no, &title, &u.dept, &u.emp_code, &u.name, &u.position, &now]).await {
+        Ok(r) => r.get(0), Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    };
+    let _ = c.execute("UPDATE form_records SET family_id=id WHERE id=$1", &[&id]).await;
+    let stored = format!("{id}-{}-{}.{}", now.replace([':', '.'], ""), new_token("f")[..8].to_string(), ext);
+    let dir = st.docs_root.join("storage").join("eform");
+    let _ = std::fs::create_dir_all(&dir);
+    if std::fs::write(dir.join(&stored), &bytes).is_err() {
+        let _ = c.execute("DELETE FROM form_records WHERE id=$1", &[&id]).await;
+        return err(StatusCode::INTERNAL_SERVER_ERROR, "เก็บไฟล์ไม่ได้");
+    }
+    let _ = c.execute("INSERT INTO form_files(record_id,filename,stored_name,created_at) VALUES($1,$2,$3,$4)", &[&id, &name, &stored, &now]).await;
+    let _ = audit(&c, &u, "import", "form_record", &id.to_string(), &format!("{ref_no} {name}")).await;
+    Json(json!({ "ok": true, "id": id, "refNo": ref_no, "title": title })).into_response()
+}
+
+pub async fn file_get(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(fid): Path<i64>) -> Response {
     let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
-    let row = match client.query_opt("SELECT filename,stored_name FROM form_files WHERE id=$1", &[&fid]).await { Ok(Some(r)) => r, _ => return err(StatusCode::NOT_FOUND, "ไม่พบไฟล์") };
+    let row = match client.query_opt("SELECT filename,stored_name,record_id FROM form_files WHERE id=$1", &[&fid]).await { Ok(Some(r)) => r, _ => return err(StatusCode::NOT_FOUND, "ไม่พบไฟล์") };
+    if !can_view_record(&client, &u, row.get::<_, i64>(2)).await { return no_view(); }
     let filename: String = row.get(0);
     let stored: String = row.get(1);
     let bytes = match std::fs::read(st.docs_root.join("storage").join("eform").join(&stored)) { Ok(b) => b, Err(_) => return err(StatusCode::NOT_FOUND, "อ่านไฟล์ไม่ได้") };
+    let ext = stored.rsplit('.').next().unwrap_or("").to_lowercase();
+    let mime = match ext.as_str() { "pdf" => "application/pdf", "jpg" | "jpeg" => "image/jpeg", "png" => "image/png", "webp" => "image/webp", "gif" => "image/gif", _ => "application/octet-stream" };
     Response::builder()
-        .header(header::CONTENT_TYPE, "application/octet-stream")
+        .header(header::CONTENT_TYPE, mime)
         .header(header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", crate::pct(&filename)))
         .body(Body::from(bytes))
         .unwrap()
 }
 
-pub async fn record_print(State(st): State<S>, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Response {
+pub async fn record_print(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Response {
+    if let Ok(c) = st.db.get().await { if !can_view_record(&c, &u, id).await { return no_view(); } }
     let origin = q.get("origin").cloned().unwrap_or_else(|| "http://localhost:5173".into());
     match print_with_steps(&st, id, &origin).await {
         Ok(html) if !html.is_empty() => Response::builder().header(header::CONTENT_TYPE, "text/html; charset=utf-8").body(Body::from(html)).unwrap(),
         Ok(_) => err(StatusCode::INTERNAL_SERVER_ERROR, "สร้างหน้าพิมพ์ไม่ได้"),
         Err(e) => err(StatusCode::NOT_FOUND, &e),
+    }
+}
+
+/// ค่าใด ๆ เป็นข้อความสำหรับพิมพ์: รายการหลายค่าคั่นด้วย ", " · ตัวเลข/จริงเท็จเป็นข้อความ
+fn print_val(v: &Value) -> String {
+    match v {
+        Value::String(t) => t.clone(),
+        Value::Number(n) => n.to_string(),
+        Value::Bool(b) => if *b { "✓".into() } else { String::new() },
+        Value::Array(a) => a.iter().map(print_val).filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", "),
+        Value::Object(o) => o.get("label").or_else(|| o.get("name")).map(print_val).unwrap_or_default(),
+        Value::Null => String::new(),
     }
 }
 
@@ -1083,8 +1481,19 @@ fn print_payload(cur: &Value, schema: &Value, origin: &str, token: &str) -> Valu
                     }
                     label_v
                 }
-                _ => data[key].as_str().unwrap_or("").to_string(),
+                _ => print_val(&data[key]),
             };
+            if typ == "section" { fields.push(json!({ "section": label })); continue; }
+            if typ == "checkitem" {
+                // รายการตรวจ: ติ๊กคำตอบที่เลือก (ค่าเริ่มต้น ใช่/ไม่ใช่) + หมายเหตุ
+                let v = print_val(&data[key]);
+                let opts = f["options"].as_array().cloned().unwrap_or_else(|| vec![json!({ "value": "yes", "label": "ใช่" }), json!({ "value": "no", "label": "ไม่ใช่" })]);
+                let opts: Vec<Value> = opts.iter().map(|o| { let ov = print_val(&o["value"]); json!({ "label": o["label"].as_str().unwrap_or(&ov), "on": ov == v }) }).collect();
+                let note = f["noteKey"].as_str().map(|k| print_val(&data[k])).unwrap_or_default();
+                let no = f["no"].as_str().map(|n| format!("{n} ")).unwrap_or_default();
+                fields.push(json!({ "label": format!("{no}{label}"), "value": "", "options": opts, "other": note }));
+                continue;
+            }
             if key == "timeStart" { continue; }
             if key == "timeEnd" {
                 fields.push(json!({ "label": "เวลา", "value": format!("{} – {} น.", data["timeStart"].as_str().unwrap_or(""), data["timeEnd"].as_str().unwrap_or("")) }));
@@ -1104,9 +1513,31 @@ fn print_payload(cur: &Value, schema: &Value, origin: &str, token: &str) -> Valu
             fields.push(json!({ "label": label, "value": value }));
         }
     }
+    // ตารางทุกส่วนของแบบฟอร์ม (ยกเว้นรายชื่อผู้เข้าอบรมที่มีรูปแบบเฉพาะด้านล่าง)
+    let mut tables = Vec::new();
+    for sec in schema["table_sections"].as_array().cloned().unwrap_or_default() {
+        let key = sec["key"].as_str().unwrap_or("");
+        if key == "participants" { continue; }
+        let cols = sec["columns"].as_array().cloned().unwrap_or_default();
+        let head: Vec<Value> = cols.iter().map(|c| c["label"].clone()).collect();
+        let body: Vec<Value> = data[key].as_array().cloned().unwrap_or_default().iter().map(|r| {
+            Value::Array(cols.iter().map(|c| {
+                let ck = c["key"].as_str().unwrap_or("");
+                let raw = &r[ck];
+                let v = print_val(raw);
+                let label = c["options"].as_array().and_then(|os| os.iter().find(|o| print_val(&o["value"]) == v)).and_then(|o| o["label"].as_str()).map(String::from);
+                Value::String(match (c["type"].as_str().unwrap_or(""), label) {
+                    (_, Some(l)) => l,
+                    ("date", _) => th_date(&v),
+                    _ => v,
+                })
+            }).collect())
+        }).collect();
+        tables.push(json!({ "label": sec["label"], "columns": head, "rows": body, "minRows": sec["maxRows"].as_u64().unwrap_or(5).min(12) }));
+    }
     let mut columns = Vec::new();
     let mut rows = Vec::new();
-    if let Some(sec) = schema["table_sections"].as_array().and_then(|a| a.first()) {
+    if let Some(sec) = schema["table_sections"].as_array().and_then(|a| a.iter().find(|t| t["key"] == "participants")) {
         let cols = sec["columns"].as_array().cloned().unwrap_or_default();
         for c in &cols {
             if c["type"].as_str() == Some("signature") { columns.push(json!("ลายมือชื่อ")); }
@@ -1146,7 +1577,7 @@ fn print_payload(cur: &Value, schema: &Value, origin: &str, token: &str) -> Valu
     json!({
         "code": cur["formCode"], "rev": cur["formRev"], "title": schema["title"], "effective": schema["effective"],
         "refNo": cur["refNo"], "status": status_th, "watermark": watermark,
-        "fields": fields, "columns": columns, "rows": rows, "approvals": approvals,
+        "fields": fields, "columns": columns, "rows": rows, "tables": tables, "approvals": approvals,
         "qrText": format!("{}/#checkin={token}", origin.trim_end_matches('/')),
     })
 }
@@ -1319,18 +1750,27 @@ pub async fn seed(pool: &deadpool_postgres::Pool, docs_root: &PathBuf) {
             }
         }
     }
-    // schema จากไฟล์ ถ้ายังไม่มี
-    let schema_path = docs_root.join("eform").join("FM-HR-008.json");
-    if let Ok(text) = std::fs::read_to_string(&schema_path) {
-        if let Ok(v) = serde_json::from_str::<Value>(&text) {
-            let code = v["form_code"].as_str().unwrap_or("").to_string();
-            let rev = v["form_rev"].as_str().unwrap_or("").to_string();
-            let title = v["title"].as_str().unwrap_or("").to_string();
-            if !code.is_empty() {
-                let _ = client.execute(
-                    "INSERT INTO form_schemas(form_code,form_rev,title,body,updated_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
-                    &[&code, &rev, &title, &text, &now],
-                ).await;
+    // schema จากไฟล์ data/eform/FM-*.json — เพิ่มถ้ายังไม่มี · ปรับปรุงเมื่อไฟล์มี "schema_seq" ใหม่กว่าในฐานข้อมูล (แก้ตำแหน่งช่องบนต้นฉบับ)
+    let mut files: Vec<PathBuf> = std::fs::read_dir(docs_root.join("eform")).map(|d| d.filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).map(|n| n.starts_with("FM-") && n.ends_with(".json")).unwrap_or(false)).collect()).unwrap_or_default();
+    files.sort();
+    for path in files {
+        let Ok(text) = std::fs::read_to_string(&path) else { continue };
+        let Ok(v) = serde_json::from_str::<Value>(&text) else { eprintln!("  ⚠ schema เสียหาย: {}", path.display()); continue };
+        let code = v["form_code"].as_str().unwrap_or("").to_string();
+        let rev = v["form_rev"].as_str().unwrap_or("").to_string();
+        let title = v["title"].as_str().unwrap_or("").to_string();
+        if code.is_empty() { continue; }
+        let seq = v["schema_seq"].as_i64().unwrap_or(0);
+        let cur = client.query_opt("SELECT body FROM form_schemas WHERE form_code=$1 AND form_rev=$2", &[&code, &rev]).await.ok().flatten();
+        match cur {
+            None => { let _ = client.execute("INSERT INTO form_schemas(form_code,form_rev,title,body,updated_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING", &[&code, &rev, &title, &text, &now]).await; }
+            Some(r) => {
+                let old: Value = serde_json::from_str(&r.get::<_, String>(0)).unwrap_or(json!({}));
+                if seq > old["schema_seq"].as_i64().unwrap_or(0) {
+                    let _ = client.execute("UPDATE form_schemas SET title=$3,body=$4,updated_at=$5 WHERE form_code=$1 AND form_rev=$2", &[&code, &rev, &title, &text, &now]).await;
+                    println!("  ↻ ปรับ schema {code} {rev} เป็นชุดที่ {seq}");
+                }
             }
         }
     }
@@ -1391,9 +1831,11 @@ pub async fn print_with_steps(st: &S, id: i64, origin: &str) -> Result<String, S
     let schema = load_schema_rev(&client, cur["formCode"].as_str().unwrap_or(""), cur["formRev"].as_str().unwrap_or("")).await.unwrap_or(json!({}));
     let token = cur["checkinToken"].as_str().unwrap_or("").to_string();
     let mut payload = print_payload(&cur, &schema, origin, &token);
-    let steps = client.query("SELECT step,action,actor_name,actor_position,comment,at FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default();
+    let steps = client.query("SELECT step,action,actor_name,actor_position,comment,at,signature FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default();
+    let prep_sig = steps.iter().rev().find(|s| s.get::<_, String>(1) == "submit").map(|s| s.get::<_, String>(6)).unwrap_or_default();
     let mut approvals = vec![json!({
         "label": "ผู้จัดทำ",
+        "signature": prep_sig,
         "name": cur["preparedName"],
         "at": th_when(cur["submittedAt"].as_str().unwrap_or(cur["createdAt"].as_str().unwrap_or(""))),
         "comment": cur["preparedPosition"],
@@ -1404,7 +1846,7 @@ pub async fn print_with_steps(st: &S, id: i64, origin: &str) -> Result<String, S
         let step: String = s.get(0);
         let label = if step == "approve" { "ผู้อนุมัติ" } else { "ผู้ตรวจสอบ" };
         approvals.push(json!({
-            "label": label, "name": s.get::<_, String>(2), "at": th_when(&s.get::<_, String>(5)),
+            "label": label, "name": s.get::<_, String>(2), "at": th_when(&s.get::<_, String>(5)), "signature": s.get::<_, String>(6),
             "comment": format!("{} {}", s.get::<_, String>(3), s.get::<_, String>(4)).trim().to_string(),
         }));
     }
@@ -1414,4 +1856,34 @@ pub async fn print_with_steps(st: &S, id: i64, origin: &str) -> Result<String, S
     }
     payload["approvals"] = Value::Array(approvals);
     Ok(crate::formhtml::render(&payload))
+}
+
+#[cfg(test)]
+mod flow_tests {
+    use super::*;
+    fn r(s: &str, a: &str, who: &str) -> (String, String, String) { (s.into(), a.into(), who.into()) }
+    #[test]
+    fn steps_follow_flow() {
+        let flow = flow_steps(&json!({ "approval_flow": [{ "step": "review" }, { "step": "approve" }] }));
+        assert_eq!(flow, vec!["review", "approve"]);
+        assert_eq!(flow_steps(&json!({})), vec!["approve"]);
+        assert_eq!(current_step(&flow, &[r("submit", "submit", "P")]), ("review".into(), None));
+        assert_eq!(current_step(&flow, &[r("submit", "submit", "P"), r("review", "pass", "A")]), ("approve".into(), Some("A".into())));
+        // ส่งกลับแล้วส่งใหม่ — เริ่มขั้นแรกใหม่
+        let rows = [r("submit", "submit", "P"), r("review", "pass", "A"), r("approve", "return", "B"), r("submit", "submit", "P")];
+        assert_eq!(current_step(&flow, &rows), ("review".into(), None));
+    }
+}
+
+#[cfg(test)]
+mod sig_import_tests {
+    use super::name_key;
+
+    #[test]
+    fn name_key_ignores_titles_and_spaces() {
+        assert_eq!(name_key("นางสาว เกษชญา สุวรรณ์"), name_key("เกษชญา  สุวรรณ์"));
+        assert_eq!(name_key("นาย กวิน ตัณฑพฤกษ์ผล"), name_key("กวิน ตัณฑพฤกษ์ผล"));
+        assert_ne!(name_key("กวิน ตัณฑพฤกษ์ผล"), name_key("วิธิชัย ตัณฑพฤกษ์ผล"));
+        assert_eq!(name_key("น.ส. ทัศนีย์ ปานทอง"), name_key("ทัศนีย์ ปานทอง"));
+    }
 }

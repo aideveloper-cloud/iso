@@ -1,12 +1,17 @@
 <script>
-  import { onDestroy, onMount } from 'svelte'
+  import { onDestroy, onMount, createEventDispatcher } from 'svelte'
+  const dispatch = createEventDispatcher()
+  // หลังลงนาม/ส่ง/ยกเลิก: อัปเดตตัวนับบนหน้านี้และตัวเลขบนเมนู/กระดิ่งทันที
+  function counted() { api.formStats().then((x) => (stats = x)).catch(() => {}); dispatch('changed') }
   import * as XLSX from 'xlsx'
   import { api, bytesToB64 } from './lib/api.js'
-  import { DEPTS, DEPTNAME } from './lib/const.js'
+  import { DEPTS, DEPTNAME, MODULE_FORMS } from './lib/const.js'
   import Icon from './Icon.svelte'
+  import MyAccount from './MyAccount.svelte'
 
   export let launch = null
   export let me = null
+  export let focus = '' // เลขที่บันทึกที่ต้องเปิดทันที (จากงานของฉัน/กระดิ่ง)
 
   const STATUS = {
     draft: 'ร่าง', approve: 'รออนุมัติ', approved: 'อนุมัติแล้ว',
@@ -23,8 +28,18 @@
   const COL_CLASS = { employee: 'w-[110px]', signature: 'c w-[130px]', passfail: 'c w-[110px]', text: 'ef-txt' }
   const stepLabel = (s) => ({
     submit: 'ส่งอนุมัติ', return: 'ตีกลับ', cancel: 'ยกเลิก', amend: 'ขอแก้ไขบันทึก', import: 'นำเข้าจากเอกสารเดิม', create: 'สร้างบันทึก',
-    pass: s.step === 'approve' ? 'อนุมัติ' : 'ตรวจสอบผ่าน',
+    pass: flowLabel(s.step) ? flowLabel(s.step) + ' ผ่าน' : s.step === 'approve' ? 'อนุมัติ' : 'ตรวจสอบผ่าน',
   }[s.action] || s.action)
+  // ขั้นอนุมัติตาม approval_flow ของแบบฟอร์ม (เหมือน server: ขั้นแรกที่ยังไม่ผ่านนับจากการส่งครั้งล่าสุด)
+  const flowOf = () => ((schema?.approval_flow || []).map((f) => f.step).filter((x) => x !== 'submit').length ? (schema.approval_flow || []).filter((f) => f.step !== 'submit') : [{ step: 'approve', label: 'ผู้อนุมัติ' }])
+  const flowLabel = (step) => (schema?.approval_flow || []).find((f) => f.step === step)?.label || ''
+  function pendingStep() {
+    let passed = []
+    for (const st of rec?.steps || []) { if (st.action === 'submit' || st.action === 'return') passed = []; else if (st.action === 'pass') passed.push(st) }
+    const flow = flowOf()
+    const cur = flow.find((f) => !passed.some((p) => p.step === f.step)) || flow[flow.length - 1]
+    return { ...cur, prevActor: passed.length ? passed[passed.length - 1].actorCode : '' }
+  }
   const canWrite = () => me && me.role !== 'viewer'
   const isAdmin = () => me?.role === 'admin'
 
@@ -48,8 +63,6 @@
   let tq = ''
   let csv = ''
   let schemaText = ''
-  let pinOld = ''
-  let pinNew = ''
   let seenLaunch = 0
   let sigRow = -1
   let canvas
@@ -66,42 +79,95 @@
     ])
   }
 
+  // ใบที่ไม่มีชื่อเรื่อง แสดงชื่อแบบฟอร์มแทนรหัสซ้ำ ๆ
+  $: formName = Object.fromEntries((schemas || []).map((x) => [x.formCode, x.title]))
   async function load() {
     loading = true; err = ''
     try { await refreshLists() } catch (e) { err = e.message }
     loading = false
   }
-  onMount(load)
+  onMount(async () => {
+    await load()
+    if (focus) {
+      const f = focus; focus = ''
+      const hit = rows.find((r) => r.refNo === f) || (await api.formRecords({ q: f }).catch(() => [])).find((r) => r.refNo === f)
+      if (hit) openId(hit.id)
+    }
+  })
 
   async function openLaunch(l) {
     filter = { ...filter, form: l.code || '' }
     if (l.mode === 'list') { view = 'list'; rec = null; await load(); return }
     if (!canWrite()) { err = 'สิทธิ์นี้ดูได้อย่างเดียว'; return }
+    await leaveRec()
     view = 'list'
     const { ok, body } = await api.formCreate(l.code)
     if (!ok) { err = body.error || 'เปิดฟอร์มไม่ได้'; return }
-    openRec(body)
+    await openRec(body)
+    fresh = true
+  }
+
+  // ใบร่างที่เพิ่งเปิดแล้วยังไม่ได้กรอกอะไร — ออกจากใบแล้วทิ้งให้อัตโนมัติ ไม่ให้มี DRAFT ว่างค้างในรายการ
+  let fresh = false
+  const neverSent = (r) => r && r.status === 'draft' && (r.refNo || '').startsWith('DRAFT-') && !r.submittedAt
+  async function leaveRec() {
+    const r = rec
+    if (!r) return
+    if (fresh && !dirty && neverSent(r) && !(r.files || []).length) await api.formDiscard(r.id).catch(() => {})
+    else if (dirty && editable()) await save(true)
+    fresh = false
+  }
+  async function backToList(v = 'list') { await leaveRec(); view = v; rec = null; load() }
+  async function discardDraft() {
+    if (!confirm('ทิ้งใบร่างนี้? ข้อมูลที่กรอกไว้จะถูกลบ')) return
+    const { ok, body } = await api.formDiscard(rec.id)
+    if (!ok) { err = body.error || 'ทิ้งใบร่างไม่ได้'; return }
+    fresh = false; dirty = false
+    view = 'list'; rec = null; msg = 'ทิ้งใบร่างแล้ว'; load()
   }
   $: if (launch && launch.n && launch.n !== seenLaunch) { seenLaunch = launch.n; openLaunch(launch) }
 
   function blankFrom(sc) {
-    const d = { participants: [] }
+    const d = {}
     for (const f of sc.header_fields || []) {
+      if (f.type === 'section') continue
+      if (f.noteKey) d[f.noteKey] = ''
       d[f.key] = f.type === 'checkbox' ? [] : ''
       if (f.otherKey) d[f.otherKey] = ''
     }
+    for (const t of sc.table_sections || []) d[t.key || 'participants'] = t.key && t.key !== 'participants'
+      ? (t.presetRows?.length ? t.presetRows.map((r) => ({ ...blankRow(t), ...r })) : Array.from({ length: t.minRows || 0 }, () => blankRow(t))) : []
+    for (const f of sc.header_fields || []) if (f.type === 'lookup' && f.multiple) d[f.key] = []
     return d
+  }
+  // ตารางทั่วไป (ไม่ใช่รายชื่อผู้เข้าอบรม): แถวว่างตามคอลัมน์
+  const tkey = (sec) => sec.key || 'participants'
+  const isPeople = (sec) => tkey(sec) === 'participants'
+  function blankRow(sec) { return Object.fromEntries((sec.columns || []).map((c) => [c.key, c.type === 'check' ? false : ''])) }
+  function addGenRow(sec) { const k = tkey(sec); data[k] = [...(data[k] || []), blankRow(sec)]; data = data; dirty = true }
+  function delGenRow(sec, i) { const k = tkey(sec); data[k] = data[k].filter((_, n) => n !== i); data = data; dirty = true }
+  $: hasTemplate = !!schema?.template
+  let showOriginal = true
+  /** ใบนี้แสดงบนต้นฉบับได้ไหม — null = กำลังตรวจ · {usable, reason} */
+  let orig = null
+  $: origOk = hasTemplate && orig?.usable === true
+  async function checkOriginal(id) {
+    orig = null
+    try { const r = await fetch(`/api/forms/records/${id}/original/status`); orig = r.ok ? await r.json() : { usable: false, reason: '' } }
+    catch (e) { orig = { usable: false, reason: '' } }
   }
 
   async function openRec(body) {
+    msg = ''
     rec = body
     schema = body.schema
     data = body.data && Object.keys(body.data).length ? body.data : blankFrom(schema || {})
-    if (!data.participants) data.participants = []
+    for (const t of schema?.table_sections || []) if (!Array.isArray(data[tkey(t)])) data[tkey(t)] = []
     dirty = false
     view = editable() ? 'edit' : 'view'
+    if (schema?.template) checkOriginal(body.id); else orig = null
     places = await api.formPlaces(body.formCode).catch(() => [])
-    msg = ''
+    loadLookups(schema)
   }
 
   async function openId(id) {
@@ -118,11 +184,12 @@
     const { ok, body } = await api.formSave(rec.id, data)
     if (!ok) { if (!silent) err = body.error || 'บันทึกไม่ได้'; return }
     dirty = false
+    fresh = false
     if (!silent) msg = 'บันทึกร่างแล้ว'
   }
 
   const timer = setInterval(() => { if (dirty && view === 'edit') save(true) }, 30000)
-  onDestroy(() => clearInterval(timer))
+  onDestroy(() => { clearInterval(timer); leaveRec() })
 
   function setField(key, value) { data = { ...data, [key]: value }; dirty = true; msg = '' }
   function toggleCheck(key, value) {
@@ -176,7 +243,7 @@
       err = m
       return
     }
-    openRec(body)
+    openRec(body); counted()
     msg = 'ส่งอนุมัติแล้ว ' + body.refNo
   }
 
@@ -190,18 +257,34 @@
     msg = `ย้ายไปแบบฟอร์ม ${body.formRev} แล้ว — ตรวจข้อมูลแล้วจึงส่ง`
   }
 
+  // ลงนามผ่านขั้น: แสดงลายเซ็นที่จะใช้ + ยืนยัน PIN
+  let signing = false, signPin = '', signErr = '', signBusy = false, mySig = null, showAccount = false
+  async function openSign() {
+    signing = true; signPin = ''; signErr = ''
+    const { ok, body } = await api.signatureGet()
+    mySig = ok ? body.image || '' : ''
+  }
+  async function confirmSign() {
+    if (!/^\d{6}$/.test(signPin.trim())) { signErr = 'กรอก PIN 6 หลักเพื่อยืนยันการลงนาม'; return }
+    signBusy = true
+    const { ok, body } = await api.formAct(rec.id, 'pass', reason, signPin.trim())
+    signBusy = false
+    if (!ok) { signErr = body.error || 'ลงนามไม่สำเร็จ'; return }
+    signing = false; reason = ''; openRec(body); counted()
+  }
   async function act(action) {
+    if (action === 'pass') { openSign(); return }
     if (action === 'return' && !reason.trim()) { err = 'กรุณาระบุเหตุผล'; return }
     const { ok, body } = await api.formAct(rec.id, action, reason)
     if (!ok) { err = body.error || 'ทำรายการไม่ได้'; return }
-    reason = ''; openRec(body)
+    reason = ''; openRec(body); counted()
   }
 
   async function doReason() {
     const fn = showReason === 'cancel' ? api.formCancel : api.formAmend
     const { ok, body } = await fn(rec.id, reason)
     if (!ok) { err = body.error || 'ทำรายการไม่ได้'; return }
-    showReason = ''; reason = ''; openRec(body)
+    showReason = ''; reason = ''; openRec(body); counted()
   }
 
   async function onFile(e) {
@@ -211,6 +294,7 @@
     const buf = new Uint8Array(await f.arrayBuffer())
     const { ok, body } = await api.formFile(rec.id, f.name, bytesToB64(buf))
     if (!ok) { err = body.error || 'แนบไฟล์ไม่ได้'; return }
+    fresh = false
     openRec(await api.formGet(rec.id))
   }
 
@@ -254,11 +338,6 @@
     msg = ok ? 'บันทึก schema แล้ว' : (body.error || 'บันทึกไม่ได้')
     if (ok) schemas = await api.schemas()
   }
-  async function changePin() {
-    const { ok, body } = await api.changePin(pinOld, pinNew)
-    msg = ok ? 'เปลี่ยน PIN แล้ว กรุณาเข้าสู่ระบบใหม่' : (body.error || 'เปลี่ยนไม่ได้')
-    if (ok) { localStorage.removeItem('isoToken'); location.reload() }
-  }
 
   function startSign(i) {
     sigRow = i
@@ -279,8 +358,80 @@
     data = data; dirty = true; sigRow = -1
   }
 
+  // ---- ตัวเลือกจากรายการในระบบ (แผนก พนักงาน ผู้ขาย เครื่องมือวัด เอกสาร) และรายการที่ผู้ดูแลจัดการ (list:product …) ----
+  let lookups = {}
+  async function loadLookups(sc) {
+    const srcs = new Set()
+    for (const f of sc?.header_fields || []) if (f.source) srcs.add(f.source)
+    for (const t of sc?.table_sections || []) for (const c of t.columns || []) if (c.source) srcs.add(c.source)
+    if (!srcs.size) { lookups = {}; return }
+    try { lookups = await api.formLookup([...srcs]) } catch (e) { lookups = {} }
+  }
+  // ประกาศแบบ reactive — เมื่อโหลดรายการเสร็จ ฟังก์ชันเปลี่ยนตัว หน้าจอจึงวาดตัวเลือกใหม่
+  $: optsOf = (f) => lookups[f.source] || []
+  $: inList = (f, v) => (lookups[f.source] || []).some((o) => o.value === v)
+  // เลือกจากรายการในแถวตาราง — คัดลอกข้อมูลเสริมไปคอลัมน์อื่น (เช่น พนักงาน → ตำแหน่ง/แผนก)
+  // ตัวเลือกที่ชื่อซ้ำกัน (เช่น เครื่องมือวัดชื่อเดียวกันหลายเครื่อง) แยกด้วยรหัส — เก็บรหัสไว้ใน _<คีย์>_ref
+  const refOf = (o) => o.code || o.value
+  function selIndex(list, val, ref) {
+    if (!val) return ''
+    let i = ref ? list.findIndex((o) => refOf(o) === ref && o.value === val) : -1
+    if (i < 0) i = list.findIndex((o) => o.value === val)
+    return i < 0 ? '__cur' : String(i)
+  }
+  function pickCell(sec, row, c, sel) {
+    const list = lookups[c.source] || []
+    if (sel === '__other') {
+      const t = prompt(`${c.label} — ระบุเอง`, row[c.key] && !list.some((o) => o.value === row[c.key]) ? row[c.key] : '')
+      if (t == null) { data = data; return }
+      row[c.key] = t.trim(); delete row[`_${c.key}_ref`]
+    } else if (sel === '' || sel === '__cur') {
+      if (sel === '') { row[c.key] = ''; delete row[`_${c.key}_ref`] }
+    } else {
+      const it = list[Number(sel)]
+      row[c.key] = it.value; row[`_${c.key}_ref`] = refOf(it)
+      if (c.fill) for (const [col, attr] of Object.entries(c.fill)) row[col] = it[attr] ?? row[col]
+    }
+    data = data; dirty = true
+  }
+  function pickField(f, sel) {
+    const it = optsOf(f)[Number(sel)]
+    if (!it) { setField(f.key, ''); return }
+    setField(f.key, it.value); setField(`_${f.key}_ref`, refOf(it))
+    if (f.fill) for (const [k, attr] of Object.entries(f.fill)) setField(k, it[attr] ?? data[k])
+  }
+  function toggleMulti(f, v) {
+    const cur = Array.isArray(data[f.key]) ? data[f.key] : []
+    setField(f.key, cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v])
+  }
+  let otherOn = {}
+  // ปุ่มติ๊กในตาราง: ตัวเลือกที่ขึ้นต้นด้วยสัญลักษณ์ (✓ ✗ © ○ …) แสดงเฉพาะสัญลักษณ์ — ชื่อเต็มอยู่ใน tooltip
+  function shortOpt(o) {
+    const l = String(o?.short ?? o?.label ?? o)
+    const m = l.match(/^([^\p{L}\p{N}\s]{1,2})\s+\S/u)
+    return m ? m[1] : l
+  }
+
+  // ---- รายการตัวเลือก (ผู้ดูแลแก้ไข · ทุกคนดูได้) ----
+  let listsOpen = false, listsData = [], listsCanEdit = false, listEdit = null, listErr = '', listMsg = ''
+  async function openLists() {
+    listsOpen = true; listErr = ''; listMsg = ''; listEdit = null
+    try { const r = await api.formLists(); listsData = r.lists || []; listsCanEdit = !!r.canEdit } catch (e) { listErr = e.message }
+  }
+  function editList(l) { listEdit = { key: l.key, label: l.label, note: l.note || '', text: (l.items || []).join('\n'), isNew: false }; listErr = ''; listMsg = '' }
+  function newList() { listEdit = { key: '', label: '', note: '', text: '', isNew: true }; listErr = ''; listMsg = '' }
+  async function saveList() {
+    const key = (listEdit.key || '').trim()
+    if (!/^[a-z0-9_]{1,40}$/.test(key)) { listErr = 'รหัสรายการใช้ a-z 0-9 _ เท่านั้น เช่น product'; return }
+    const items = listEdit.text.split('\n').map((x) => x.trim()).filter(Boolean)
+    const { ok, body } = await api.formListSave(key, { label: listEdit.label, note: listEdit.note, items })
+    if (!ok) { listErr = body.error || 'บันทึกไม่สำเร็จ'; return }
+    listsData = body.lists || []; listMsg = `บันทึก "${listEdit.label || key}" แล้ว · ${items.length} รายการ`; listEdit = null
+  }
+
   function fieldText(f) {
     const v = data[f.key]
+    if (f.type === 'lookup') return Array.isArray(v) ? v.join(', ') : v || ''
     const other = f.otherKey && data[f.otherKey] ? ` (${data[f.otherKey]})` : ''
     if (f.type === 'date') return v ? thDate(v) : ''
     if (f.type === 'checkbox') return (v || []).map((x) => optLabel(f, x)).join(', ') + other
@@ -293,23 +444,26 @@
   }
 </script>
 
-<div class="cat-head">
-  <h2 class="cat-title inline-flex items-center gap-2"><Icon name="clipboard-list" size={20} /> บันทึกแบบฟอร์ม</h2>
-  <p class="cat-desc">กรอกแบบฟอร์มควบคุมแยกจากไฟล์ต้นฉบับ · เลขที่ออกตอนส่งอนุมัติ · ผู้จัดทำมาจากบัญชีที่เข้าสู่ระบบ</p>
+<div class="cat-head has-act">
+  <div class="min-w-0">
+    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="clipboard-list" size={20} /> บันทึกแบบฟอร์ม</h2>
+    <p class="cat-desc">กรอกแบบฟอร์มควบคุมแยกจากไฟล์ต้นฉบับ · เลขที่ออกตอนส่งอนุมัติ · ผู้จัดทำมาจากบัญชีที่เข้าสู่ระบบ</p>
+  </div>
+  <div class="cat-act">{#if canWrite()}<select class="form-new" aria-label="กรอกแบบฟอร์มใหม่" on:change={(e) => { const c = e.currentTarget.value; e.currentTarget.value = ''; if (!c) return; if (MODULE_FORMS[c]) dispatch('goto', { tab: MODULE_FORMS[c][0] }); else openLaunch({ code: c, mode: 'new', n: Date.now() }) }}>
+      <option value="">＋ กรอกแบบฟอร์มใหม่…</option>
+      {#each schemas.filter((s) => !MODULE_FORMS[s.formCode]) as s}<option value={s.formCode}>{s.formCode} · {s.title}</option>{/each}
+      <optgroup label="บันทึกในเมนูของระบบ (เลือกแล้วพาไปเมนูนั้น)">
+        {#each schemas.filter((s) => MODULE_FORMS[s.formCode]) as s}<option value={s.formCode}>{s.formCode} · {s.title} → {MODULE_FORMS[s.formCode][1]}</option>{/each}
+      </optgroup>
+    </select>{/if}</div>
 </div>
 
 <div class="type-tabs">
-  <button class="type-tab {view === 'list' ? 'active' : ''}" on:click={() => { view = 'list'; rec = null; load() }}>รายการ</button>
-  <button class="type-tab {view === 'pending' ? 'active' : ''}" on:click={() => { view = 'pending'; rec = null; load() }}>งานรอฉัน <span class="tt-n">{stats.pending}</span></button>
+  <button class="type-tab {view === 'list' ? 'active' : ''}" on:click={() => backToList('list')}>รายการ</button>
+  <button class="type-tab {view === 'pending' ? 'active' : ''}" on:click={() => backToList('pending')}>งานรอฉัน <span class="tt-n">{stats.pending}</span></button>
   <button class="type-tab" on:click={() => { view = 'training'; loadTraining() }}>ประวัติอบรม FM-HR-007</button>
   {#if isAdmin()}<button class="type-tab {view === 'admin' ? 'active' : ''}" on:click={() => (view = 'admin')}>จัดการ</button>{/if}
   <span class="flex-1"></span>
-  {#if view === 'list' && canWrite()}
-    <select class="dept-chip" on:change={(e) => { const c = e.currentTarget.value; if (c) openLaunch({ code: c, mode: 'new', n: Date.now() }); e.currentTarget.value = '' }}>
-      <option value="">กรอกแบบฟอร์มใหม่</option>
-      {#each schemas as s}<option value={s.formCode}>{s.formCode} · {s.title}</option>{/each}
-    </select>
-  {/if}
 </div>
 
 <div class="dept-chips">
@@ -323,8 +477,8 @@
 
 {#if view === 'list' || view === 'pending'}
   {#if view === 'list'}
-    <div class="grid gap-2 md:grid-cols-4 mb-3">
-      <input class="border border-line rounded-lg px-3 py-2" placeholder="ค้นหาเลขที่ / เรื่อง / ผู้จัดทำ" bind:value={filter.q} on:change={load} />
+    <div class="grid gap-2 grid-cols-2 md:grid-cols-4 mb-3">
+      <input class="border border-line rounded-lg px-3 py-2 col-span-2 md:col-span-1" placeholder="ค้นหาเลขที่ / เรื่อง / ผู้จัดทำ" bind:value={filter.q} on:change={load} />
       <select class="border border-line rounded-lg px-3 py-2" bind:value={filter.form} on:change={load}>
         <option value="">ทุกแบบฟอร์ม</option>
         {#each schemas as s}<option value={s.formCode}>{s.formCode}</option>{/each}
@@ -333,7 +487,8 @@
         <option value="">ทุกสถานะ</option>
         {#each Object.entries(STATUS) as [k, lab]}<option value={k}>{lab}</option>{/each}
       </select>
-      <button class="mbtn gh" on:click={exportXlsx}>ส่งออก Excel</button>
+      <button class="mbtn gh desk-only" on:click={exportXlsx}>ส่งออก Excel</button>
+      <button class="mbtn gh desk-only" on:click={openLists}>รายการตัวเลือก</button>
     </div>
   {/if}
   {#if loading}
@@ -345,7 +500,7 @@
       {#each rows as r (r.id)}
         <div class="act-card" role="button" tabindex="0" on:click={() => openId(r.id)} on:keydown={(e) => e.key === 'Enter' && openId(r.id)}>
           <div class="ac-top"><span class="ac-ref">{r.refNo}</span><span class="flex-1"></span><span class="status-badge">{STATUS[r.status] || r.status}</span></div>
-          <div class="ac-title">{r.title || r.formCode}</div>
+          <div class="ac-title">{r.title || formName[r.formCode] || r.formCode}</div>
           <div class="ac-meta">
             <span>{r.formCode}</span>
             {#if r.trainDate}<span>{thDate(r.trainDate)}</span>{/if}
@@ -359,7 +514,7 @@
 {:else if view === 'edit' || view === 'view'}
   {#if rec}
     <div class="flex flex-wrap items-center gap-2 mb-3">
-      <button class="mbtn gh" on:click={() => { view = 'list'; rec = null; load() }}>กลับรายการ</button>
+      <button class="mbtn gh" on:click={() => backToList('list')}>กลับรายการ</button>
       <b>{rec.refNo}</b>
       <span class="status-badge">{STATUS[rec.status]}</span>
       {#if rec.revNo > 1}<span class="note">ฉบับแก้ครั้งที่ {rec.revNo}</span>{/if}
@@ -378,7 +533,32 @@
       </div>
     {/if}
 
-    {#if schema}
+    {#if schema && hasTemplate && orig && !orig.usable}
+      <div class="ef-origbar warn">
+        <Icon name="alert-triangle" size={15} />
+        <span>ตอนนี้ยังแสดงบนเอกสารต้นฉบับ {schema.form_code} ไม่ได้ เพราะไฟล์ต้นฉบับฉบับใช้งานเปลี่ยนไปจากที่ใช้วางตำแหน่งช่อง — แสดงเป็นแบบฟอร์มมาตรฐานแทน (กด “พิมพ์ / PDF” ได้ตามปกติ)
+          {#if isAdmin()}<br /><b>ผู้ดูแล:</b> ไปที่แท็บ “จัดการ” → ตรวจแม่แบบ {schema.form_code} → เปิดตัวอย่าง แล้วกดยืนยัน{/if}</span>
+      </div>
+    {:else if schema && hasTemplate}
+      <div class="ef-origbar">
+        <Icon name="file-text" size={15} />
+        {#if editable()}<span>กรอกในแบบฟอร์มด้านล่าง — ระบบเติมลงต้นฉบับ {schema.form_code} {schema.form_rev} ให้เมื่อแสดง/พิมพ์</span>
+        {:else}<span>แสดงบนเอกสารต้นฉบับ {schema.form_code} {schema.form_rev}</span>{/if}
+        <span class="flex-1"></span>
+        {#if origOk}
+          {#if !editable()}<button class="mbtn gh" on:click={() => (showOriginal = !showOriginal)}>{showOriginal ? 'ดูแบบฟอร์มกรอก' : 'ดูเอกสารต้นฉบับ'}</button>{/if}
+          <a class="mbtn gh" href={`/api/forms/records/${rec.id}/original`} target="_blank" rel="noopener">เปิด PDF</a>
+          <a class="mbtn gh" href={`/api/forms/records/${rec.id}/original?format=${schema.template.file}`}>ดาวน์โหลด .{schema.template.file}</a>
+        {/if}
+      </div>
+    {/if}
+    {#if schema && origOk && !editable() && showOriginal}
+      {#key rec.id + ':' + rec.status + ':' + (rec.steps || []).length}
+        <iframe class="ef-orig" title="เอกสารต้นฉบับ" src={`/api/forms/records/${rec.id}/original#view=FitH`}></iframe>
+      {/key}
+    {:else if schema && hasTemplate && !orig && !editable()}
+      <div class="loadwrap"><span class="spin"></span><p class="mnote">กำลังเตรียมเอกสารต้นฉบับ…</p></div>
+    {:else if schema}
       <div class="ef-paper">
         <header class="ef-head">
           <img class="ef-logo" src="/kg-logo.jpg" alt="K Garden" />
@@ -396,10 +576,51 @@
 
         <div class="ef-fields">
           {#each schema.header_fields || [] as f}
-            <div class="ef-field" style="grid-column: span {FIELD_SPAN[f.type] || 3}">
+            {#if f.type === 'section'}<div class="ef-section">{f.label}</div>
+            {:else if f.type === 'checkitem'}
+              <div class="ef-check-row">
+                <span class="ef-ci-no">{f.no || ''}</span>
+                <span class="ef-ci-label">{f.label}{#if f.required && editable()} <em>*</em>{/if}</span>
+                <span class="ef-ci-opts">
+                  {#each f.options || [{ value: 'yes', label: 'ใช่' }, { value: 'no', label: 'ไม่ใช่' }] as o}
+                    <button type="button" class="ef-ci-btn" class:on={data[f.key] === o.value} class:neg={o.value === 'no' || o.value === 'fail'} disabled={!editable()}
+                      on:click={() => setField(f.key, data[f.key] === o.value ? '' : o.value)}>{data[f.key] === o.value ? '☑' : '☐'} {o.label}</button>
+                  {/each}
+                </span>
+                {#if f.noteKey}
+                  {#if editable()}<input class="ef-in ef-ci-note" placeholder={f.noteLabel || 'ข้อสังเกต'} value={data[f.noteKey] || ''} on:input={(e) => setField(f.noteKey, e.currentTarget.value)} />
+                  {:else}<span class="ef-ci-note note">{data[f.noteKey] || ''}</span>{/if}
+                {/if}
+              </div>
+            {:else}
+            <div class="ef-field" style="grid-column: span {f.span || FIELD_SPAN[f.type] || 3}">
               <span class="ef-label">{f.label}{#if f.required && editable()} <em>*</em>{/if}</span>
               {#if !editable()}
                 <div class="ef-val">{fieldText(f) || '—'}</div>
+              {:else if f.type === 'lookup' && f.multiple}
+                <div class="ef-opts">
+                  {#each optsOf(f) as o}
+                    {@const on = (data[f.key] || []).includes(o.value)}
+                    <label class="ef-chip" class:on><input type="checkbox" checked={on} on:change={() => toggleMulti(f, o.value)} /><span class="ef-mark checkbox"></span>{o.label}</label>
+                  {:else}<span class="note">ยังไม่มีรายการ — ผู้ดูแลเพิ่มได้ที่ "รายการตัวเลือก"</span>{/each}
+                </div>
+              {:else if f.type === 'lookup'}
+                {@const other = otherOn[f.key] || (data[f.key] && !inList(f, data[f.key]))}
+                {#if !optsOf(f).length && f.allowOther !== false}
+                  <!-- รายการตัวเลือกยังว่าง (เช่น ลูกค้า) — ให้พิมพ์ได้เลย ไม่ต้องเลือก "อื่น ๆ" ก่อน -->
+                  <input class="ef-in" placeholder="พิมพ์ระบุ" value={data[f.key] || ''} on:input={(e) => setField(f.key, e.currentTarget.value)} />
+                {:else}
+                <select class="ef-in" value={other ? '__other' : selIndex(optsOf(f), data[f.key], data[`_${f.key}_ref`])} on:change={(e) => { const v = e.currentTarget.value; if (v === '__other') { otherOn = { ...otherOn, [f.key]: true }; setField(f.key, '') } else { otherOn = { ...otherOn, [f.key]: false }; pickField(f, v) } }}>
+                  <option value="">— เลือก —</option>
+                  {#each optsOf(f) as o, i}<option value={String(i)}>{o.label}</option>{/each}
+                  {#if f.allowOther !== false}<option value="__other">อื่น ๆ (ระบุเอง)</option>{/if}
+                </select>
+                {#if other}<input class="ef-in ef-other" placeholder="ระบุ" value={data[f.key] || ''} on:input={(e) => setField(f.key, e.currentTarget.value)} />{/if}
+                {/if}
+              {:else if f.type === 'textarea'}
+                <textarea class="ef-in" rows="3" value={data[f.key] || ''} on:input={(e) => setField(f.key, e.currentTarget.value)}></textarea>
+              {:else if f.type === 'number'}
+                <input class="ef-in" inputmode="decimal" value={data[f.key] ?? ''} on:input={(e) => setField(f.key, e.currentTarget.value)} />
               {:else if f.type === 'date'}
                 <input class="ef-in" type="date" value={data[f.key] || ''} on:input={(e) => setField(f.key, e.currentTarget.value)} />
               {:else if f.type === 'time'}
@@ -428,13 +649,14 @@
                 <input class="ef-in" value={data[f.key] || ''} on:input={(e) => setField(f.key, e.currentTarget.value)} />
               {/if}
             </div>
+            {/if}
           {/each}
         </div>
 
         {#each schema.table_sections || [] as sec}
           <div class="ef-sec">
             <div class="ef-sec-h">
-              <b>{sec.label}</b><span class="ef-count">{(data.participants || []).length} คน</span>
+              <b>{sec.label}</b><span class="ef-count">{(data[tkey(sec)] || []).length} {isPeople(sec) ? 'คน' : 'แถว'}{#if sec.maxRows} / สูงสุด {sec.maxRows}{/if}</span>
               <span class="flex-1"></span>
               {#if editable()}
                 {#if sec.deptFill}
@@ -444,7 +666,8 @@
                   </select>
                 {/if}
                 {#if sec.copyPrevious}<button class="mbtn gh" on:click={copyPrev}>คัดลอกรายชื่อครั้งก่อน</button>{/if}
-                <button class="mbtn accent inline-flex items-center gap-1" on:click={addRow}><Icon name="plus" size={14} /> เพิ่มแถว</button>
+                {#if !sec.fixedRows}<button class="mbtn accent inline-flex items-center gap-1" disabled={sec.maxRows && (data[tkey(sec)] || []).length >= sec.maxRows}
+                  on:click={() => (isPeople(sec) ? addRow() : addGenRow(sec))}><Icon name="plus" size={14} /> เพิ่มแถว</button>{/if}
               {/if}
             </div>
             <div class="overflow-x-auto">
@@ -455,7 +678,7 @@
                   {#if editable()}<th class="w-[40px]"></th>{/if}
                 </tr></thead>
                 <tbody>
-                  {#each data.participants || [] as row, i}
+                  {#each data[tkey(sec)] || [] as row, i}
                     <tr>
                       <td class="c">{i + 1}</td>
                       {#each sec.columns as c}
@@ -465,6 +688,8 @@
                               {#if row.signature}<img alt="ลายมือชื่อ" src={row.signature} class="ef-sig" />{:else if row.attendedAt}<span class="ef-ok">เช็คอินแล้ว</span>{:else}—{/if}
                             {:else if c.type === 'passfail'}
                               {#if row.result === 'pass'}<span class="ef-pass">✓ ผ่าน</span>{:else if row.result === 'fail'}<span class="ef-fail">✗ ไม่ผ่าน</span>{:else}—{/if}
+                            {:else if c.type === 'check'}{row[c.key] ? '☑' : '☐'}
+                            {:else if c.type === 'date'}{row[c.key] ? thDate(row[c.key]) : ''}
                             {:else}{row[c.key] || ''}{/if}
                           {:else if c.type === 'employee'}
                             <input class="ef-cell" placeholder="รหัส" bind:value={row.empCode} on:change={() => onEmp(i)} />
@@ -474,15 +699,37 @@
                             <button class="ef-signbtn" class:done={row.signature || row.attendedAt} on:click={() => startSign(i)}>
                               {#if row.signature}<img alt="" src={row.signature} class="ef-sig" />{:else if row.attendedAt}เช็คอินแล้ว{:else}<Icon name="pen-line" size={13} /> เซ็นชื่อ{/if}
                             </button>
+                          {:else if c.readonly}
+                            <span class="ef-ro">{row[c.key] || ''}</span>
+                          {:else if c.type === 'check'}
+                            <input type="checkbox" class="ef-check" bind:checked={row[c.key]} on:change={() => (dirty = true)} />
+                          {:else if c.type === 'lookup'}
+                            {@const sel = selIndex(lookups[c.source] || [], row[c.key], row[`_${c.key}_ref`])}
+                            <select class="ef-cell" value={sel} on:change={(e) => pickCell(sec, row, c, e.currentTarget.value)}>
+                              <option value="">—</option>
+                              {#each lookups[c.source] || [] as o, i}<option value={String(i)}>{o.label}</option>{/each}
+                              {#if sel === '__cur'}<option value="__cur">{row[c.key]}</option>{/if}
+                              {#if c.allowOther !== false}<option value="__other">อื่น ๆ (ระบุเอง)…</option>{/if}
+                            </select>
+                          {:else if c.type === 'select' && (c.options || []).length <= 4 && !c.dropdown}
+                            <span class="ef-tick">{#each c.options || [] as o}{@const ov = o.value ?? o}<button type="button" title={o.label ?? o} class:on={row[c.key] === ov} on:click={() => { row[c.key] = row[c.key] === ov ? '' : ov; data = data; dirty = true }}>{shortOpt(o)}</button>{/each}</span>
+                          {:else if c.type === 'select'}
+                            <select class="ef-cell" bind:value={row[c.key]} on:change={() => (dirty = true)}><option value="">—</option>{#each c.options || [] as o}<option value={o.value ?? o}>{o.label ?? o}</option>{/each}</select>
+                          {:else if c.type === 'date'}
+                            <input class="ef-cell" type="date" bind:value={row[c.key]} on:input={() => (dirty = true)} />
+                          {:else if c.type === 'time'}
+                            <input class="ef-cell" type="time" bind:value={row[c.key]} on:input={() => (dirty = true)} />
+                          {:else if c.type === 'number'}
+                            <input class="ef-cell" inputmode="decimal" bind:value={row[c.key]} on:input={() => (dirty = true)} />
                           {:else}
                             <input class="ef-cell" bind:value={row[c.key]} on:input={() => (dirty = true)} />
                           {/if}
                         </td>
                       {/each}
-                      {#if editable()}<td class="c"><button class="ef-del" title="ลบแถว" on:click={() => delRow(i)}><Icon name="x" size={14} /></button></td>{/if}
+                      {#if editable()}<td class="c">{#if !sec.fixedRows}<button class="ef-del" title="ลบแถว" on:click={() => (isPeople(sec) ? delRow(i) : delGenRow(sec, i))}><Icon name="x" size={14} /></button>{/if}</td>{/if}
                     </tr>
                   {:else}
-                    <tr><td class="ef-empty" colspan={sec.columns.length + (editable() ? 2 : 1)}>ยังไม่มีรายชื่อ{#if editable()} — กด “เพิ่มแถว” หรือ “เพิ่มทั้งแผนก”{/if}</td></tr>
+                    <tr><td class="ef-empty" colspan={sec.columns.length + (editable() ? 2 : 1)}>{isPeople(sec) ? 'ยังไม่มีรายชื่อ' : 'ยังไม่มีรายการ'}{#if editable()} — กด “เพิ่มแถว”{#if sec.deptFill} หรือ “เพิ่มทั้งแผนก”{/if}{/if}</td></tr>
                   {/each}
                 </tbody>
               </table>
@@ -506,7 +753,7 @@
         {#if editable()}<button class="mbtn gh mt-2" on:click={() => fileInput.click()}>แนบไฟล์</button><input bind:this={fileInput} type="file" class="hidden" on:change={onFile} />{/if}
       </section>
 
-      {#if rec.checkinUrl && editable() || (rec.status === 'approve' || rec.status === 'approved')}
+      {#if (schema?.table_sections || []).some((t) => (t.key || 'participants') === 'participants') && (rec.checkinUrl && editable() || rec.status === 'approve' || rec.status === 'approved')}
         <section class="ef-card">
           <h4><Icon name="layout-grid" size={14} /> QR เช็คอินผู้เข้าอบรม</h4>
           <div class="w-32">{@html rec.checkinQr || ''}</div>
@@ -519,7 +766,7 @@
         {#if (rec.steps || []).length}
           <ol class="ef-steps">
             {#each rec.steps as s}
-              <li class="s-{s.action}"><b>{stepLabel(s)}</b> · {s.actorName}<span class="note"> · {s.at?.slice(0, 16).replace('T', ' ')}</span>{#if s.comment}<div class="note">“{s.comment}”</div>{/if}</li>
+              <li class="s-{s.action}"><b>{stepLabel(s)}</b> · {s.actorName}<span class="note"> · {s.at?.slice(0, 16).replace('T', ' ')}</span>{#if s.signature}<img class="ef-sig" src={s.signature} alt="ลายเซ็น {s.actorName}" />{/if}{#if s.comment}<div class="note">“{s.comment}”</div>{/if}</li>
             {/each}
           </ol>
         {:else}<p class="note">ยังไม่ได้ส่งอนุมัติ</p>{/if}
@@ -534,16 +781,18 @@
         <button class="mbtn gh" on:click={() => save(false)}>บันทึกร่าง</button>
         <button class="mbtn accent" on:click={submitRec}>ส่งอนุมัติ</button>
       {/if}
-      {#if rec.status === 'approve' && (me.role === 'approver' || isAdmin()) && (isAdmin() || rec.preparedBy !== me.empCode)}
+      {#if rec.status === 'approve'}<span class="note">รอขั้น: <b>{pendingStep().label || 'ผู้อนุมัติ'}</b></span>{/if}
+      {#if rec.status === 'approve' && (me.role === 'approver' || isAdmin()) && (isAdmin() || (rec.preparedBy !== me.empCode && pendingStep().prevActor !== me.empCode))}
         <input class="ef-in max-w-[360px]" placeholder="ความเห็น / เหตุผลตีกลับ" bind:value={reason} />
-        <button class="mbtn accent" on:click={() => act('pass')}>อนุมัติ</button>
+        <button class="mbtn accent" on:click={() => act('pass')}>{pendingStep().label ? pendingStep().label + ' — ผ่าน' : 'อนุมัติ'}</button>
         <button class="mbtn danger" on:click={() => act('return')}>ตีกลับ</button>
       {/if}
       {#if rec.status === 'approved' && (isAdmin() || rec.preparedBy === me.empCode)}
         <button class="mbtn gh" on:click={() => (showReason = 'amend')}>ขอแก้ไขบันทึก</button>
       {/if}
       {#if !['cancelled', 'imported', 'superseded', 'approved'].includes(rec.status) && (isAdmin() || rec.preparedBy === me.empCode)}
-        <button class="mbtn danger" on:click={() => (showReason = 'cancel')}>ยกเลิก</button>
+        {#if neverSent(rec)}<button class="mbtn danger" on:click={discardDraft}>ทิ้งร่าง</button>
+        {:else}<button class="mbtn danger" on:click={() => (showReason = 'cancel')}>ยกเลิก</button>{/if}
       {/if}
     </div>
   {/if}
@@ -579,12 +828,34 @@
       <button class="mbtn accent" on:click={importSchema}>บันทึก schema</button>
     </div>
   </div>
-  <h3 class="mt-4">เปลี่ยน PIN ของฉัน</h3>
-  <div class="flex gap-2">
-    <input type="password" maxlength="6" placeholder="PIN เดิม" bind:value={pinOld} />
-    <input type="password" maxlength="6" placeholder="PIN ใหม่" bind:value={pinNew} />
-    <button class="mbtn gh" on:click={changePin}>เปลี่ยน</button>
+  <p class="note mt-4">เปลี่ยน PIN และตั้งลายเซ็น: กดชื่อของคุณที่มุมขวาบน → บัญชีของฉัน</p>
+{/if}
+
+{#if signing}
+  <div class="sgbg" on:mousedown|self={() => (signing = false)}>
+    <div class="sgbox" style="max-width:460px">
+      <h3>{pendingStep().label ? pendingStep().label + ' — ลงนามผ่าน' : 'ลงนามอนุมัติ'}</h3>
+      <div class="sgs">{rec.refNo} · {rec.title || rec.formCode}</div>
+      <div class="sg-sec">ลายเซ็นที่จะใช้</div>
+      {#if mySig === null}<div class="note">กำลังโหลด…</div>
+      {:else if mySig}<div class="ef-sigbox"><img src={mySig} alt="ลายเซ็นของฉัน" /></div>
+      {:else}
+        <div class="note">ยังไม่มีลายเซ็น — ใบนี้จะพิมพ์เฉพาะชื่อ <button class="mbtn gh ml-1" on:click={() => (showAccount = true)}>ตั้งลายเซ็นก่อน</button></div>
+      {/if}
+      <div class="sgf mt-3"><label>ความเห็น (ถ้ามี)</label><input bind:value={reason} /></div>
+      <div class="sgf"><label>PIN ยืนยันการลงนาม <em>*</em></label>
+        <!-- svelte-ignore a11y-autofocus -->
+        <input bind:value={signPin} type="password" maxlength="6" inputmode="numeric" autocomplete="current-password" placeholder="PIN 6 หลัก" autofocus on:keydown={(e) => e.key === 'Enter' && confirmSign()} /></div>
+      {#if signErr}<div class="merr">{signErr}</div>{/if}
+      <div class="sgact">
+        <button class="mbtn gh" on:click={() => (signing = false)}>ยกเลิก</button>
+        <button class="mbtn accent" disabled={signBusy} on:click={confirmSign}>ลงนาม</button>
+      </div>
+    </div>
   </div>
+{/if}
+{#if showAccount}
+  <MyAccount {me} focusSign on:close={() => { showAccount = false; openSign() }} on:signature={(e) => { if (e.detail.has) { showAccount = false; openSign() } }} />
 {/if}
 
 {#if showReason}
@@ -609,6 +880,41 @@
         <button class="mbtn gh" on:click={() => (sigRow = -1)}>ปิด</button>
         <button class="mbtn accent" on:click={keepSign}>ใช้ลายเซ็นนี้</button>
       </div>
+    </div>
+  </div>
+{/if}
+
+{#if listsOpen}
+  <div class="sgbg" role="presentation" on:mousedown|self={() => (listsOpen = false)}>
+    <div class="sgbox wide">
+      <h3>รายการตัวเลือกของแบบฟอร์ม</h3>
+      <p class="note">แบบฟอร์มดึงตัวเลือกจากรายการเหล่านี้ให้ผู้กรอกเลือก/ติ๊กแทนการพิมพ์ · รายการ "ข้อมูลในระบบ" แก้ที่เมนูของข้อมูลนั้น (พนักงาน ผู้ขาย เครื่องมือวัด ทะเบียนเอกสาร)</p>
+      {#if listMsg}<div class="save-ok">{listMsg}</div>{/if}
+      {#if listErr}<div class="merr">{listErr}</div>{/if}
+      {#if listEdit}
+        <div class="grid grid-cols-2 gap-3">
+          <div class="sgf"><label for="ls-key">รหัสรายการ (อังกฤษ)</label><input id="ls-key" bind:value={listEdit.key} disabled={!listEdit.isNew} placeholder="เช่น product" /></div>
+          <div class="sgf"><label for="ls-label">ชื่อรายการ</label><input id="ls-label" bind:value={listEdit.label} placeholder="เช่น สินค้า" /></div>
+        </div>
+        <div class="sgf"><label for="ls-items">รายการ — บรรทัดละ 1 รายการ (เรียงตามลำดับที่แสดง)</label><textarea id="ls-items" rows="12" bind:value={listEdit.text}></textarea></div>
+        <p class="note">ใบที่กรอกไปแล้วเก็บข้อความที่เลือกไว้ แก้รายการภายหลังไม่กระทบใบเดิม</p>
+        <div class="sgact"><button class="mbtn gh" on:click={() => (listEdit = null)}>ยกเลิก</button><button class="mbtn accent" on:click={saveList}>บันทึกรายการ</button></div>
+      {:else}
+        <table class="chg-table">
+          <thead><tr><th>รายการ</th><th>ที่มา</th><th class="text-right">จำนวน</th><th></th></tr></thead>
+          <tbody>
+            {#each listsData as l}
+              <tr>
+                <td class="font-semibold">{l.label}<div class="note">{l.source}</div></td>
+                <td>{l.builtin ? 'ข้อมูลในระบบ' : 'ผู้ดูแลจัดการ'}</td>
+                <td class="text-right">{l.builtin ? '—' : (l.items || []).length}</td>
+                <td>{#if !l.builtin && listsCanEdit}<button class="mbtn gh" on:click={() => editList(l)}>แก้ไข</button>{/if}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        <div class="sgact">{#if listsCanEdit}<button class="mbtn gh" on:click={newList}>+ รายการใหม่</button>{/if}<button class="mbtn accent" on:click={() => (listsOpen = false)}>ปิด</button></div>
+      {/if}
     </div>
   </div>
 {/if}
@@ -683,6 +989,9 @@
   .ef-steps { margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
   .ef-steps .s-return b, .ef-steps .s-cancel b { color: #c0392b; }
   .ef-steps .s-pass b { color: #1e6b34; }
+  .ef-sig { display: block; max-height: 44px; max-width: 160px; margin: 2px 0; }
+  .ef-sigbox { border: 1px solid #e3e8f0; border-radius: 10px; background: #fff; padding: 8px; display: flex; justify-content: center; }
+  .ef-sigbox img { max-height: 70px; max-width: 100%; }
 
   @media (max-width: 760px) {
     .ef-paper { padding: 14px; }
@@ -691,4 +1000,22 @@
     .ef-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ef-field { grid-column: 1 / -1 !important; }
   }
+  .ef-origbar.warn { align-items: flex-start; border-color: #f0d9a8; background: #fff6e0; color: #7a5200; line-height: 1.6; }
+  .ef-origbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; margin-bottom: 10px; border: 1px solid #c7d2fe; background: #eef2ff; border-radius: 10px; font-size: 13px; }
+  .ef-orig { width: 100%; height: 80vh; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
+  .ef-section { grid-column: 1 / -1; font-weight: 700; font-size: 14px; padding: 6px 0 2px; border-bottom: 1px solid #e5e7eb; margin-top: 6px; }
+  .ef-check { width: 18px; height: 18px; }
+  .ef-ro { font-size: 13.5px; }
+  .ef-tick { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .ef-tick button { min-width: 30px; padding: 3px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; background: #fff; }
+  .ef-tick button.on { border-color: #16a34a; background: #f0fdf4; color: #166534; font-weight: 700; }
+  .ef-check-row { grid-column: 1 / -1; display: grid; grid-template-columns: 34px minmax(180px, 1fr) auto minmax(140px, 0.6fr); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed #e5e7eb; }
+  .ef-ci-no { color: #6b7280; text-align: right; font-size: 13px; }
+  .ef-ci-label { font-size: 14px; }
+  .ef-ci-opts { display: flex; gap: 6px; }
+  .ef-ci-btn { padding: 5px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13.5px; background: #fff; white-space: nowrap; }
+  .ef-ci-btn.on { border-color: #16a34a; background: #f0fdf4; color: #166534; font-weight: 600; }
+  .ef-ci-btn.on.neg { border-color: #dc2626; background: #fef2f2; color: #991b1b; }
+  .ef-ci-btn:disabled { cursor: default; }
+  @media (max-width: 640px) { .ef-check-row { grid-template-columns: 26px 1fr; } .ef-ci-opts, .ef-ci-note { grid-column: 2; } }
 </style>

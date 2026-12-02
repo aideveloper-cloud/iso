@@ -1,0 +1,282 @@
+{
+ "form_code": "FM-MR-013",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "แบบรายงานสรุปผลการตรวจประเมิน (Audit Report)",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "round",
+   "label": "การตรวจประเมินครั้งที่ / ปี",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "list:audit_round"
+  },
+  {
+   "key": "dept",
+   "label": "ตรวจประเมิน แผนก/ฝ่าย",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "dept"
+  },
+  {
+   "key": "audit_date",
+   "label": "วันที่ตรวจติดตาม",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "sec_sum",
+   "label": "สรุปผลการตรวจติดตาม",
+   "type": "section"
+  },
+  {
+   "key": "car_count",
+   "label": "- พบข้อบกพร่องที่ไม่เป็นไปตามข้อกำหนด (CAR/PAR) (รายการ)",
+   "type": "number",
+   "span": 6
+  },
+  {
+   "key": "obs_count",
+   "label": "- ข้อสังเกตุเพื่อการปรับปรุงแก้ไข ( Obs ) (รายการ)",
+   "type": "number",
+   "span": 6
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "auditors",
+   "label": "Auditor Team ( ทีมผู้ตรวจติดตาม )",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 8,
+   "columns": [
+    {
+     "key": "name",
+     "label": "รายชื่อ Auditor",
+     "type": "lookup",
+     "required": true,
+     "source": "employee"
+    },
+    {
+     "key": "position",
+     "label": "ตำแหน่ง",
+     "type": "select",
+     "options": [
+      {
+       "value": "Lead Auditor",
+       "label": "Lead Auditor"
+      },
+      {
+       "value": "Auditor",
+       "label": "Auditor"
+      },
+      {
+       "value": "Observer",
+       "label": "Observer"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "auditees",
+   "label": "Auditee ( ผู้ถูกตรวจติดตาม )",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 8,
+   "columns": [
+    {
+     "key": "name",
+     "label": "รายชื่อ",
+     "type": "lookup",
+     "required": true,
+     "source": "employee"
+    }
+   ]
+  },
+  {
+   "key": "cars",
+   "label": "รายการข้อบกพร่อง (CAR / PAR)",
+   "required": false,
+   "maxRows": 8,
+   "columns": [
+    {
+     "key": "car_no",
+     "label": "เลขที่ CAR / PAR",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "doc",
+     "label": "เอกสารที่เกี่ยวข้อง",
+     "type": "lookup",
+     "source": "document"
+    },
+    {
+     "key": "clause",
+     "label": "ข้อกำหนดที่บกพร่อง",
+     "type": "lookup",
+     "source": "list:iso_clause"
+    },
+    {
+     "key": "issue",
+     "label": "หัวข้อบกพร่อง",
+     "type": "text",
+     "required": true
+    }
+   ]
+  },
+  {
+   "key": "obs",
+   "label": "ข้อเสนอแนะเพื่อการปรับปรุง (Obs)",
+   "required": false,
+   "maxRows": 6,
+   "columns": [
+    {
+     "key": "detail",
+     "label": "รายละเอียดข้อเสนอแนะ",
+     "type": "text",
+     "required": true
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-MR-013.xlsx",
+  "sourceSha": "6f611435141d9e45e386539f81070a5ecc519336150673eceef57bf6e68b92b5",
+  "map": [
+   {
+    "field": "round",
+    "cell": "D4"
+   },
+   {
+    "field": "dept",
+    "cell": "D5"
+   },
+   {
+    "field": "audit_date",
+    "cell": "J5"
+   },
+   {
+    "field": "car_count",
+    "cell": "H18"
+   },
+   {
+    "field": "obs_count",
+    "cell": "H19"
+   },
+   {
+    "table": "auditors",
+    "startRow": 9,
+    "maxRows": 8,
+    "cols": {
+     "name": "C",
+     "position": "G"
+    }
+   },
+   {
+    "table": "auditees",
+    "startRow": 9,
+    "maxRows": 8,
+    "cols": {
+     "name": "H"
+    }
+   },
+   {
+    "table": "cars",
+    "startRow": 23,
+    "maxRows": 8,
+    "cols": {
+     "#": "B",
+     "car_no": "C",
+     "doc": "D",
+     "clause": "F",
+     "issue": "G"
+    }
+   },
+   {
+    "table": "obs",
+    "startRow": 34,
+    "maxRows": 6,
+    "cols": {
+     "#": "B",
+     "detail": "C"
+    }
+   },
+   {
+    "cell": "C40",
+    "text": "ลงชื่อ . {@approveName}",
+    "fill": "……………………………."
+   },
+   {
+    "cell": "C41",
+    "text": "ตำแหน่ง {@approvePosition}",
+    "fill": "………………………….."
+   },
+   {
+    "cell": "F41",
+    "text": "วันที่ {@approveAt:short}",
+    "fill": "………/………/………"
+   }
+  ],
+  "sample": {
+   "round": "1/2569",
+   "dept": "PD ผลิต",
+   "audit_date": "2026-11-20",
+   "car_count": 2,
+   "obs_count": 2,
+   "auditors": [
+    {
+     "name": "นายวิทิตชัย ตันทพฤกษ์พล",
+     "position": "Lead Auditor"
+    },
+    {
+     "name": "นางสาวเจนจิรา แสงโสม",
+     "position": "Auditor"
+    }
+   ],
+   "auditees": [
+    {
+     "name": "นายวิโรจน์ ใจมั่น"
+    },
+    {
+     "name": "นางทัศนีย์ ศรีสุข"
+    }
+   ],
+   "cars": [
+    {
+     "car_no": "CAR 01/2569",
+     "doc": "QP-PD-001",
+     "clause": "8.5.1",
+     "issue": "ไม่พบบันทึกการตรวจเครื่องจักรก่อนเริ่มงาน กะดึก"
+    },
+    {
+     "car_no": "CAR 02/2569",
+     "doc": "FM-QC-001",
+     "clause": "7.5.3",
+     "issue": "ใบตรวจรับไม่มีลายมือชื่อผู้อนุมัติ"
+    }
+   ],
+   "obs": [
+    {
+     "detail": "ควรติดป้ายบ่งชี้สถานะวัตถุดิบรอตรวจให้ชัดเจน"
+    },
+    {
+     "detail": "ควรทบทวนวิธีการจัดเก็บลวดเหล็กเพื่อป้องกันความชื้น"
+    }
+   ]
+  }
+ }
+}

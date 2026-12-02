@@ -1,0 +1,152 @@
+{
+ "form_code": "FM-PU-001",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "ทะเบียนรายชื่อผู้ขาย/ผู้ให้บริการภายนอก",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "kind",
+   "label": "ประเภททะเบียน",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "vendor",
+     "label": "ผู้ขาย"
+    },
+    {
+     "value": "service",
+     "label": "ผู้ให้บริการ"
+    }
+   ]
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "vendors",
+   "label": "รายชื่อผู้ขาย / ผู้ให้บริการ",
+   "required": true,
+   "maxRows": 20,
+   "minRows": 1,
+   "columns": [
+    {
+     "key": "code",
+     "label": "รหัสผู้ขาย",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "name",
+     "label": "ชื่อผู้ขาย",
+     "type": "lookup",
+     "required": true,
+     "source": "supplier",
+     "fill": {
+      "code": "vendorCode"
+     }
+    },
+    {
+     "key": "address",
+     "label": "ที่อยู่",
+     "type": "text"
+    },
+    {
+     "key": "contact",
+     "label": "ชื่อผู้ติดต่อ",
+     "type": "text"
+    },
+    {
+     "key": "tel",
+     "label": "โทรศัพท์",
+     "type": "text"
+    },
+    {
+     "key": "fax",
+     "label": "แฟ็กซ์",
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "type": "text"
+    },
+    {
+     "key": "line",
+     "label": "Line",
+     "type": "text"
+    },
+    {
+     "key": "service",
+     "label": "ประเภท / บริการ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-PU-001.xlsx",
+  "sourceSha": "9a4fdad37884b01bd6c1dded323bbabc03ecd04bc63cad54a3b60743150ff40e",
+  "clear": [
+   "A5:K24"
+  ],
+  "map": [
+   {
+    "cell": "B2",
+    "text": "ทะเบียนรายชื่อ ผู้ให้บริการภายนอก ({kind=vendor?ผู้ขาย|}{kind=service?ผู้ให้บริการ|})"
+   },
+   {
+    "table": "vendors",
+    "startRow": 5,
+    "maxRows": 20,
+    "cols": {
+     "#": "B",
+     "code": "C",
+     "name": "D",
+     "address": "E",
+     "contact": "F",
+     "tel": "G",
+     "fax": "H",
+     "email": "I",
+     "line": "J",
+     "service": "K"
+    }
+   }
+  ],
+  "sample": {
+   "kind": "vendor",
+   "vendors": [
+    {
+     "code": "SPP-0013",
+     "name": "บริษัท สยามลวดเหล็ก จำกัด",
+     "address": "88 หมู่ 2 ต.บางเสาธง อ.บางเสาธง จ.สมุทรปราการ 10570",
+     "contact": "คุณสมหญิง",
+     "tel": "02-123-4567",
+     "fax": "02-123-4568",
+     "email": "sales@siamwire.co.th",
+     "line": "@siamwire",
+     "service": "ขายลวดเหล็ก"
+    },
+    {
+     "code": "SPP-0014",
+     "name": "หจก. ไทยสีสวย",
+     "address": "12/3 ถ.รัตนาธิเบศร์ อ.เมือง จ.นนทบุรี 11000",
+     "contact": "คุณวิทยา",
+     "tel": "081-234-5678",
+     "service": "ขายสี ทินเนอร์"
+    }
+   ]
+  },
+  "sheets": [
+   " FM-PU-001 Rev.0-Form1"
+  ]
+ }
+}

@@ -1,0 +1,157 @@
+{
+ "form_code": "FM-DCC-004",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "DAR Summary",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "total",
+   "label": "Total (จำนวนใบ DAR รวม)",
+   "type": "number"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "items",
+   "label": "ทะเบียนคุมใบขอดำเนินการเรื่องเอกสาร",
+   "required": true,
+   "minRows": 1,
+   "maxRows": 29,
+   "columns": [
+    {
+     "key": "dar_date",
+     "label": "วันที่ใบ DAR",
+     "type": "date",
+     "required": true
+    },
+    {
+     "key": "dar_no",
+     "label": "เลขที่ใบ DAR",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "dept",
+     "label": "แผนก / ฝ่ายที่ขอ",
+     "type": "select",
+     "options": [
+      "MR",
+      "DCC",
+      "SA",
+      "PU",
+      "HR",
+      "PD",
+      "QC",
+      "MN",
+      "WH",
+      "DL"
+     ]
+    },
+    {
+     "key": "doc_code",
+     "label": "รหัสเอกสาร",
+     "type": "lookup",
+     "required": true,
+     "source": "document",
+     "fill": {
+      "doc_name": "name",
+      "rev_old": "rev"
+     }
+    },
+    {
+     "key": "doc_name",
+     "label": "ชื่อเอกสาร",
+     "type": "text"
+    },
+    {
+     "key": "rev_old",
+     "label": "Rev. เก่า",
+     "type": "text"
+    },
+    {
+     "key": "rev_new",
+     "label": "Rev. ใหม่",
+     "type": "text"
+    },
+    {
+     "key": "eff_date",
+     "label": "วันที่มีผลบังคับใช้",
+     "type": "date"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-DCC-004.xlsx",
+  "sourceSha": "951f9877bdb3e5b29252f1c77a7187669671e07302c4c6f17dc5d0c16b9ee916",
+  "clear": [
+   "B7:I35",
+   "H36"
+  ],
+  "map": [
+   {
+    "table": "items",
+    "startRow": 7,
+    "maxRows": 29,
+    "cols": {
+     "dar_date": "B",
+     "dar_no": "C",
+     "dept": "D",
+     "doc_code": "E",
+     "doc_name": "F",
+     "rev_old": "G",
+     "rev_new": "H",
+     "eff_date": "I"
+    }
+   },
+   {
+    "field": "total",
+    "cell": "H36"
+   }
+  ],
+  "sample": {
+   "total": 3,
+   "items": [
+    {
+     "dar_date": "2026-11-06",
+     "dar_no": "69/001",
+     "dept": "QC",
+     "doc_code": "FM-QC-001",
+     "doc_name": "ใบตรวจรับวัตถุดิบ (ลวดเหล็ก)",
+     "rev_old": "00",
+     "rev_new": "01",
+     "eff_date": "2026-11-15"
+    },
+    {
+     "dar_date": "2026-11-08",
+     "dar_no": "69/002",
+     "dept": "PD",
+     "doc_code": "WI-PD-02",
+     "doc_name": "เครื่องทอตาข่าย",
+     "rev_old": "00",
+     "rev_new": "01",
+     "eff_date": "2026-11-20"
+    },
+    {
+     "dar_date": "2026-11-10",
+     "dar_no": "69/003",
+     "dept": "HR",
+     "doc_code": "FM-HR-010",
+     "doc_name": "แบบประเมินผลการทดลองงาน",
+     "rev_old": "",
+     "rev_new": "00",
+     "eff_date": "2026-12-01"
+    }
+   ]
+  }
+ }
+}

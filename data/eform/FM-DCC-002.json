@@ -1,0 +1,719 @@
+{
+ "form_code": "FM-DCC-002",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ใบขออนุมัติเอกสาร (DAR)",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ตรวจสอบ (หัวหน้าหน่วย / ทีม)"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ (QMR)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "dept",
+   "label": "แผนก",
+   "type": "lookup",
+   "required": true,
+   "span": 3,
+   "source": "dept"
+  },
+  {
+   "key": "division",
+   "label": "ฝ่าย",
+   "type": "lookup",
+   "span": 3,
+   "source": "dept"
+  },
+  {
+   "key": "req_type",
+   "label": "ประเภทการร้องขอ",
+   "type": "checkbox",
+   "required": true,
+   "span": 12,
+   "options": [
+    {
+     "value": "new",
+     "label": "ขอออกเอกสารฉบับใหม่"
+    },
+    {
+     "value": "revise",
+     "label": "ขอแก้ไข / เปลี่ยนแปลงเอกสาร"
+    },
+    {
+     "value": "copy",
+     "label": "ขอสำเนาเอกสารควบคุม"
+    },
+    {
+     "value": "cancel",
+     "label": "ขอยกเลิกเอกสาร"
+    }
+   ]
+  },
+  {
+   "key": "sec_new",
+   "label": "กรณีขอออกเอกสารฉบับใหม่",
+   "type": "section"
+  },
+  {
+   "key": "new_eff_date",
+   "label": "วันที่มีผลบังคับใช้",
+   "type": "date"
+  },
+  {
+   "key": "sec_rev",
+   "label": "กรณีขอแก้ไข / เปลี่ยนแปลงเอกสาร",
+   "type": "section"
+  },
+  {
+   "key": "old_rev",
+   "label": "Rev. เดิม",
+   "type": "text"
+  },
+  {
+   "key": "new_rev",
+   "label": "เปลี่ยนแปลงเป็น Rev ใหม่",
+   "type": "text"
+  },
+  {
+   "key": "rev_eff_date",
+   "label": "วันที่มีผลบังคับใช้",
+   "type": "date"
+  },
+  {
+   "key": "sec_copy",
+   "label": "กรณีขอสำเนาเอกสารควบคุม",
+   "type": "section"
+  },
+  {
+   "key": "copy_need_date",
+   "label": "วันที่ต้องการ",
+   "type": "date"
+  },
+  {
+   "key": "sec_cancel",
+   "label": "กรณีขอยกเลิกเอกสาร",
+   "type": "section"
+  },
+  {
+   "key": "cancel_issue",
+   "label": "ISSUE",
+   "type": "text"
+  },
+  {
+   "key": "cancel_rev",
+   "label": "REV.",
+   "type": "text"
+  },
+  {
+   "key": "cancel_date",
+   "label": "วันที่มีผลยกเลิก",
+   "type": "date"
+  },
+  {
+   "key": "sec_doc",
+   "label": "รายละเอียดเอกสาร",
+   "type": "section"
+  },
+  {
+   "key": "doc_type",
+   "label": "ประเภทเอกสาร",
+   "type": "radio",
+   "required": true,
+   "span": 8,
+   "otherKey": "doc_type_other",
+   "options": [
+    {
+     "value": "QM",
+     "label": "คู่มือคุณภาพ (QM)"
+    },
+    {
+     "value": "QP",
+     "label": "ขั้นตอนการปฏิบัติงาน (QP)"
+    },
+    {
+     "value": "WI",
+     "label": "วิธีปฏิบัติงาน (WI)"
+    },
+    {
+     "value": "FM",
+     "label": "แบบฟอร์ม (FM)"
+    },
+    {
+     "value": "SD",
+     "label": "เอกสารสนับสนุน (SD)"
+    },
+    {
+     "value": "other",
+     "label": "อื่นๆ"
+    }
+   ]
+  },
+  {
+   "key": "doc_code",
+   "label": "รหัสเอกสาร",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "document",
+   "fill": {
+    "doc_title": "name",
+    "old_rev": "rev"
+   }
+  },
+  {
+   "key": "doc_title",
+   "label": "ชื่อเรื่อง",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "reason",
+   "label": "เหตุผลการร้องขอ",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "change_detail",
+   "label": "รายละเอียดการเปลี่ยนแปลง",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "change_detail2",
+   "label": "รายละเอียดการเปลี่ยนแปลง (บรรทัดที่ 2)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "remark",
+   "label": "หมายเหตุ",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "joint_review",
+   "label": "ร่วมทบทวน กรณีมีผลกระทบกับหน่วยงานอื่น",
+   "type": "radio",
+   "span": 4,
+   "options": [
+    {
+     "value": "yes",
+     "label": "ร่วมทบทวน"
+    },
+    {
+     "value": "no",
+     "label": "ไม่มีผลกระทบ"
+    }
+   ]
+  },
+  {
+   "key": "jr_informer",
+   "label": "ผู้แจ้ง",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee",
+   "fill": {
+    "jr_informer_pos": "position"
+   }
+  },
+  {
+   "key": "jr_informer_pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "sec_ref",
+   "label": "เอกสารอ้างอิง",
+   "type": "section"
+  },
+  {
+   "key": "has_attach",
+   "label": "มีเอกสารแนบ",
+   "type": "checkbox",
+   "span": 3,
+   "options": [
+    {
+     "value": "yes",
+     "label": "มีเอกสารแนบ"
+    }
+   ]
+  },
+  {
+   "key": "attach_pages",
+   "label": "จำนวน (แผ่น)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "has_ref_other",
+   "label": "อ้างอิงอื่นๆ",
+   "type": "checkbox",
+   "span": 2,
+   "options": [
+    {
+     "value": "yes",
+     "label": "อ้างอิงอื่นๆ"
+    }
+   ]
+  },
+  {
+   "key": "ref_other",
+   "label": "ระบุเอกสารอ้างอิงอื่นๆ",
+   "type": "lookup",
+   "span": 4,
+   "source": "document"
+  },
+  {
+   "key": "sec_dist",
+   "label": "ขอสำเนาเอกสารแจกจ่าย – จำนวนสำเนา",
+   "type": "section"
+  },
+  {
+   "key": "dist",
+   "label": "หน่วยงานที่แจกจ่าย",
+   "type": "checkbox",
+   "span": 12,
+   "options": [
+    {
+     "value": "HR",
+     "label": "HR"
+    },
+    {
+     "value": "QA",
+     "label": "QA"
+    },
+    {
+     "value": "PD",
+     "label": "PD"
+    },
+    {
+     "value": "SA",
+     "label": "SA"
+    }
+   ]
+  },
+  {
+   "key": "copies_hr",
+   "label": "จำนวนสำเนา HR",
+   "type": "number"
+  },
+  {
+   "key": "copies_qa",
+   "label": "จำนวนสำเนา QA",
+   "type": "number"
+  },
+  {
+   "key": "copies_pd",
+   "label": "จำนวนสำเนา PD",
+   "type": "number"
+  },
+  {
+   "key": "copies_sa",
+   "label": "จำนวนสำเนา SA",
+   "type": "number"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "reviewers",
+   "label": "ผู้ร่วมทบทวน",
+   "required": false,
+   "maxRows": 6,
+   "columns": [
+    {
+     "key": "name",
+     "label": "ผู้ร่วมทบทวน",
+     "type": "lookup",
+     "source": "employee",
+     "fill": {
+      "position": "position",
+      "dept": "dept"
+     }
+    },
+    {
+     "key": "dept",
+     "label": "ฝ่าย / แผนก",
+     "type": "lookup",
+     "source": "dept"
+    },
+    {
+     "key": "position",
+     "label": "ตำแหน่ง",
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "วันที่ทบทวน",
+     "type": "date"
+    },
+    {
+     "key": "comment",
+     "label": "ข้อคิดเห็น / เสนอแนะ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-DCC-002.xlsx",
+  "sourceSha": "0cd38bd48998f7782b4f7a82f5a2a1f4b04b44f7ad1632ebc1bd4ed732db5306",
+  "clear": [
+   {
+    "sheet": "FM-MR-002 Rev.0-Ex",
+    "range": "E11:Q14"
+   }
+  ],
+  "map": [
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "J2",
+    "text": "DAR. No. :"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "meta": "refNo",
+    "cell": "M2"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "B4",
+    "text": "  ชื่อผู้ร้องขอ/จัดทำ : {@preparedName}   ตำแหน่ง : {@preparedPosition}   แผนก : {dept}   ฝ่าย : {division}",
+    "fill": "_______________"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "B5",
+    "text": "{req_type=new? ✓| } ขอออกเอกสารฉบับใหม่"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "F5",
+    "text": "{req_type=revise? ✓| } ขอแก้ไข / เปลี่ยนแปลงเอกสาร"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "J5",
+    "text": "{req_type=copy? ✓| } ขอสำเนาเอกสารควบคุม"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "N5",
+    "text": "{req_type=cancel? ✓| } ขอยกเลิกเอกสาร"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "B7",
+    "text": "{new_eff_date:short}",
+    "fill": "________/________/________"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "F6",
+    "text": "Rev. เดิม  : {old_rev}",
+    "fill": "____________"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "F8",
+    "text": "Rev ใหม่.  : {new_rev}",
+    "fill": "___________"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "F9",
+    "text": "มีผลบังคับใช้ {rev_eff_date:short}",
+    "fill": "_____/_____/_____"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "J7",
+    "text": "{copy_need_date:short}",
+    "fill": "_______/_______/_______"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "N6",
+    "text": "ISSUE : {cancel_issue}  REV. : {cancel_rev}",
+    "fill": "_______"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "N8",
+    "text": "{cancel_date:short}",
+    "fill": "_______/_______/_______"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "doc_type",
+    "option": "QM",
+    "cell": "E11",
+    "text": "QM คู่มือคุณภาพ"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "doc_type",
+    "option": "QP",
+    "cell": "E11",
+    "text": "QP ขั้นตอนการปฏิบัติงาน"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "doc_type",
+    "option": "WI",
+    "cell": "E11",
+    "text": "WI วิธีปฏิบัติงาน"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "doc_type",
+    "option": "FM",
+    "cell": "E11",
+    "text": "FM แบบฟอร์ม"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "doc_type",
+    "option": "SD",
+    "cell": "E11",
+    "text": "SD เอกสารสนับสนุน"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "doc_type_other",
+    "cell": "E11"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "doc_code",
+    "cell": "M11"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "doc_title",
+    "cell": "D12"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "reason",
+    "cell": "E13"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "change_detail",
+    "cell": "F14"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "change_detail2",
+    "cell": "B15"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "remark",
+    "cell": "D16"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "joint_review",
+    "option": "yes",
+    "cell": "B18",
+    "text": "✓"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "C18",
+    "text": "ร่วมทบทวน  กรณีมีผลกระทบกับหน่วยงานอื่น   ผู้แจ้ง {jr_informer}     ตำแหน่ง {jr_informer_pos}",
+    "fill": "___________________________"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "table": "reviewers",
+    "startRow": 20,
+    "maxRows": 6,
+    "cols": {
+     "name": "B",
+     "dept": "E",
+     "position": "H",
+     "date": "K",
+     "comment": "M"
+    }
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "has_attach",
+    "option": "yes",
+    "cell": "B27",
+    "text": "✓"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "C27",
+    "text": "มีเอกสารแนบ จำนวน {attach_pages} แผ่น",
+    "fill": "______________"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "has_ref_other",
+    "option": "yes",
+    "cell": "I27",
+    "text": "✓"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "J27",
+    "text": "อ้างอิงอื่นๆ : {ref_other}",
+    "fill": "____________________________________________"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "dist",
+    "option": "HR",
+    "cell": "B30",
+    "text": "✓"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "dist",
+    "option": "QA",
+    "cell": "E30",
+    "text": "✓"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "dist",
+    "option": "PD",
+    "cell": "H30",
+    "text": "✓"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "field": "dist",
+    "option": "SA",
+    "cell": "K30",
+    "text": "✓"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "C30",
+    "text": "HR {copies_hr}",
+    "fill": "______"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "F30",
+    "text": "QA {copies_qa}",
+    "fill": "______"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "I30",
+    "text": "PD {copies_pd}",
+    "fill": "______"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "L30",
+    "text": "SA {copies_sa}",
+    "fill": "______"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "N33",
+    "text": " ผู้อนุมัติ  {@approveName}",
+    "fill": "____________________"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "N34",
+    "text": "({@approveAt:short})",
+    "fill": "_____/______/_____"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "B33",
+    "text": "ผู้ตรวจสอบ {@reviewName}",
+    "fill": "_________________"
+   },
+   {
+    "sheet": "FM-MR-002 Rev.0-Form",
+    "cell": "B34",
+    "text": "({@reviewAt:short})",
+    "fill": "_____/______/_____"
+   }
+  ],
+  "sample": {
+   "dept": "QC ควบคุมคุณภาพ",
+   "division": "PD ผลิต",
+   "req_type": [
+    "revise",
+    "copy"
+   ],
+   "new_eff_date": "2026-11-15",
+   "old_rev": "Rev.0",
+   "new_rev": "Rev.1",
+   "rev_eff_date": "2026-11-15",
+   "copy_need_date": "2026-11-10",
+   "cancel_issue": "01",
+   "cancel_rev": "0",
+   "cancel_date": "2026-12-01",
+   "doc_type": "FM",
+   "doc_code": "FM-QC-001",
+   "doc_title": "ใบตรวจรับวัตถุดิบ (ลวดเหล็ก)",
+   "reason": "เพิ่มหัวข้อตรวจความชื้นของลวด",
+   "change_detail": "เพิ่มข้อ 7 ตรวจความชื้น",
+   "change_detail2": "ปรับช่องข้อสังเกตให้กว้างขึ้น",
+   "remark": "ใช้แทนฉบับเดิมทันที",
+   "joint_review": "yes",
+   "jr_informer": "สมชาย ใจดี",
+   "jr_informer_pos": "หัวหน้า QC",
+   "reviewers": [
+    {
+     "name": "สมศรี ทองดี",
+     "dept": "PD ผลิต",
+     "position": "หัวหน้าผลิต",
+     "date": "2026-11-07",
+     "comment": "เห็นด้วย"
+    },
+    {
+     "name": "วิชัย มั่นคง",
+     "dept": "WH คลังสินค้า",
+     "position": "หัวหน้าคลัง",
+     "date": "2026-11-08",
+     "comment": "ไม่มีผลกระทบ"
+    }
+   ],
+   "has_attach": [
+    "yes"
+   ],
+   "attach_pages": 2,
+   "has_ref_other": [
+    "yes"
+   ],
+   "ref_other": "QP-QC-001",
+   "dist": [
+    "HR",
+    "QA",
+    "PD",
+    "SA"
+   ],
+   "copies_hr": 1,
+   "copies_qa": 2,
+   "copies_pd": 3,
+   "copies_sa": 1
+  },
+  "sheets": [
+   "FM-MR-002 Rev.0-Form"
+  ]
+ }
+}

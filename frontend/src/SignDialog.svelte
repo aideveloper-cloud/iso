@@ -17,6 +17,8 @@
   /** ค่าเริ่มต้น (ตอนส่งใหม่หลังถูกตีกลับ) */
   export let initialNote = ''
   export let initialReason = ''
+  /** ผู้ส่งมีสิทธิ์อนุมัติ — มีผลทันทีไม่ต้องรอ */
+  export let instant = false
 
   const dispatch = createEventDispatcher()
 
@@ -67,7 +69,7 @@
 
 <div class="sgbg" on:mousedown|self={() => dispatch('cancel')}>
   <div class="sgbox wide">
-    <h3>{change ? 'ส่งคำขอเปลี่ยนแปลงเอกสาร (DCR)' : 'บันทึกการแก้ไขไฟล์'}</h3>
+    <h3>{change ? (instant ? 'ออกฉบับใหม่ (มีผลทันที)' : 'ส่งคำขอเปลี่ยนแปลงเอกสาร (DCR)') : 'บันทึกการแก้ไขไฟล์'}</h3>
     <div class="sgs">{title}<br />{summary}</div>
 
     {#if change}
@@ -116,7 +118,9 @@
 
     <label class="sgchk">
       <input type="checkbox" bind:checked={chk} />
-      <span>{change
+      <span>{change && instant
+        ? 'ข้าพเจ้าตรวจและอนุมัติฉบับนี้แล้ว ให้มีผลบังคับใช้ทันที'
+        : change
         ? 'ข้าพเจ้ายืนยันว่าฉบับร่างนี้ถูกต้อง และขอส่งให้ผู้อนุมัติพิจารณาก่อนมีผลบังคับใช้'
         : 'ข้าพเจ้ายืนยันว่าการแก้ไขไฟล์นี้ถูกต้อง และบันทึกเข้าสู่ระบบควบคุมเอกสารแล้ว'}</span>
     </label>

@@ -1,0 +1,345 @@
+{
+ "form_code": "FM-MR-003",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "ความเสี่ยงและโอกาส Risk Assessment",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ตรวจสอบ"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "dept",
+   "label": "ฝ่าย",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "dept"
+  },
+  {
+   "key": "eval_date",
+   "label": "Date Evaluation",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "review_date",
+   "label": "การทบทวนความเสี่ยง Date",
+   "type": "date",
+   "span": 4
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "risks",
+   "label": "ตารางพิจารณาความเสี่ยงและโอกาส (แถวหัวข้อกลุ่ม เช่น ความเสี่ยง/จุดอ่อน ให้กรอกเฉพาะช่องปัจจัยความเสี่ยง)",
+   "required": true,
+   "maxRows": 21,
+   "minRows": 1,
+   "columns": [
+    {
+     "key": "no",
+     "label": "ลำดับ",
+     "type": "text"
+    },
+    {
+     "key": "factor",
+     "label": "ปัจจัยความเสี่ยง",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "issue",
+     "label": "ประเด็นความเสี่ยง",
+     "type": "text"
+    },
+    {
+     "key": "p1",
+     "label": "โอกาส (1-5)",
+     "type": "select",
+     "options": [
+      {
+       "value": "1",
+       "label": "1"
+      },
+      {
+       "value": "2",
+       "label": "2"
+      },
+      {
+       "value": "3",
+       "label": "3"
+      },
+      {
+       "value": "4",
+       "label": "4"
+      },
+      {
+       "value": "5",
+       "label": "5"
+      }
+     ]
+    },
+    {
+     "key": "i1",
+     "label": "ผลกระทบ (1-5)",
+     "type": "select",
+     "options": [
+      {
+       "value": "1",
+       "label": "1"
+      },
+      {
+       "value": "2",
+       "label": "2"
+      },
+      {
+       "value": "3",
+       "label": "3"
+      },
+      {
+       "value": "4",
+       "label": "4"
+      },
+      {
+       "value": "5",
+       "label": "5"
+      }
+     ]
+    },
+    {
+     "key": "s1",
+     "label": "ระดับความเสี่ยง (โอกาส) x (ผลกระทบ)",
+     "type": "number"
+    },
+    {
+     "key": "r1",
+     "label": "ระดับความเสี่ยง",
+     "type": "select",
+     "options": [
+      {
+       "value": "L",
+       "label": "L น้อย (1-8)"
+      },
+      {
+       "value": "M",
+       "label": "M ปานกลาง (9-14)"
+      },
+      {
+       "value": "H",
+       "label": "H สูง (15-25)"
+      }
+     ]
+    },
+    {
+     "key": "action",
+     "label": "การดำเนินการจัดการ ความเสี่ยง และโอกาส",
+     "type": "text"
+    },
+    {
+     "key": "p2",
+     "label": "การประเมินความเสี่ยง (หลังดำเนินการ) โอกาส",
+     "type": "select",
+     "options": [
+      {
+       "value": "1",
+       "label": "1"
+      },
+      {
+       "value": "2",
+       "label": "2"
+      },
+      {
+       "value": "3",
+       "label": "3"
+      },
+      {
+       "value": "4",
+       "label": "4"
+      },
+      {
+       "value": "5",
+       "label": "5"
+      }
+     ]
+    },
+    {
+     "key": "i2",
+     "label": "การประเมินความเสี่ยง (หลังดำเนินการ) ผลกระทบ",
+     "type": "select",
+     "options": [
+      {
+       "value": "1",
+       "label": "1"
+      },
+      {
+       "value": "2",
+       "label": "2"
+      },
+      {
+       "value": "3",
+       "label": "3"
+      },
+      {
+       "value": "4",
+       "label": "4"
+      },
+      {
+       "value": "5",
+       "label": "5"
+      }
+     ]
+    },
+    {
+     "key": "s2",
+     "label": "ระดับความเสี่ยง (โอกาส) x (ผลกระทบ) หลังดำเนินการ",
+     "type": "number"
+    },
+    {
+     "key": "r2",
+     "label": "ระดับความเสี่ยง หลังดำเนินการ",
+     "type": "select",
+     "options": [
+      {
+       "value": "L",
+       "label": "L น้อย (1-8)"
+      },
+      {
+       "value": "M",
+       "label": "M ปานกลาง (9-14)"
+      },
+      {
+       "value": "H",
+       "label": "H สูง (15-25)"
+      }
+     ]
+    }
+   ],
+   "presetRows": [
+    {
+     "factor": "ความเสี่ยง/จุดอ่อน"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "30a0200e0f5b8f04cf95d609f1e4f44cecd1690f65674691db114c8fc62a5d43",
+  "clear": [
+   "B7:M27"
+  ],
+  "map": [
+   {
+    "field": "dept",
+    "cell": "C3"
+   },
+   {
+    "field": "eval_date",
+    "cell": "G3"
+   },
+   {
+    "cell": "K3",
+    "text": "Date : {review_date:short}",
+    "fill": "___________"
+   },
+   {
+    "table": "risks",
+    "startRow": 7,
+    "maxRows": 21,
+    "cols": {
+     "no": "B",
+     "factor": "C",
+     "issue": "D",
+     "p1": "E",
+     "i1": "F",
+     "s1": "G",
+     "r1": "H",
+     "action": "I",
+     "p2": "J",
+     "i2": "K",
+     "s2": "L",
+     "r2": "M"
+    }
+   },
+   {
+    "step": "review",
+    "name": "I29",
+    "date": "I30"
+   },
+   {
+    "step": "approve",
+    "name": "J29",
+    "date": "J30"
+   }
+  ],
+  "sample": {
+   "dept": "QMR ฝ่ายบริหารคุณภาพ",
+   "eval_date": "2026-11-06",
+   "review_date": "2027-05-06",
+   "risks": [
+    {
+     "factor": "ความเสี่ยง/จุดอ่อน"
+    },
+    {
+     "no": "1",
+     "factor": "เครื่องจักรบางเครื่องเก่า",
+     "issue": "เครื่องเสียระหว่างผลิต ส่งงานล่าช้า",
+     "p1": "3",
+     "i1": "4",
+     "s1": 12,
+     "r1": "M",
+     "action": "จัดทำแผนบำรุงรักษาเชิงป้องกัน",
+     "p2": "2",
+     "i2": "3",
+     "s2": 6,
+     "r2": "L"
+    },
+    {
+     "no": "2",
+     "factor": "พนักงานใหม่ยังขาดทักษะ",
+     "issue": "ของเสียจากการผลิตเพิ่มขึ้น",
+     "p1": "4",
+     "i1": "4",
+     "s1": 16,
+     "r1": "H",
+     "action": "อบรม OJT ก่อนปฏิบัติงานจริง",
+     "p2": "2",
+     "i2": "3",
+     "s2": 6,
+     "r2": "L"
+    },
+    {
+     "factor": "โอกาส/จุดแข็ง"
+    },
+    {
+     "no": "3",
+     "factor": "มีเครื่องจักรผลิตตะแกรงเป็นของตนเอง",
+     "issue": "ลดต้นทุนการจ้างผลิต",
+     "p1": "3",
+     "i1": "3",
+     "s1": 9,
+     "r1": "M",
+     "action": "วางแผนกำลังการผลิตให้เต็มประสิทธิภาพ",
+     "p2": "2",
+     "i2": "2",
+     "s2": 4,
+     "r2": "L"
+    }
+   ]
+  },
+  "sheets": [
+   "FM-MR-003 ฝ่ายบริหาร"
+  ],
+  "dropTextboxes": true
+ }
+}

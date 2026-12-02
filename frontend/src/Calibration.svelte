@@ -69,7 +69,7 @@
   const blank = () => ({ name: '', assetNo: '', serialNo: '', maker: '', location: '', dept: '', ownerCode: '', ownerName: '', rangeText: '', accuracy: '', acceptance: '',
     calMethod: 'external', intervalMonths: 12, nextDue: '', initialCalDate: '', initialCertRef: '', initialProvider: '' })
   let f = null, editing = null, saving = false, formErr = ''
-  function openCreate() { f = blank(); editing = null; formErr = ''; pq = ''; people = [] }
+  function openCreate() { f = { ...blank(), dept: me?.dept || '' }; editing = null; formErr = ''; pq = ''; people = [] }
   function openEdit() { f = { ...d }; editing = d; formErr = ''; pq = d.ownerName || ''; people = [] }
   async function saveForm() {
     if (!f.name.trim()) { formErr = 'กรุณาระบุชื่อเครื่องมือ'; return }
@@ -148,9 +148,12 @@
   }
 </script>
 
-<div class="cat-head">
-  <h2 class="cat-title inline-flex items-center gap-2"><Icon name="gauge" size={20} /> เครื่องมือวัดและการสอบเทียบ</h2>
-  <p class="cat-desc">ISO 9001:2015 ข้อ 7.1.5 — ทะเบียนเครื่องมือวัด รอบสอบเทียบ และหลักฐานใบรับรอง · ผลไม่ผ่านต้องหยุดใช้และประเมินผลกระทบต่อผลการวัดที่ผ่านมา (7.1.5.2)</p>
+<div class="cat-head has-act">
+  <div class="min-w-0">
+    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="gauge" size={20} /> เครื่องมือวัดและการสอบเทียบ</h2>
+    <p class="cat-desc">ISO 9001:2015 ข้อ 7.1.5 — ทะเบียนเครื่องมือวัด รอบสอบเทียบ และหลักฐานใบรับรอง · ผลไม่ผ่านต้องหยุดใช้และประเมินผลกระทบต่อผลการวัดที่ผ่านมา (7.1.5.2)</p>
+  </div>
+  <div class="cat-act">{#if me && me.role !== 'viewer'}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={openCreate}><Icon name="plus" size={15} /> ขึ้นทะเบียนเครื่องมือ</button>{/if}</div>
 </div>
 
 <div class="stat-row">
@@ -163,10 +166,6 @@
 
 <div class="type-tabs">
   <div class="relative flex-1 max-w-[420px]"><span class="search-ic"><Icon name="search" size={16} /></span><input class="cat-search !mb-0 pl-[38px]" placeholder="ค้นหารหัส ชื่อ เลขทะเบียน สถานที่ ผู้รับผิดชอบ…" bind:value={q} /></div>
-  <span class="flex-1"></span>
-  {#if me && me.role !== 'viewer'}
-    <button class="mbtn accent inline-flex items-center gap-1.5" on:click={openCreate}><Icon name="plus" size={15} /> ขึ้นทะเบียนเครื่องมือ</button>
-  {/if}
 </div>
 <div class="dept-chips">
   {#each FILTERS as [k, label]}<button class="dept-chip {filter === k ? 'active' : ''}" on:click={() => (filter = k)}>{label} <span class="dc-n">{counts[k]}</span></button>{/each}
@@ -349,8 +348,8 @@
         <div class="sgf"><label>ยี่ห้อ / รุ่น</label><input bind:value={f.maker} /></div>
       </div>
       <div class="grid grid-cols-2 gap-3">
-        <div class="sgf"><label>สถานที่ใช้งาน</label><input bind:value={f.location} placeholder="เช่น ห้อง QC, ไลน์ผลิต 2" /></div>
-        <div class="sgf"><label>แผนก</label><select bind:value={f.dept}><option value="">—</option>{#each DEPTS as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}</select></div>
+        <div class="sgf"><label>สถานที่ใช้งาน <em>*</em></label><input bind:value={f.location} placeholder="เช่น ห้อง QC, ไลน์ผลิต 2" /></div>
+        <div class="sgf"><label>แผนก <em>*</em> <span class="mut">(ระบุอย่างน้อยหนึ่งช่อง)</span></label><select bind:value={f.dept}><option value="">—</option>{#each DEPTS as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}</select></div>
       </div>
       <div class="sgf mr-person"><label>ผู้รับผิดชอบ <em>*</em></label>
         <input bind:value={pq} on:input={findPeople} placeholder="พิมพ์ชื่อหรือรหัสพนักงาน" />

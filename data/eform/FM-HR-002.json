@@ -1,0 +1,566 @@
+{
+ "form_code": "FM-HR-002",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "แบบขอกำลังคน",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้จัดการฝ่าย"
+  },
+  {
+   "step": "approve",
+   "label": "กรรมการผู้จัดการ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "writeDate",
+   "label": "วันที่เขียน",
+   "type": "date",
+   "required": true
+  },
+  {
+   "key": "dept",
+   "label": "แผนก / ฝ่าย ที่ต้องการ",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "dept"
+  },
+  {
+   "key": "position",
+   "label": "ตำแหน่งที่ต้องการ",
+   "type": "lookup",
+   "required": true,
+   "span": 6,
+   "source": "list:position"
+  },
+  {
+   "key": "qty",
+   "label": "จำนวน (อัตรา)",
+   "type": "number",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "needBy",
+   "label": "ต้องการภายในวันที่",
+   "type": "date",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "headcount",
+   "label": "โครงสร้างอัตรากำลังคน (อัตรา)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "current",
+   "label": "ปัจจุบัน (คน)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "currentMale",
+   "label": "ชาย (คน)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "currentFemale",
+   "label": "หญิง (คน)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "reason",
+   "label": "สาเหตุที่ต้องการเพิ่ม",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "replace",
+     "label": "ทดแทนตำแหน่งเดิมเนื่องจาก ลาออก/โอนย้าย"
+    },
+    {
+     "value": "new",
+     "label": "เพิ่มตำแหน่งงานใหม่ (แนบ JD)"
+    },
+    {
+     "value": "increase",
+     "label": "เพิ่มอัตรากำลัง เนื่องจาก"
+    }
+   ]
+  },
+  {
+   "key": "replaceNote",
+   "label": "ทดแทนตำแหน่งเดิม — ระบุ (ชื่อผู้ลาออก/โอนย้าย)",
+   "type": "lookup",
+   "span": 6,
+   "source": "employee"
+  },
+  {
+   "key": "increaseNote",
+   "label": "เพิ่มอัตรากำลัง เนื่องจาก",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "empType",
+   "label": "ประเภทการจ้าง",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "monthly",
+     "label": "จ้างประจำเดือน"
+    },
+    {
+     "value": "daily",
+     "label": "จ้างประจำรายวัน"
+    },
+    {
+     "value": "temp",
+     "label": "จ้างชั่วคราว"
+    }
+   ]
+  },
+  {
+   "key": "tempDays",
+   "label": "จ้างชั่วคราว (วัน)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "secQual",
+   "label": "คุณสมบัติเบื้องต้น",
+   "type": "section"
+  },
+  {
+   "key": "gender",
+   "label": "เพศ",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "male",
+     "label": "ชาย"
+    },
+    {
+     "value": "female",
+     "label": "หญิง"
+    },
+    {
+     "value": "any",
+     "label": "ไม่จำกัดเพศ"
+    }
+   ]
+  },
+  {
+   "key": "age",
+   "label": "อายุ",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "expYears",
+   "label": "ประสบการณ์ (ปี ขึ้นไป)",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "education",
+   "label": "วุฒิการศึกษา",
+   "type": "lookup",
+   "span": 3,
+   "source": "list:education"
+  },
+  {
+   "key": "major",
+   "label": "สาขา",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "extras",
+   "label": "คุณสมบัติอื่น",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "upcountry",
+     "label": "สามารถออกต่างจังหวัดได้"
+    },
+    {
+     "value": "vehicle",
+     "label": "มียานพาหนะ"
+    },
+    {
+     "value": "other",
+     "label": "อื่นๆ (ระบุ)"
+    }
+   ]
+  },
+  {
+   "key": "vehicleType",
+   "label": "มียานพาหนะ — ประเภท",
+   "type": "lookup",
+   "span": 6,
+   "source": "list:vehicle_type"
+  },
+  {
+   "key": "extraOther",
+   "label": "อื่นๆ (ระบุ)",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "jobDesc",
+   "label": "ลักษณะงานที่ต้องทำ",
+   "type": "textarea",
+   "required": true
+  },
+  {
+   "key": "secHr",
+   "label": "สำหรับแผนกบุคคล (กรอกโดยแผนกบุคคล)",
+   "type": "section"
+  },
+  {
+   "key": "hrOpinion",
+   "label": "ความคิดเห็นแผนกบุคคล",
+   "type": "radio",
+   "options": [
+    {
+     "value": "yes",
+     "label": "เห็นควรอนุมัติ"
+    },
+    {
+     "value": "no",
+     "label": "ไม่ควรอนุมัติ"
+    }
+   ]
+  },
+  {
+   "key": "hrYesReason",
+   "label": "เห็นควรอนุมัติ เพราะ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "hrNoReason",
+   "label": "ไม่ควรอนุมัติ เพราะ",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "hrName",
+   "label": "ลงชื่อ (แผนกบุคคล)",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee",
+   "fill": {
+    "hrPosition": "position"
+   }
+  },
+  {
+   "key": "hrPosition",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "hrDate",
+   "label": "วันที่",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "hrAction",
+   "label": "บันทึกการดำเนินการแผนกบุคคล",
+   "type": "textarea"
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "docx",
+  "source": "docs/_fill/FM-HR-002.docx",
+  "sourceSha": "40c20dcf1a68be25aa559ea0174bc3febbc12462dad607d2b137cf8de4870054",
+  "map": [
+   {
+    "field": "hrAction",
+    "after": "…",
+    "nth": 6
+   },
+   {
+    "step": "approve",
+    "date": {
+     "after": "............./................/..................."
+    }
+   },
+   {
+    "field": "hrDate",
+    "after": "วันที่",
+    "nth": 3
+   },
+   {
+    "field": "hrPosition",
+    "after": "ตำแหน่ง",
+    "nth": 2
+   },
+   {
+    "field": "hrName",
+    "after": "ลงชื่อ",
+    "nth": 1
+   },
+   {
+    "field": "hrOpinion",
+    "option": "no",
+    "anchor": "ไม่ควรอนุมัติ",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "hrNoReason",
+    "after": "ไม่ควรอนุมัติ"
+   },
+   {
+    "field": "hrOpinion",
+    "option": "yes",
+    "anchor": "เห็นควรอนุมัติ",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "hrYesReason",
+    "after": "เห็นควรอนุมัติ"
+   },
+   {
+    "step": "review",
+    "date": {
+     "after": "............../................../"
+    }
+   },
+   {
+    "meta": "submittedAt",
+    "after": "วันที่",
+    "nth": 2
+   },
+   {
+    "step": "review",
+    "name": {
+     "after": "แผนก                 ลงชื่อ"
+    }
+   },
+   {
+    "meta": "preparedName",
+    "after": "ลงชื่อ",
+    "nth": 0
+   },
+   {
+    "field": "jobDesc",
+    "after": "…",
+    "nth": 4
+   },
+   {
+    "field": "extraOther",
+    "after": "ระบุ"
+   },
+   {
+    "field": "extras",
+    "option": "other",
+    "anchor": "อื่นๆ",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "extras",
+    "option": "vehicle",
+    "anchor": "ประเภท",
+    "nth": 1,
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "vehicleType",
+    "after": "ประเภท",
+    "nth": 1
+   },
+   {
+    "field": "extras",
+    "option": "upcountry",
+    "anchor": "สามารถออกต่างจังหวัดได้",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "major",
+    "after": "สาขา"
+   },
+   {
+    "field": "education",
+    "after": "วุฒิการศึกษา"
+   },
+   {
+    "field": "expYears",
+    "after": "ประสบการณ์"
+   },
+   {
+    "field": "gender",
+    "option": "any",
+    "anchor": "ไม่จำกัดเพศ",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "age",
+    "after": "อายุ"
+   },
+   {
+    "field": "gender",
+    "option": "female",
+    "anchor": "หญิง",
+    "nth": 1,
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "gender",
+    "option": "male",
+    "anchor": "ชาย",
+    "nth": 1,
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "empType",
+    "option": "temp",
+    "anchor": "จ้างชั่วคราว",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "tempDays",
+    "after": "จ้างชั่วคราว"
+   },
+   {
+    "field": "empType",
+    "option": "daily",
+    "anchor": "จ้างประจำรายวัน",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "empType",
+    "option": "monthly",
+    "anchor": "จ้างประจำเดือน",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "increaseNote",
+    "after": "............................................................",
+    "nth": 2
+   },
+   {
+    "field": "reason",
+    "option": "increase",
+    "anchor": "เพิ่มอัตรากำลัง",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "reason",
+    "option": "new",
+    "anchor": "เพิ่มตำแหน่งงานใหม่",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "replaceNote",
+    "after": "โอนย้าย"
+   },
+   {
+    "field": "reason",
+    "option": "replace",
+    "anchor": "ทดแทนตำแหน่งเดิมเนื่องจาก",
+    "find": "f0a8",
+    "with": "f0fe"
+   },
+   {
+    "field": "currentFemale",
+    "after": "หญิง"
+   },
+   {
+    "field": "currentMale",
+    "after": "ชาย"
+   },
+   {
+    "field": "current",
+    "after": "ปัจจุบัน"
+   },
+   {
+    "field": "headcount",
+    "after": "โครงสร้างอัตรากำลังคน"
+   },
+   {
+    "field": "needBy",
+    "after": "ต้องการภายในวันที่"
+   },
+   {
+    "field": "qty",
+    "after": "จำนวน"
+   },
+   {
+    "field": "position",
+    "after": "ตำแหน่งที่ต้องการ"
+   },
+   {
+    "field": "dept",
+    "after": "ฝ่าย ที่ต้องการ"
+   },
+   {
+    "field": "writeDate",
+    "after": "วันที่เขียน"
+   }
+  ],
+  "sample": {
+   "writeDate": "2026-11-06",
+   "dept": "PD ผลิต",
+   "position": "พนักงานคุมเครื่อง",
+   "qty": 2,
+   "needBy": "2026-12-01",
+   "headcount": 12,
+   "current": 10,
+   "currentMale": 8,
+   "currentFemale": 2,
+   "reason": "increase",
+   "replaceNote": "นายสมชาย ตัวอย่าง",
+   "increaseNote": "ยอดสั่งผลิตรั้วตาข่ายเพิ่มขึ้น 30%",
+   "empType": "temp",
+   "tempDays": 90,
+   "gender": "any",
+   "age": "20-40 ปี",
+   "expYears": 1,
+   "education": "ปวช.",
+   "major": "ช่างกลโรงงาน",
+   "extras": [
+    "upcountry",
+    "vehicle",
+    "other"
+   ],
+   "vehicleType": "รถจักรยานยนต์",
+   "extraOther": "ทำงานเป็นกะได้",
+   "jobDesc": "ควบคุมเครื่องตัดลวดตามใบสั่งผลิต ตรวจขนาดชิ้นงาน และบันทึกยอดผลิตประจำวัน",
+   "hrOpinion": "yes",
+   "hrYesReason": "อัตรากำลังปัจจุบันไม่พอกับแผนผลิต",
+   "hrNoReason": "",
+   "hrName": "นางสาวตัวอย่าง บุคคล",
+   "hrPosition": "เจ้าหน้าที่บุคคล",
+   "hrDate": "2026-11-07",
+   "hrAction": "ลงประกาศรับสมัครแล้ว 8 พ.ย. 2569"
+  }
+ }
+}

@@ -6,7 +6,7 @@ use axum::{
     extract::{DefaultBodyLimit, Extension, Path, Query, State},
     http::{header, StatusCode},
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, put},
     Json, Router,
 };
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
@@ -18,20 +18,29 @@ use tokio_postgres::NoTls;
 
 mod acks;
 mod aichat;
+mod aiact;
+mod mcp;
 mod aiassist;
 mod audittrail;
 mod calibration;
 mod capa;
 mod doccontrol;
+mod docstore;
 mod editsession;
 mod eform;
+mod formfill;
 mod formhtml;
+mod formlists;
+mod formprint;
 mod internalaudit;
 mod kpi;
 mod mreview;
 mod notify;
+mod ovlib;
 mod pdfview;
+mod qc;
 mod readiness;
+mod register;
 mod revcontrol;
 mod revscan;
 mod risks;
@@ -40,8 +49,8 @@ mod suppliers;
 mod training;
 
 pub(crate) struct AppState {
-    pub(crate) manifest: Vec<Value>,
-    pub(crate) by_code: HashMap<String, Value>,
+    pub(crate) manifest: register::Live<Vec<Value>>,
+    pub(crate) by_code: register::Live<HashMap<String, Value>>,
     pub(crate) overview: Value,
     /// แผนผังข้อกำหนด ISO → เอกสารหลักฐาน (data/clauses.json)
     pub(crate) clauses: Value,
@@ -78,7 +87,7 @@ fn safe_stem(s: &str) -> String {
 }
 
 /// ถอดรหัส base64 จากคำขออัปโหลด/อัปเดท — ตรวจว่างและขนาด ≤ 40 MB
-fn decode_upload_bytes(data: Option<String>) -> Result<Vec<u8>, Response> {
+pub(crate) fn decode_upload_bytes(data: Option<String>) -> Result<Vec<u8>, Response> {
     let data = match data {
         Some(d) if !d.is_empty() => d,
         _ => return Err(err(StatusCode::BAD_REQUEST, "ไม่พบข้อมูลไฟล์")),
@@ -125,7 +134,7 @@ async fn version_exists(st: &S, code: &str) -> bool {
         .map(|r| r.get::<_, i64>(0) > 0)
         .unwrap_or(false)
 }
-fn pct(s: &str) -> String {
+pub(crate) fn pct(s: &str) -> String {
     let mut o = String::new();
     for b in s.bytes() {
         if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
@@ -199,10 +208,18 @@ async fn init_db(pool: &Pool) {
                 client.batch_execute(risks::SCHEMA).await.expect("สร้างตารางทะเบียนความเสี่ยงไม่สำเร็จ");
                 client.batch_execute(calibration::SCHEMA).await.expect("สร้างตารางเครื่องมือวัดและการสอบเทียบไม่สำเร็จ");
                 client.batch_execute(suppliers::SCHEMA).await.expect("สร้างตารางผู้ขายและการประเมินไม่สำเร็จ");
+                client.batch_execute(formlists::SCHEMA).await.expect("สร้างตารางรายการตัวเลือกไม่สำเร็จ");
+                client.batch_execute(formprint::SCHEMA).await.expect("สร้างตารางแม่แบบแบบฟอร์มไม่สำเร็จ");
+                client.batch_execute(qc::SCHEMA).await.expect("สร้างตาราง QC ไม่สำเร็จ");
                 client.batch_execute(notify::SCHEMA).await.expect("ปรับตารางการแจ้งเตือนไม่สำเร็จ");
                 client.batch_execute(revcontrol::SCHEMA).await.expect("สร้างตารางสำเนาเอกสารไม่สำเร็จ");
                 client.batch_execute(aiassist::SCHEMA).await.expect("สร้างตารางผู้ช่วย AI ไม่สำเร็จ");
                 client.batch_execute(aichat::SCHEMA).await.expect("สร้างตารางแชท AI ไม่สำเร็จ");
+                client.batch_execute(aiact::SCHEMA).await.expect("สร้างตารางคำสั่งผ่าน AI ไม่สำเร็จ");
+                client.batch_execute(mcp::SCHEMA).await.expect("สร้างตาราง OAuth/MCP ไม่สำเร็จ");
+                client.batch_execute(ovlib::SCHEMA).await.expect("สร้างตารางคลังภาพรวมไม่สำเร็จ");
+                client.batch_execute(docstore::SCHEMA).await.expect("สร้างตารางคลังเก็บเอกสารไม่สำเร็จ");
+                client.batch_execute(register::SCHEMA).await.expect("สร้างตารางทะเบียนเอกสารไม่สำเร็จ");
                 return;
             }
             Err(e) => {
@@ -399,7 +416,7 @@ async fn counts_by_doc(st: &S) -> HashMap<String, (i64, i64)> {
 }
 
 // (version, absolute path, ext, filename)
-async fn resolve(st: &S, code: &str, v: Option<&String>) -> Result<(i64, PathBuf, String, String), Response> {
+pub(crate) async fn resolve(st: &S, code: &str, v: Option<&String>) -> Result<(i64, PathBuf, String, String), Response> {
     if !st.by_code.contains_key(code) { return Err(err(StatusCode::NOT_FOUND, "ไม่พบเอกสาร")); }
     ensure_original(st, code).await;
     let client = match st.db.get().await { Ok(c) => c, Err(_) => return Err(err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้")) };
@@ -469,13 +486,37 @@ async fn health(State(st): State<S>) -> Json<Value> {
     Json(json!({ "service": "iso-api (Rust/Axum)", "api": "ok", "db": if db_ok {"ok"} else {"down"}, "pdf": if pdf_ok {"ok"} else {"down"}, "office": office }))
 }
 
-async fn docs_list(State(st): State<S>) -> Json<Value> {
+/// เส้นทาง /api/docs/:code/... และ /api/ai/docs/:code/... — ดูได้เฉพาะเอกสารที่มีสิทธิ์ (acks::doc_access)
+async fn doc_guard(State(st): State<S>, req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+    let path = req.uri().path().to_string();
+    let code = path.strip_prefix("/api/docs/").or_else(|| path.strip_prefix("/api/ai/docs/"))
+        .and_then(|r| r.split('/').next()).map(|c| pct_decode(c).to_uppercase()).filter(|c| !c.is_empty() && c != "REGISTER");
+    if let (Some(code), Some(u)) = (code, req.extensions().get::<eform::AuthUser>().cloned()) {
+        if st.by_code.get(&code).is_some() && !acks::doc_access(&st, &u).await.can(&st, &code) {
+            return err(axum::http::StatusCode::FORBIDDEN, "ไม่มีสิทธิ์ดูเอกสารนี้ — เอกสารของแผนกอื่น (ขอให้ผู้ควบคุมเอกสารเพิ่มแผนกคุณในรายชื่อแจกจ่าย)");
+        }
+    }
+    next.run(req).await
+}
+fn pct_decode(s: &str) -> String {
+    let b = s.as_bytes(); let mut out = Vec::with_capacity(b.len()); let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() { if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) { out.push(v); i += 3; continue; } }
+        out.push(b[i]); i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+async fn docs_list(State(st): State<S>, Extension(u): Extension<eform::AuthUser>) -> Json<Value> {
+    let access = acks::doc_access(&st, &u).await;
     let counts = counts_by_doc(&st).await;
     let ctl = doccontrol::control_map(&st).await;
     let last = latest_by_doc(&st).await;
     let arr: Vec<Value> = st
         .manifest
         .iter()
+        // เห็นเฉพาะเอกสารของแผนกตน/ที่แจกจ่ายถึงตน (ดู acks::doc_access)
+        .filter(|d| access.can(&st, d["code"].as_str().unwrap_or("")))
         .map(|d| {
             let code = d["code"].as_str().unwrap_or("");
             let e = ext_of(d);
@@ -683,8 +724,6 @@ async fn overview_save(State(st): State<S>, Extension(u): Extension<eform::AuthU
     })).into_response()
 }
 
-async fn overview(State(st): State<S>) -> Json<Value> { Json(st.overview.clone()) }
-
 /// ประวัติเวอร์ชันของไฟล์ภาพรวม (รวมไฟล์ที่ไม่อยู่ในทะเบียน) — GET /api/overview/history?path=
 async fn overview_history(Query(q): Query<HashMap<String, String>>, State(st): State<S>) -> Response {
     let rel = q.get("path").cloned().unwrap_or_default();
@@ -697,7 +736,7 @@ async fn overview_history(Query(q): Query<HashMap<String, String>>, State(st): S
 async fn overview_latest(State(st): State<S>) -> Response {
     let latest = latest_by_doc(&st).await;
     let mut out = serde_json::Map::new();
-    for sec in st.overview.as_array().cloned().unwrap_or_default() {
+    for sec in ovlib::merged(&st).await.as_array().cloned().unwrap_or_default() {
         for g in sec["groups"].as_array().cloned().unwrap_or_default() {
             for it in g["items"].as_array().cloned().unwrap_or_default() {
                 let rel = it["path"].as_str().unwrap_or("").to_string();
@@ -756,6 +795,19 @@ async fn file(Path(code): Path<String>, Query(q): Query<HashMap<String, String>>
 async fn main() {
     let base = std::env::current_dir().unwrap();
     let docs_root = base.join(std::env::var("DOCS_ROOT").unwrap_or_else(|_| "../data".into()));
+    // เครื่องมือวางตำแหน่งแบบฟอร์ม (ไม่ใช้ฐานข้อมูล): iso-api render-template <FM-code> [out.pdf]
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(|a| a == "render-template").unwrap_or(false) {
+        std::process::exit(formprint::cli_render(&docs_root, &args[2..]).await);
+    }
+    // เพิ่มไฟล์เข้าคลังภาพรวม: iso-api overview-add <หมวด> <กลุ่ม> <ไฟล์...>
+    if args.get(1).map(|a| a == "overview-add").unwrap_or(false) {
+        std::process::exit(ovlib::cli_add(&make_pool(), &docs_root, &args[2..]).await);
+    }
+    // นำเข้ารูปลายเซ็นพนักงาน: iso-api import-signatures <โฟลเดอร์> [--dry-run]
+    if args.get(1).map(|a| a == "import-signatures").unwrap_or(false) {
+        std::process::exit(eform::cli_import_signatures(&make_pool(), &args[2..]).await);
+    }
     let storage = docs_root.join("storage");
     fs::create_dir_all(&storage).ok();
     let mut manifest: Vec<Value> = serde_json::from_str(&fs::read_to_string(docs_root.join("manifest.json")).expect("manifest.json")).expect("parse manifest");
@@ -772,11 +824,13 @@ async fn main() {
     init_db(&pool).await;
 
     let state: S = Arc::new(AppState {
-        manifest, by_code, overview: overview_json, clauses, docs_root, storage,
+        manifest: register::Live::new(manifest), by_code: register::Live::new(by_code), overview: overview_json, clauses, docs_root, storage,
         db: pool.clone(),
         login_hits: Mutex::new(HashMap::new()),
     });
+    register::load(&state).await;
     eform::seed(&pool, &state.docs_root).await;
+    formlists::seed(&pool, &state.docs_root).await;
     freeze_originals(&state).await;
     {
         let pool_b = pool.clone();
@@ -799,6 +853,8 @@ async fn main() {
         .route("/api/docs", get(docs_list))
         .route("/api/docs/:code/versions", get(versions))
         .route("/api/docs/:code/changes", get(doccontrol::doc_changes).post(doccontrol::create))
+        .route("/api/docs/register", axum::routing::post(register::add))
+        .route("/api/docs/:code/unregister", axum::routing::post(register::remove))
         .route("/api/docs/:code/obsolete", axum::routing::post(doccontrol::obsolete))
         .route("/api/docs/:code/reinstate", axum::routing::post(doccontrol::reinstate))
         .route("/api/changes", get(doccontrol::list))
@@ -819,6 +875,21 @@ async fn main() {
         .route("/api/revcontrol", get(revcontrol::report))
         .route("/api/ai/status", get(aiassist::status))
         .route("/api/ai/chat", axum::routing::post(aichat::chat))
+        .route("/api/ai/actions", get(aiact::list))
+        .route("/api/connections", get(mcp::connections))
+        .route("/api/connections/revoke", axum::routing::post(mcp::revoke))
+        // ChatGPT / OpenAI Dots: MCP + OAuth (ตรวจตัวตนเองด้วย OAuth token — ข้าม require_auth)
+        .route("/mcp", get(mcp::mcp_get).post(mcp::mcp_post).delete(mcp::mcp_delete))
+        .route("/.well-known/oauth-protected-resource", get(mcp::resource_meta))
+        .route("/.well-known/oauth-protected-resource/mcp", get(mcp::resource_meta))
+        .route("/.well-known/oauth-authorization-server", get(mcp::auth_meta))
+        .route("/.well-known/openid-configuration", get(mcp::auth_meta))
+        .route("/oauth/register", axum::routing::post(mcp::register))
+        .route("/oauth/authorize", get(mcp::authorize_page).post(mcp::authorize_submit))
+        .route("/oauth/token", axum::routing::post(mcp::token))
+        .route("/api/ai/actions/:id", get(aiact::get))
+        .route("/api/ai/actions/:id/confirm", axum::routing::post(aiact::confirm))
+        .route("/api/ai/actions/:id/cancel", axum::routing::post(aiact::cancel))
         .route("/api/ai/chats", get(aichat::chats))
         .route("/api/ai/chats/:id", get(aichat::chat_get).delete(aichat::chat_delete))
         .route("/api/ai/index", get(aichat::index_status).post(aichat::index_now))
@@ -858,6 +929,27 @@ async fn main() {
         .route("/api/equipment/:id/calibrations/:cid/impact", axum::routing::post(calibration::impact))
         .route("/api/equipment/:id/calibrations/:cid/car", axum::routing::post(calibration::raise_car))
         .route("/api/equipment/:id/act", axum::routing::post(calibration::act))
+        .route("/api/forms/records/:id/original", get(formprint::record_original))
+        .route("/api/forms/records/:id/original/status", get(formprint::record_original_status))
+        .route("/api/forms/lookup", get(formlists::lookup))
+        .route("/api/forms/lists", get(formlists::lists))
+        .route("/api/forms/lists/:key", axum::routing::put(formlists::save))
+        .route("/api/forms/templates/:code/preview", get(formprint::template_preview))
+        .route("/api/forms/templates/:code", get(formprint::template_status))
+        .route("/api/forms/templates/:code/accept", axum::routing::post(formprint::template_accept))
+        .route("/api/qc/meta", get(qc::meta))
+        .route("/api/qc/summary", get(qc::summary))
+        .route("/api/qc/settings", axum::routing::put(qc::settings))
+        .route("/api/qc/sources", axum::routing::post(qc::source_create))
+        .route("/api/qc/sources/:id", axum::routing::put(qc::source_update))
+        .route("/api/qc/inspections", get(qc::list).post(qc::create))
+        .route("/api/qc/inspections/:id", get(qc::get).put(qc::save))
+        .route("/api/qc/inspections/:id/submit", axum::routing::post(qc::submit))
+        .route("/api/qc/inspections/:id/review", axum::routing::post(qc::review))
+        .route("/api/qc/inspections/:id/cancel", axum::routing::post(qc::cancel))
+        .route("/api/qc/inspections/:id/retest", axum::routing::post(qc::retest))
+        .route("/api/qc/inspections/:id/files", axum::routing::post(qc::file_add))
+        .route("/api/qc/files/:fid", get(qc::file_get).delete(qc::file_delete))
         .route("/api/suppliers", get(suppliers::list).post(suppliers::create))
         .route("/api/suppliers/:id", get(suppliers::get).put(suppliers::update))
         .route("/api/suppliers/:id/evaluations", axum::routing::post(suppliers::evaluate))
@@ -865,6 +957,7 @@ async fn main() {
         .route("/api/suppliers/:id/status", axum::routing::post(suppliers::set_status))
         .route("/api/notify", get(notify::list))
         .route("/api/notify/settings", axum::routing::put(notify::settings))
+        .route("/api/notify/seen", axum::routing::post(notify::mark_seen))
         .route("/api/notify/test", axum::routing::post(notify::test))
         .route("/api/training/matrix", get(training::matrix))
         .route("/api/training/history/:code", get(training::history))
@@ -884,7 +977,14 @@ async fn main() {
         .route("/api/ia/:id/act", axum::routing::post(internalaudit::act))
         .route("/api/ia/:id/items", axum::routing::post(internalaudit::save_item))
         .route("/api/ia/:id/items/:iid/car", axum::routing::post(internalaudit::raise_car))
-        .route("/api/overview", get(overview))
+        .route("/api/store", get(docstore::list).post(docstore::add))
+        .route("/api/store/:id", put(docstore::rename).delete(docstore::remove))
+        .route("/api/store/:id/file", get(docstore::file))
+        .route("/api/store/:id/pdf", get(docstore::pdf))
+        .route("/api/overview", get(ovlib::list))
+        .route("/api/overview/add", axum::routing::post(ovlib::add))
+        .route("/api/overview/remove", axum::routing::post(ovlib::remove))
+        .route("/api/overview/rename", axum::routing::post(ovlib::rename))
         .route("/api/overview/file", get(overview_file))
         .route("/api/overview/pdf", get(pdfview::overview_pdf))
         .route("/api/overview/content", get(overview_content))
@@ -895,11 +995,16 @@ async fn main() {
         .route("/api/auth/logout", axum::routing::post(eform::logout))
         .route("/api/auth/me", get(eform::me))
         .route("/api/auth/pin", axum::routing::post(eform::change_pin))
+        .route("/api/auth/signature", get(eform::signature_get).put(eform::signature_save))
         .route("/api/employees", get(eform::employees_list).post(eform::employees_save))
+        .route("/api/employees/:code/doc-scope", put(eform::employee_doc_scope_save))
+        .route("/api/employees/:code/signature", get(eform::emp_signature_get).put(eform::emp_signature_save))
         .route("/api/forms/schemas", get(eform::schemas_list).post(eform::schema_save))
         .route("/api/forms/schemas/:code", get(eform::schema_get))
         .route("/api/forms/records", get(eform::records_list).post(eform::record_create))
-        .route("/api/forms/records/:id", get(eform::record_get).put(eform::record_save))
+        .route("/api/forms/browse", get(eform::records_browse))
+        .route("/api/forms/import", axum::routing::post(eform::record_import))
+        .route("/api/forms/records/:id", get(eform::record_get).put(eform::record_save).delete(eform::record_discard))
         .route("/api/forms/records/:id/submit", axum::routing::post(eform::record_submit))
         .route("/api/forms/records/:id/act", axum::routing::post(eform::record_act))
         .route("/api/forms/records/:id/cancel", axum::routing::post(eform::record_cancel))
@@ -926,6 +1031,8 @@ async fn main() {
         .route("/api/public/verify/:token", get(revcontrol::verify))
         .route("/api/public/checkin", axum::routing::post(eform::checkin))
         .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
+        // ทำงานหลังตรวจ login (ชั้นในของ require_auth) — กันเปิดเอกสารของแผนกอื่นด้วยลิงก์ตรง
+        .layer(axum::middleware::from_fn_with_state(state.clone(), doc_guard))
         .layer(axum::middleware::from_fn_with_state(state.clone(), eform::require_auth))
         .with_state(state);
 

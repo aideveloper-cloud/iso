@@ -1,0 +1,694 @@
+{
+ "form_code": "FM-QC-004",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "ใบแจ้งปัญหา/NCR",
+ "effective": "22/08/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ตรวจติดตาม (แผนกประกันคุณภาพ)"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติปิดการตรวจติดตาม (MR / ผช.กรรมการผู้จัดการ)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "to_dept",
+   "label": "ถึงหน่วยงาน",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "dept"
+  },
+  {
+   "key": "date",
+   "label": "วันที่",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "po_no",
+   "label": "เลขที่ใบสั่งซื้อ/สั่งผลิต",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "cc",
+   "label": "สำเนา",
+   "type": "lookup",
+   "span": 6,
+   "source": "dept"
+  },
+  {
+   "key": "sec_prob",
+   "label": "รายละเอียดของปัญหาที่พบ (ผู้พบปัญหา)",
+   "type": "section"
+  },
+  {
+   "key": "process",
+   "label": "พบปัญหาที่กระบวนการ",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "incoming",
+     "label": "Incoming"
+    },
+    {
+     "value": "inprocess",
+     "label": "Inprocess"
+    },
+    {
+     "value": "fg",
+     "label": "Finish goods"
+    },
+    {
+     "value": "claim",
+     "label": "Claim"
+    },
+    {
+     "value": "other",
+     "label": "อื่นๆ"
+    }
+   ],
+   "otherKey": "process_other"
+  },
+  {
+   "key": "process_other",
+   "label": "อื่นๆ (ระบุ)",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "prob1",
+   "label": "รายละเอียด (บรรทัด 1)",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "prob2",
+   "label": "รายละเอียด (บรรทัด 2)",
+   "type": "text",
+   "required": false,
+   "span": 12
+  },
+  {
+   "key": "prob3",
+   "label": "รายละเอียด (บรรทัด 3)",
+   "type": "text",
+   "required": false,
+   "span": 12
+  },
+  {
+   "key": "prob4",
+   "label": "รายละเอียด (บรรทัด 4)",
+   "type": "text",
+   "required": false,
+   "span": 12
+  },
+  {
+   "key": "prob5",
+   "label": "รายละเอียด (บรรทัด 5)",
+   "type": "text",
+   "required": false,
+   "span": 12
+  },
+  {
+   "key": "prob6",
+   "label": "รายละเอียด (บรรทัด 6)",
+   "type": "text",
+   "required": false,
+   "span": 12
+  },
+  {
+   "key": "sec_act",
+   "label": "การดำเนินการ (หน.หน่วยขึ้นไป)",
+   "type": "section"
+  },
+  {
+   "key": "actions",
+   "label": "การดำเนินการ",
+   "type": "checkbox",
+   "required": true,
+   "options": [
+    {
+     "value": "reject",
+     "label": "ส่งคืน(Reject)"
+    },
+    {
+     "value": "sort",
+     "label": "คัดแยกของเสียเพื่อส่งคืน"
+    },
+    {
+     "value": "rework",
+     "label": "แก้ไข(Rework)"
+    },
+    {
+     "value": "special",
+     "label": "ยอมรับกรณีพิเศษ"
+    },
+    {
+     "value": "scrap",
+     "label": "ทำลาย(Scrap)"
+    },
+    {
+     "value": "replace",
+     "label": "เปลี่ยนสินค้าใหม่"
+    }
+   ]
+  },
+  {
+   "key": "reject_qty",
+   "label": "ส่งคืน(Reject) — จำนวน",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "reject_unit",
+   "label": "หน่วย",
+   "type": "lookup",
+   "span": 2,
+   "source": "list:unit"
+  },
+  {
+   "key": "sort_qty",
+   "label": "คัดแยกของเสียเพื่อส่งคืน — จำนวน",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "sort_unit",
+   "label": "หน่วย",
+   "type": "lookup",
+   "span": 2,
+   "source": "list:unit"
+  },
+  {
+   "key": "rework_qty",
+   "label": "แก้ไข(Rework) — จำนวน",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "rework_unit",
+   "label": "หน่วย",
+   "type": "lookup",
+   "span": 2,
+   "source": "list:unit"
+  },
+  {
+   "key": "rework_method",
+   "label": "วิธีการแก้ไข",
+   "type": "text",
+   "span": 7
+  },
+  {
+   "key": "special_qty",
+   "label": "ยอมรับกรณีพิเศษ — จำนวน",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "special_unit",
+   "label": "หน่วย",
+   "type": "lookup",
+   "span": 2,
+   "source": "list:unit"
+  },
+  {
+   "key": "special_reason",
+   "label": "เหตุผลในการยอมรับ",
+   "type": "text",
+   "span": 7
+  },
+  {
+   "key": "scrap_qty",
+   "label": "ทำลาย(Scrap) — จำนวน",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "scrap_unit",
+   "label": "หน่วย",
+   "type": "lookup",
+   "span": 2,
+   "source": "list:unit"
+  },
+  {
+   "key": "replace_qty",
+   "label": "เปลี่ยนสินค้าใหม่ — จำนวน",
+   "type": "number",
+   "span": 3
+  },
+  {
+   "key": "replace_unit",
+   "label": "หน่วย",
+   "type": "lookup",
+   "span": 2,
+   "source": "list:unit"
+  },
+  {
+   "key": "due",
+   "label": "กำหนดแล้วเสร็จ",
+   "type": "date",
+   "span": 3
+  },
+  {
+   "key": "act_name",
+   "label": "ผู้อนุมัติ (การดำเนินการ)",
+   "type": "lookup",
+   "span": 3,
+   "source": "employee",
+   "fill": {
+    "act_pos": "position"
+   }
+  },
+  {
+   "key": "act_pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 3
+  },
+  {
+   "key": "act_date",
+   "label": "วันที่",
+   "type": "date",
+   "span": 3
+  },
+  {
+   "key": "sec_cause",
+   "label": "สาเหตุ-การป้องกัน (ผู้รับผิดชอบปัญหา)",
+   "type": "section"
+  },
+  {
+   "key": "cause",
+   "label": "สาเหตุเกิดจาก",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "material",
+     "label": "วัตถุดิบ"
+    },
+    {
+     "value": "man",
+     "label": "พนักงาน"
+    },
+    {
+     "value": "machine",
+     "label": "เครื่องจักร"
+    },
+    {
+     "value": "method",
+     "label": "วิธีการ"
+    },
+    {
+     "value": "env",
+     "label": "สิ่งแวดล้อม"
+    }
+   ]
+  },
+  {
+   "key": "cause1",
+   "label": "รายละเอียดสาเหตุ (บรรทัด 1)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "cause2",
+   "label": "รายละเอียดสาเหตุ (บรรทัด 2)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "cause3",
+   "label": "รายละเอียดสาเหตุ (บรรทัด 3)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "prev1",
+   "label": "แนวทางป้องกัน (บรรทัด 1)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "prev2",
+   "label": "แนวทางป้องกัน (บรรทัด 2)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "prev3",
+   "label": "แนวทางป้องกัน (บรรทัด 3)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "prev_due",
+   "label": "กำหนดการป้องกันแล้วเสร็จ",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "resp_name",
+   "label": "ผู้รับผิดชอบ",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee",
+   "fill": {
+    "resp_pos": "position"
+   }
+  },
+  {
+   "key": "resp_pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "sec_close",
+   "label": "การตรวจติดตามและการปิด NCR",
+   "type": "section"
+  },
+  {
+   "key": "followup",
+   "label": "ผลการตรวจติดตาม",
+   "type": "radio",
+   "options": [
+    {
+     "value": "accept",
+     "label": "ยอมรับแนวทางการป้องกัน"
+    },
+    {
+     "value": "reject",
+     "label": "ไม่ยอมรับแนวทางการป้องกัน"
+    }
+   ]
+  },
+  {
+   "key": "followup_note",
+   "label": "ไม่ยอมรับ — เหตุผล",
+   "type": "text",
+   "span": 8
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-QC-004.xlsx",
+  "sourceSha": "be0a09406c3cf24db74aea9d19c0309718e7c65c596ae43fad03942e779e9ef0",
+  "map": [
+   {
+    "cell": "A5",
+    "text": "ถึงหน่วยงาน : {to_dept}"
+   },
+   {
+    "cell": "G5",
+    "text": "วันที่             : {date:long}"
+   },
+   {
+    "cell": "A6",
+    "text": "สำเนา            : {cc}"
+   },
+   {
+    "cell": "G6",
+    "text": "เลขที่ NCR   : {@refNo}"
+   },
+   {
+    "cell": "A7",
+    "text": "ผู้พบปัญหา    : {@preparedName}"
+   },
+   {
+    "cell": "G7",
+    "text": "เลขที่ใบสั่งซื้อ/สั่งผลิต : {po_no}"
+   },
+   {
+    "field": "process",
+    "option": "incoming",
+    "cell": "D10",
+    "text": "         ✓"
+   },
+   {
+    "field": "process",
+    "option": "inprocess",
+    "cell": "D11",
+    "text": "         ✓"
+   },
+   {
+    "field": "process",
+    "option": "fg",
+    "cell": "D12",
+    "text": "         ✓"
+   },
+   {
+    "field": "process",
+    "option": "claim",
+    "cell": "D13",
+    "text": "         ✓"
+   },
+   {
+    "cell": "E14",
+    "text": "{process=other?✓|□} อื่นๆ"
+   },
+   {
+    "cell": "G10",
+    "text": " {process=other?อื่นๆ (|}{process_other}{process=other?) |}{prob1}",
+    "fill": ""
+   },
+   {
+    "cell": "G11",
+    "text": " {prob2}"
+   },
+   {
+    "cell": "G12",
+    "text": " {prob3}"
+   },
+   {
+    "cell": "G13",
+    "text": " {prob4}"
+   },
+   {
+    "cell": "G14",
+    "text": " {prob5}"
+   },
+   {
+    "cell": "G15",
+    "text": " {prob6}"
+   },
+   {
+    "cell": "A17",
+    "text": "{actions=reject?✓|□} ส่งคืน"
+   },
+   {
+    "cell": "B17",
+    "text": "(Reject)"
+   },
+   {
+    "cell": "C17",
+    "text": "จำนวน {reject_qty} {reject_unit}",
+    "fill": "......"
+   },
+   {
+    "cell": "F17",
+    "text": "{actions=sort?✓|□} คัดแยกของเสียเพื่อส่งคืน"
+   },
+   {
+    "cell": "I17",
+    "text": "จำนวน {sort_qty} {sort_unit}",
+    "fill": "......"
+   },
+   {
+    "cell": "A18",
+    "text": "{actions=rework?✓|□} แก้ไข"
+   },
+   {
+    "cell": "B18",
+    "text": "(Rework)"
+   },
+   {
+    "cell": "C18",
+    "text": "จำนวน {rework_qty} {rework_unit}",
+    "fill": "......"
+   },
+   {
+    "cell": "E18",
+    "text": "วิธีการแก้ไข {rework_method}"
+   },
+   {
+    "cell": "A19",
+    "text": "{actions=special?✓|□} ยอมรับกรณีพิเศษ"
+   },
+   {
+    "cell": "C19",
+    "text": "จำนวน {special_qty} {special_unit}",
+    "fill": "......"
+   },
+   {
+    "cell": "E19",
+    "text": "เหตุผลในการยอมรับ {special_reason}"
+   },
+   {
+    "cell": "A20",
+    "text": "{actions=scrap?✓|□} ทำลาย"
+   },
+   {
+    "cell": "B20",
+    "text": "(Scrap)"
+   },
+   {
+    "cell": "C20",
+    "text": "จำนวน {scrap_qty} {scrap_unit}",
+    "fill": "......"
+   },
+   {
+    "cell": "F20",
+    "text": "{actions=replace?✓|□} เปลี่ยนสินค้าใหม่"
+   },
+   {
+    "cell": "I20",
+    "text": "จำนวน {replace_qty} {replace_unit}",
+    "fill": "......"
+   },
+   {
+    "cell": "A21",
+    "text": "กำหนดแล้วเสร็จ {due:long}"
+   },
+   {
+    "cell": "E21",
+    "text": "ผู้อนุมัติ {act_name} ตำแหน่ง {act_pos} วันที่ {act_date:short}"
+   },
+   {
+    "cell": "A25",
+    "text": "{cause=material?✓|□} วัตถุดิบ"
+   },
+   {
+    "cell": "A26",
+    "text": "{cause=man?✓|□} พนักงาน"
+   },
+   {
+    "cell": "A27",
+    "text": "{cause=machine?✓|□} เครื่องจักร"
+   },
+   {
+    "cell": "A28",
+    "text": "{cause=method?✓|□} วิธีการ"
+   },
+   {
+    "cell": "A29",
+    "text": "{cause=env?✓|□} สิ่งแวดล้อม"
+   },
+   {
+    "cell": "C24",
+    "text": " รายละเอียดสาเหตุ : {cause1}"
+   },
+   {
+    "cell": "C25",
+    "text": " {cause2}"
+   },
+   {
+    "cell": "C26",
+    "text": " {cause3}"
+   },
+   {
+    "cell": "C27",
+    "text": " แนวทางป้องกัน : {prev1}"
+   },
+   {
+    "cell": "C28",
+    "text": " {prev2}"
+   },
+   {
+    "cell": "C29",
+    "text": " {prev3}"
+   },
+   {
+    "cell": "A30",
+    "text": "กำหนดการป้องกันแล้วเสร็จ {prev_due:long}"
+   },
+   {
+    "cell": "F30",
+    "text": "ผู้รับผิดชอบ {resp_name}      ตำแหน่ง {resp_pos}"
+   },
+   {
+    "cell": "A35",
+    "text": "{followup=accept?✓|□} ยอมรับแนวทางการป้องกัน"
+   },
+   {
+    "cell": "E35",
+    "text": "{followup=reject?✓|□} ไม่ยอมรับแนวทางการป้องกัน"
+   },
+   {
+    "cell": "I35",
+    "text": "{followup_note}",
+    "fill": "......................................"
+   },
+   {
+    "cell": "A37",
+    "text": "{@reviewName}  {@reviewAt:short}",
+    "fill": "..............................................................."
+   },
+   {
+    "cell": "F37",
+    "text": "{@approveName}  {@approveAt:short}",
+    "fill": "..............................."
+   }
+  ],
+  "sample": {
+   "to_dept": "PD ผลิต",
+   "date": "2026-11-06",
+   "po_no": "PO-6911-0042",
+   "cc": "PU จัดซื้อ",
+   "process": "incoming",
+   "prob1": "ลวดกัลวาไนซ์ 4.0 มม. Lot W69-1102 พบสนิมขาวที่ผิว 6 ขด",
+   "prob2": "ขนาดเส้นผ่านศูนย์กลางวัดได้ 3.85 มม. ต่ำกว่าเกณฑ์ ±0.1",
+   "prob3": "",
+   "actions": [
+    "reject",
+    "sort",
+    "rework",
+    "special",
+    "scrap",
+    "replace"
+   ],
+   "reject_qty": 6,
+   "reject_unit": "ขด",
+   "sort_qty": 12,
+   "sort_unit": "ขด",
+   "rework_qty": 3,
+   "rework_unit": "ขด",
+   "rework_method": "ขัดผิวและเคลือบกันสนิมใหม่",
+   "special_qty": 2,
+   "special_unit": "ขด",
+   "special_reason": "ใช้ทำงานภายในที่ไม่ใช่งานลูกค้า",
+   "scrap_qty": 1,
+   "scrap_unit": "ขด",
+   "replace_qty": 6,
+   "replace_unit": "ขด",
+   "due": "2026-11-13",
+   "act_name": "นายประเสริฐ ทองดี",
+   "act_pos": "หัวหน้าฝ่ายผลิต",
+   "act_date": "2026-11-06",
+   "cause": [
+    "material",
+    "method"
+   ],
+   "cause1": "ผู้ขายจัดเก็บลวดในพื้นที่ชื้นก่อนส่ง",
+   "cause2": "ไม่มีการคลุมผ้าใบระหว่างขนส่ง",
+   "cause3": "",
+   "prev1": "แจ้งผู้ขายให้คลุมผ้าใบและแนบผลตรวจทุก Lot",
+   "prev2": "QC สุ่มตรวจผิวลวดเพิ่มเป็น 5 ขด/Lot",
+   "prev3": "",
+   "prev_due": "2026-11-20",
+   "resp_name": "นางสาวสมศรี ใจดี",
+   "resp_pos": "เจ้าหน้าที่จัดซื้อ",
+   "followup": "reject",
+   "followup_note": "ยังไม่ได้รับผลตรวจ Lot ถัดไป"
+  }
+ }
+}

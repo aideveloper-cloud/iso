@@ -2,7 +2,9 @@
   import { onMount } from 'svelte'
   import { api } from './lib/api.js'
   import Dashboard from './Dashboard.svelte'
+  import Home from './Home.svelte'
   import Overview from './Overview.svelte'
+  import DocStore from './DocStore.svelte'
   import Procedures from './Procedures.svelte'
   import Register from './Register.svelte'
   import Actions from './Actions.svelte'
@@ -20,18 +22,23 @@
   import Risks from './Risks.svelte'
   import Calibration from './Calibration.svelte'
   import Suppliers from './Suppliers.svelte'
+  import Qc from './Qc.svelte'
   import Inbox from './Inbox.svelte'
+  import AiActionCard from './AiActionCard.svelte'
   import AuditTrail from './AuditTrail.svelte'
   import Forms from './Forms.svelte'
   import Login from './Login.svelte'
   import ForcePin from './ForcePin.svelte'
+  import MyAccount from './MyAccount.svelte'
+  let showAccount = false
   import Checkin from './Checkin.svelte'
   import DocViewer from './DocViewer.svelte'
   import FilePreview from './FilePreview.svelte'
   import Icon from './Icon.svelte'
+  import { MODULE_FORMS } from './lib/const.js'
 
-  const TABS = ['dash', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup']
-  let tab = 'dash'
+  const TABS = ['home', 'dash', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'store', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup', 'qc']
+  let tab = 'home'
   let docs = [], overview = []
   let openCode = null
   let openChangeId = null // เปิด DocViewer ที่คำขอเปลี่ยนแปลงใบนี้
@@ -51,39 +58,57 @@
   let checkinToken = ''
   let verifyToken = '' // #v=<token> จาก QR บนกระดาษ — หน้าตรวจสถานะเอกสาร ไม่ต้อง login
   let formLaunch = null
-  let focus = { kpi: '', risk: '', cal: '', sup: '' } // เปิดรายการเฉพาะเมื่อมาจากงานของฉัน/เตรียม Audit
+  const FOCUS0 = { kpi: '', risk: '', cal: '', sup: '', qc: '', act: '', forms: '', dcr: '', mr: '', ia: '' }
+  let focus = { ...FOCUS0 } // เปิดรายการเฉพาะเมื่อมาจากงานของฉัน/เตรียม Audit
   let inboxRefresh = 0
+  let bellRefresh = 0 // หน้างานของฉันเปิดดูแล้ว → อัปเดตเฉพาะกระดิ่ง (ไม่โหลดหน้างานของฉันซ้ำ ป้าย "ใหม่" ยังอยู่)
 
+  // เมนูจัดตามงานที่ทำบ่อย: งานประจำวันอยู่บนสุด · งานของผู้ควบคุมเอกสาร/ผู้ตรวจแสดงเฉพาะบทบาทที่ใช้
   const NAV = [
-    { group: 'ภาพรวม', items: [['dash', 'dashboard', 'แดชบอร์ด']] },
+    { group: 'ภาพรวม', items: [['home', 'bell', 'งานของฉัน'], ['dash', 'dashboard', 'แดชบอร์ด']] },
+    { group: 'งานประจำวัน', items: [
+      ['qc', 'badge-check', 'QC ตรวจสอบคุณภาพ'],
+      ['ack', 'circle-check', 'การรับทราบเอกสาร'],
+      ['dcr', 'clipboard-check', 'คำขอเปลี่ยนแปลงเอกสาร'],
+    ] },
     { group: 'คลังเอกสาร', items: [
       ['ov', 'folder', '1 · ภาพรวมองค์กร'],
       ['proc', 'clipboard-list', '2 · วิธีปฏิบัติงาน และเอกสารแนบ'],
       ['reg', 'library', 'ทะเบียนเอกสารทั้งหมด'],
+      ['store', 'files', 'คลังเก็บเอกสาร'],
     ] },
-    { group: 'ติดตามงาน', items: [
-      ['dcr', 'clipboard-check', 'คำขอเปลี่ยนแปลงเอกสาร'],
-      ['rev', 'shield-check', 'ควบคุมฉบับ / สำเนา'],
-      ['ack', 'circle-check', 'การรับทราบเอกสาร'],
-      ['tm', 'user', 'Training matrix'],
-      ['forms', 'clipboard-list', 'บันทึกแบบฟอร์ม'],
+    { group: 'ติดตามระบบคุณภาพ', items: [
       ['act', 'clipboard-check', 'CAR / DAR / PAR'],
-      ['ia', 'list-checks', 'ตรวจติดตามภายใน'],
-      ['risk', 'shield-alert', 'ความเสี่ยงและโอกาส'],
       ['kpi', 'target', 'วัตถุประสงค์คุณภาพ (KPI)'],
+      ['risk', 'shield-alert', 'ความเสี่ยงและโอกาส'],
       ['cal', 'gauge', 'เครื่องมือวัดและสอบเทียบ'],
       ['sup', 'truck', 'ผู้ขายและการประเมิน'],
+      ['tm', 'user', 'Training matrix'],
+      ['ia', 'list-checks', 'ตรวจติดตามภายใน'],
       ['mr', 'building', 'ทบทวนฝ่ายบริหาร'],
-      ['audit', 'list-checks', 'เตรียม Audit'],
     ] },
   ]
 
-  // เมนูผู้ดูแลระบบแสดงเฉพาะ admin (server ตรวจสิทธิ์ซ้ำทุกคำขอ)
+  // เมนูผู้ควบคุมเอกสาร/ผู้ดูแล แสดงเฉพาะบทบาทที่ใช้ (server ตรวจสิทธิ์ซ้ำทุกคำขอ)
   $: adminItems = [
-    ...(['approver', 'admin'].includes(me?.role) ? [['trail', 'list-checks', 'บันทึกการใช้งาน']] : []),
+    ...(['approver', 'admin'].includes(me?.role) ? [['rev', 'shield-check', 'ควบคุมฉบับ / สำเนา'], ['audit', 'list-checks', 'เตรียม Audit'], ['trail', 'list-checks', 'บันทึกการใช้งาน']] : []),
     ...(me?.role === 'admin' ? [['users', 'user', 'ผู้ใช้และสิทธิ์']] : []),
   ]
-  $: nav = adminItems.length ? [...NAV, { group: 'ผู้ดูแลระบบ / ตรวจสอบ', items: adminItems }] : NAV
+  // เมนูที่พนักงานทั่วไปไม่ได้ใช้ — ซ่อนให้เหลือเฉพาะงานของตัวเอง (server ตรวจสิทธิ์ซ้ำทุกคำขอ)
+  $: isApprover = ['approver', 'admin'].includes(me?.role)
+  $: hidden = new Set([
+    ...(isApprover ? [] : ['tm', 'dash']),
+    ...(isApprover || me?.internalAuditor ? [] : ['ia']),
+    ...(me?.role === 'viewer' ? ['mr'] : []),
+  ])
+  $: navBase = NAV.map((g) => ({ ...g, items: g.items.filter(([k]) => !hidden.has(k)) })).filter((g) => g.items.length)
+  $: nav = adminItems.length ? [...navBase, { group: 'ผู้ควบคุมเอกสาร / ผู้ดูแล', items: adminItems }] : navBase
+  // เมนูที่ซ่อนยังเปิดได้จากงานของฉัน/กระดิ่ง (เช่น งานอบรมของพนักงาน) — แค่ไม่เริ่มต้นที่หน้านั้นตอนเข้าระบบ
+  let landed = false
+  // หน้าเดิมที่ไม่อยู่ในเมนูของคนนี้ (เช่น ผู้ใช้และสิทธิ์ของ admin คนก่อน) → งานของฉัน
+  $: if (me && loaded && !landed) { landed = true; if (tab !== 'forms' && !nav.some((g) => g.items.some(([k]) => k === tab))) goTab('home') }
+  $: if (!me) landed = false
+  let navOpen = false // เมนูบนมือถือ
 
   async function loadDocs() { docs = await api.docs() }
   async function loadAll() {
@@ -102,7 +127,7 @@
   }
   function refreshPending() {
     inboxRefresh += 1
-    api.me().then((m) => { pending = m.pending || 0; pendingDocs = m.pendingDocs || 0; pendingAcks = m.pendingAcks || 0 }).catch(() => {})
+    api.me().then((m) => { if (me && m.user) me = { ...me, internalAuditor: !!m.user.internalAuditor }; pending = m.pending || 0; pendingDocs = m.pendingDocs || 0; pendingAcks = m.pendingAcks || 0 }).catch(() => {})
   }
   async function logout() {
     try { await api.logout() } catch (e) {}
@@ -110,6 +135,9 @@
     me = null
   }
   function onEform(e) {
+    // แบบฟอร์มที่มีเมนูของระบบแทนแล้ว → ไปเมนูนั้น ไม่เปิดกรอกซ้ำ
+    const mod = MODULE_FORMS[e.detail.code]
+    if (mod) { openCode = null; goTab(mod[0]); return }
     formLaunch = { code: e.detail.code, mode: e.detail.mode, n: Date.now() }
     openCode = null
     goTab('forms')
@@ -148,12 +176,16 @@
   function onGoto(e) {
     const d = e.detail || {}
     setJump({ type: d.type || '', dept: d.dept || '', unreg: !!d.unreg, section: d.section || '' })
-    if (d.ref && ['kpi', 'risk', 'cal', 'sup'].includes(d.tab)) focus = { ...focus, [d.tab]: d.ref }
+    formLaunch = null
+    focus = d.ref && d.tab in FOCUS0 ? { ...FOCUS0, [d.tab]: d.ref } : { ...FOCUS0 }
+    // งานรับทราบเอกสาร: เปิดเอกสารนั้นให้อ่านและลงนามได้เลย
+    if (d.kind === 'ack' && d.ref && docs.some((x) => x.code === d.ref)) { openCode = d.ref; openChangeId = null; ovFile = null }
     goTab(d.tab)
   }
   /** คลิกงานในกระดิ่ง: ไปหน้าที่เกี่ยวข้อง (KPI/ความเสี่ยงเปิดรายการนั้นทันที) — เปลี่ยน key เพื่อโหลดหน้าใหม่แม้อยู่หน้าเดิม */
   let tabKey = 0
   function onInbox(e) {
+    if (e.detail?.kind === 'ai') { aiactId = +e.detail.ref; bellRefresh += 1; return }
     onGoto(e)
     tabKey += 1
   }
@@ -195,8 +227,10 @@
     if (f) gsOpenOv(f)
   }
   /** ลิงก์ส่งต่อ #doc=<รหัส> / #ov=<พาธ> (จากแชทผู้ช่วย) — เปิดเอกสาร/ไฟล์นั้นเมื่อโหลดข้อมูลแล้ว */
+  let aiactId = null // การ์ดยืนยันคำสั่งแก้ไขจากผู้ช่วย (ลิงก์ #aiact=<id> จาก ChatGPT/Dots หรือกระดิ่ง)
   function openFromHash() {
     const h = location.hash || ''
+    if (loaded && h.startsWith('#aiact=')) { aiactId = +h.slice(7) || null; history.replaceState(null, '', location.pathname + location.search); return }
     if (!loaded || !(h.startsWith('#doc=') || h.startsWith('#ov='))) return
     const v = decodeURIComponent(h.slice(h.indexOf('=') + 1))
     history.replaceState(null, '', location.pathname + location.search)
@@ -240,7 +274,9 @@
   <ForcePin {me} onDone={() => { localStorage.removeItem('isoToken'); me = null }} onLogout={logout} />
 {:else}
 <div class="app">
-  <aside class="sidebar {slim ? 'slim' : ''}">
+  <button class="navtoggle" aria-label="เปิดเมนู" on:click={() => (navOpen = !navOpen)}><Icon name={navOpen ? 'x' : 'menu'} size={20} /> <span>เมนู</span></button>
+  {#if navOpen}<div class="navshade" on:click={() => (navOpen = false)} aria-hidden="true"></div>{/if}
+  <aside class="sidebar {slim ? 'slim' : ''} {navOpen ? 'navopen' : ''}">
     <div class="brand">
       <div class="logo">KG</div>
       <div class="tx"><b>ระบบควบคุมเอกสาร</b><small>ISO 9001:2015 · v2</small></div>
@@ -249,7 +285,7 @@
       {#each nav as g}
         <div class="navgroup-label">{g.group}</div>
         {#each g.items as [k, ic, label]}
-          <button class={tab === k ? 'active' : ''} title={label} on:click={() => { focus = { kpi: '', risk: '', cal: '', sup: '' }; goTab(k) }}>
+          <button class={tab === k ? 'active' : ''} title={label} on:click={() => { focus = { ...FOCUS0 }; formLaunch = null; navOpen = false; goTab(k) }}>
             <span class="ic"><Icon name={ic} size={18} /></span><span class="lb">{label}{#if k === 'forms' && pending} ({pending}){/if}{#if k === 'dcr' && pendingDocs} ({pendingDocs}){/if}{#if k === 'ack' && pendingAcks} ({pendingAcks}){/if}</span>
           </button>
         {/each}
@@ -261,15 +297,12 @@
   <div class="main">
     <header class="topbar">
       <div class="tb-row">
-        <div>
-          <h1>ระบบควบคุมเอกสาร ISO 9001:2015</h1>
-          <p>บริษัท เค การ์เด้น แอนด์ เฟนซ์ จำกัด · Update 2-11-2568 · ค้นหาแล้วคลิกเปิดดูได้ทุกฉบับ</p>
-        </div>
+        <h1 class="tb-title" title="บริษัท เค การ์เด้น แอนด์ เฟนซ์ จำกัด">ระบบควบคุมเอกสาร ISO 9001</h1>
         {#if loaded}
           <div class="gsearch">
             <span class="gs-ic"><Icon name="search" size={16} /></span>
             <input
-              placeholder="ค้นหาทุกเอกสาร — รหัส, ชื่อ, หรือไฟล์ภาพรวมองค์กร..."
+              placeholder="ค้นหาเอกสาร — รหัส หรือชื่อ"
               bind:value={gq}
               on:keydown={gsKey}
               on:blur={gsBlur}
@@ -313,9 +346,12 @@
           </div>
         {/if}
         {#if me}
-          <div class="flex items-center gap-2">
-            <Inbox refresh={inboxRefresh} on:go={onInbox} />
-            <div class="note m-0 whitespace-nowrap">{me.name}<button class="mbtn gh" on:click={logout}>ออก</button></div>
+          <div class="tb-user">
+            <Inbox refresh={inboxRefresh + bellRefresh} on:go={onInbox} />
+            <div class="note m-0 whitespace-nowrap flex items-center gap-1">
+              <button class="mbtn gh acct-btn" title="บัญชีของฉัน — ลายเซ็น / เปลี่ยน PIN" on:click={() => (showAccount = true)}><Icon name="pen-line" size={14} /> <span class="acct-name">{me.name}</span></button>
+              <button class="mbtn gh" on:click={logout}>ออก</button>
+            </div>
           </div>
         {/if}
       </div>
@@ -327,16 +363,20 @@
       {/if}
       {#if !loaded}
         <div class="loadwrap"><span class="spin"></span><p class="note m-0">กำลังโหลด…</p></div>
+      {:else if tab === 'home'}
+        <Home {me} {pendingAcks} refresh={inboxRefresh} on:goto={onInbox} on:seen={() => (bellRefresh += 1)} />
       {:else if tab === 'dash'}
         <Dashboard {docs} {overview} on:open={open} on:goto={onGoto} />
       {:else if tab === 'ov'}
-        <Overview {overview} {jump} refresh={ovRefresh} on:preview={(e) => openOvFile(e.detail)} />
+        <Overview {overview} {jump} {me} refresh={ovRefresh} on:preview={(e) => openOvFile(e.detail)} on:changed={() => api.overview().then((o) => (overview = o))} />
+      {:else if tab === 'store'}
+        <DocStore {me} />
       {:else if tab === 'proc'}
         <Procedures {docs} {jump} on:open={open} />
       {:else if tab === 'reg'}
-        <Register {docs} {jump} on:open={open} />
+        <Register {docs} {jump} {me} on:open={open} on:registered={async (e) => { await loadDocs(); openCode = e.detail.code; openChangeId = null; ovFile = null }} />
       {:else if tab === 'dcr'}
-        <Changes {me} refresh={dcrRefresh} on:open={openChange} />
+        {#key tabKey}<Changes {me} focus={focus.dcr} refresh={dcrRefresh} on:open={openChange} />{/key}
       {:else if tab === 'rev'}
         {#key tabKey}<RevControl {me} refresh={dcrRefresh} on:open={open} />{/key}
       {:else if tab === 'tm'}
@@ -344,9 +384,9 @@
       {:else if tab === 'ack'}
         <Acks {me} {docs} refresh={dcrRefresh} on:open={open} />
       {:else if tab === 'ia'}
-        <InternalAudit {me} {docs} />
+        {#key tabKey}<InternalAudit {me} {docs} focus={focus.ia} />{/key}
       {:else if tab === 'mr'}
-        <ManagementReview {me} on:doc={(e) => { openCode = docs.some((d) => d.code === e.detail) ? e.detail : openCode }} />
+        {#key tabKey}<ManagementReview {me} focus={focus.mr} on:doc={(e) => { openCode = docs.some((d) => d.code === e.detail) ? e.detail : openCode }} />{/key}
       {:else if tab === 'trail'}
         <AuditTrail {me} />
       {:else if tab === 'users'}
@@ -359,23 +399,35 @@
         {#key tabKey}<Calibration {me} focus={focus.cal} on:goto={onGoto} />{/key}
       {:else if tab === 'sup'}
         {#key tabKey}<Suppliers {me} focus={focus.sup} on:goto={onGoto} />{/key}
+      {:else if tab === 'qc'}
+        {#key tabKey}<Qc {me} focus={focus.qc} on:goto={onGoto} />{/key}
       {:else if tab === 'act'}
-        <Actions {docs} {me} />
+        {#key tabKey}<Actions {docs} {me} focus={focus.act} />{/key}
       {:else if tab === 'audit'}
         <AuditHub {docs} {me} on:open={open} on:goto={onGoto} />
       {:else if tab === 'forms'}
-        <Forms launch={formLaunch} {me} />
+        {#key tabKey}<Forms launch={formLaunch} {me} focus={focus.forms} on:changed={refreshPending} on:goto={onGoto} />{/key}
       {/if}
     </div>
 
-    <footer>ระบบควบคุมเอกสาร ISO 9001:2015 · v2 · หน้าเว็บ Svelte+Bun · API Rust · ONLYOFFICE</footer>
+    <footer>บริษัท เค การ์เด้น แอนด์ เฟนซ์ จำกัด · ระบบควบคุมเอกสาร ISO 9001:2015</footer>
   </div>
 </div>
 
+{#if aiactId}
+  <div class="sgbg" role="presentation" on:click|self={() => { aiactId = null; bellRefresh += 1 }}>
+    <div class="sgbox wide" role="dialog" aria-label="ยืนยันคำสั่งแก้ไข">
+      <h3>ยืนยันคำสั่งแก้ไขข้อมูล</h3>
+      <p class="sgs">ผู้ช่วย AI เสนอการแก้ไขตามที่คุณสั่ง ตรวจค่าเดิม → ค่าใหม่ แล้วกดยืนยันเพื่อบันทึก</p>
+      <AiActionCard id={aiactId} />
+      <div class="flex justify-end mt-3"><button class="mbtn gh" on:click={() => { aiactId = null; bellRefresh += 1; inboxRefresh += 1 }}>ปิด</button></div>
+    </div>
+  </div>
+{/if}
 {#if me && aiEnabled}<AiChat {docs} on:open={open} on:openov={(e) => openOvPath(e.detail)} />{/if}
 {#if openDoc}
   {#key openDoc.code}
-    <DocViewer doc={openDoc} {me} initialChange={openChangeId} on:close={closeDoc} on:saved={onSaved} on:eform={onEform} />
+    <DocViewer doc={openDoc} {me} initialChange={openChangeId} on:close={closeDoc} on:saved={onSaved} on:eform={onEform} on:goto={(e) => { closeDoc(); onInbox(e) }} />
   {/key}
 {/if}
 {#if ovFile}
@@ -383,4 +435,5 @@
     <FilePreview file={ovFile} {me} on:close={() => (ovFile = null)} on:saved={onSaved} />
   {/key}
 {/if}
+{#if showAccount}<MyAccount {me} on:close={() => (showAccount = false)} on:relogin={() => { localStorage.removeItem('isoToken'); location.reload() }} />{/if}
 {/if}

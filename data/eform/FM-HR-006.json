@@ -1,0 +1,820 @@
+{
+ "form_code": "FM-HR-006",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "แผนอบรมประจำปี",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ตรวจสอบ"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "year",
+   "label": "แผนอบรมประจำปี (พ.ศ.)",
+   "type": "number",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "legend",
+   "label": "สัญลักษณ์ในช่องเดือน: □ วางแผน · ✓ ปฏิบัติตามแผน · ⊗ ไม่ได้ตามแผน",
+   "type": "section"
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "courses",
+   "label": "หัวข้อการอบรม",
+   "required": true,
+   "maxRows": 12,
+   "columns": [
+    {
+     "key": "topic",
+     "label": "หัวข้อการอบรม",
+     "type": "text",
+     "required": true
+    },
+    {
+     "key": "lvStaff",
+     "label": "ระดับ: พนง.",
+     "type": "check"
+    },
+    {
+     "key": "lvLead",
+     "label": "ระดับ: หน.งาน",
+     "type": "check"
+    },
+    {
+     "key": "dExec",
+     "label": "ฝ่าย: บริหาร",
+     "type": "check"
+    },
+    {
+     "key": "dSales",
+     "label": "ฝ่าย: ขาย",
+     "type": "check"
+    },
+    {
+     "key": "dPurch",
+     "label": "ฝ่าย: จัดซื้อ",
+     "type": "check"
+    },
+    {
+     "key": "dHr",
+     "label": "ฝ่าย: บุคคล",
+     "type": "check"
+    },
+    {
+     "key": "dProd",
+     "label": "ฝ่าย: ผลิต",
+     "type": "check"
+    },
+    {
+     "key": "dWh",
+     "label": "ฝ่าย: คลัง",
+     "type": "check"
+    },
+    {
+     "key": "dQa",
+     "label": "ฝ่าย: QA/QC",
+     "type": "check"
+    },
+    {
+     "key": "attend",
+     "label": "เข้าร่วม (แผนก/ฝ่าย)",
+     "type": "text"
+    },
+    {
+     "key": "m1",
+     "label": "ม.ค.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m2",
+     "label": "ก.พ.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m3",
+     "label": "มี.ค.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m4",
+     "label": "เม.ย.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m5",
+     "label": "พ.ค.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m6",
+     "label": "มิ.ย.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m7",
+     "label": "ก.ค.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m8",
+     "label": "ส.ค.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m9",
+     "label": "ก.ย.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m10",
+     "label": "ต.ค.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m11",
+     "label": "พ.ย.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "m12",
+     "label": "ธ.ค.",
+     "type": "select",
+     "options": [
+      {
+       "value": "plan",
+       "label": "□ วางแผน"
+      },
+      {
+       "value": "done",
+       "label": "✓ ปฏิบัติตามแผน"
+      },
+      {
+       "value": "missed",
+       "label": "⊗ ไม่ได้ตามแผน"
+      }
+     ]
+    },
+    {
+     "key": "trainer",
+     "label": "วิทยากร",
+     "type": "lookup",
+     "source": "list:trainer"
+    },
+    {
+     "key": "note",
+     "label": "หมายเหตุ",
+     "type": "text"
+    }
+   ],
+   "presetRows": [
+    {
+     "topic": "อบรม มอก.737-2549 ตะแกรงเหล็กกล้าเชื่อมติดเสริมคอนกรีต",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dWh": true,
+     "dQa": true
+    },
+    {
+     "topic": "อบรมการควบคุมผลิตภัณฑ์ที่ไม่เป็นไปตามข้อกำหนด",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dWh": true,
+     "dQa": true
+    },
+    {
+     "topic": "อบรมการตรวจรับวัตถุดิบ",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dWh": true,
+     "dQa": true
+    },
+    {
+     "topic": "อบรมการตรวจรับสินค้าสำเร็จรูป",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dWh": true,
+     "dQa": true
+    },
+    {
+     "topic": "อบรมการใช้งานเครื่องจักร",
+     "attend": "ฝ่ายผลิต",
+     "lvStaff": true,
+     "dProd": true
+    },
+    {
+     "topic": "อบรมการใช้เครื่องมือวัด และเครื่องมือทดสอบ",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dQa": true
+    },
+    {
+     "topic": "อบรมการควบคุมเครื่องมือวัด",
+     "attend": "ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "dProd": true,
+     "dQa": true
+    },
+    {
+     "topic": "ข้อกำหนดการอบรม ISO9001:2015",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC / ขาย / บุคคล",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dSales": true,
+     "dHr": true,
+     "dWh": true,
+     "dQa": true
+    },
+    {
+     "topic": "อบรม ISO9001:2015 (ทบทวนฝ่ายบริหารคุณภาพ)",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC / บุคคล",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dHr": true,
+     "dWh": true,
+     "dQa": true
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-HR-006.xlsx",
+  "sourceSha": "265a885204c68246d7fea1996ff1fb878b714e1b9e8e8e87bd2d471f936eba06",
+  "clear": [
+   {
+    "sheet": "FM-HR-006 Rev.0-ปี 2565",
+    "range": "A5:Z28"
+   },
+   {
+    "sheet": "FM-HR-006 Rev.0-ปี 2566",
+    "range": "A5:Z28"
+   },
+   {
+    "sheet": "FM-HR-006 Rev.0-ปี2567",
+    "range": "A5:Z28"
+   },
+   {
+    "sheet": "FM-HR-006 Rev.0-ปี2568",
+    "range": "A5:Z28"
+   }
+  ],
+  "map": [
+   {
+    "cell": "A1",
+    "text": "                แผนอบรมประจำปี {year}"
+   },
+   {
+    "table": "courses",
+    "startRow": 5,
+    "rowStep": 2,
+    "maxRows": 12,
+    "cols": {
+     "#": "A",
+     "topic": "B",
+     "lvStaff": "C",
+     "lvLead": "D",
+     "attend": "L",
+     "trainer": "Y",
+     "note": "Z",
+     "dExec": "E",
+     "dSales": "F",
+     "dPurch": "G",
+     "dHr": "H",
+     "dProd": "I",
+     "dWh": "J",
+     "dQa": "K",
+     "m1": {
+      "col": "M",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m2": {
+      "col": "N",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m3": {
+      "col": "O",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m4": {
+      "col": "P",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m5": {
+      "col": "Q",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m6": {
+      "col": "R",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m7": {
+      "col": "S",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m8": {
+      "col": "T",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m9": {
+      "col": "U",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m10": {
+      "col": "V",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m11": {
+      "col": "W",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     },
+     "m12": {
+      "col": "X",
+      "values": {
+       "plan": "□",
+       "done": "□",
+       "missed": "□"
+      }
+     }
+    }
+   },
+   {
+    "table": "courses",
+    "startRow": 6,
+    "rowStep": 2,
+    "maxRows": 12,
+    "cols": {
+     "m1": {
+      "col": "M",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m2": {
+      "col": "N",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m3": {
+      "col": "O",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m4": {
+      "col": "P",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m5": {
+      "col": "Q",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m6": {
+      "col": "R",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m7": {
+      "col": "S",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m8": {
+      "col": "T",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m9": {
+      "col": "U",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m10": {
+      "col": "V",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m11": {
+      "col": "W",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     },
+     "m12": {
+      "col": "X",
+      "values": {
+       "plan": "",
+       "done": "✓",
+       "missed": "⊗"
+      }
+     }
+    }
+   },
+   {
+    "cell": "B33",
+    "text": "ลงชื่อ {@preparedName} ผู้จัดทำ"
+   },
+   {
+    "cell": "B34",
+    "text": "ตำแหน่ง {@preparedPosition}"
+   },
+   {
+    "cell": "B35",
+    "text": "วันที่ {@submittedAt:short}"
+   },
+   {
+    "cell": "G33",
+    "text": "ลงชื่อ {@reviewName} ผู้ตรวจสอบ",
+    "fill": "................................................................"
+   },
+   {
+    "cell": "G34",
+    "text": "ตำแหน่ง {@reviewPosition}",
+    "fill": "................................................................"
+   },
+   {
+    "cell": "G35",
+    "text": "วันที่ {@reviewAt:short}",
+    "fill": "............./....................../.................."
+   },
+   {
+    "cell": "R33",
+    "text": "ลงชื่อ {@approveName} ผู้อนุมัติ",
+    "fill": "................................................................"
+   },
+   {
+    "cell": "R34",
+    "text": "ตำแหน่ง {@approvePosition}",
+    "fill": "................................................................"
+   },
+   {
+    "cell": "R35",
+    "text": "วันที่ {@approveAt:short}",
+    "fill": "............./....................../.................."
+   }
+  ],
+  "sample": {
+   "year": 2570,
+   "courses": [
+    {
+     "topic": "อบรม มอก.737-2549 ตะแกรงเหล็กกล้าเชื่อมติดเสริมคอนกรีต",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dWh": true,
+     "dQa": true,
+     "m3": "done",
+     "trainer": "วิทยากรภายนอก"
+    },
+    {
+     "topic": "อบรมการควบคุมผลิตภัณฑ์ที่ไม่เป็นไปตามข้อกำหนด",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dWh": true,
+     "dQa": true,
+     "m4": "plan",
+     "trainer": "QMR"
+    },
+    {
+     "topic": "อบรมการตรวจรับวัตถุดิบ",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dWh": true,
+     "dQa": true,
+     "m5": "plan",
+     "m6": "missed",
+     "trainer": "หัวหน้า QC"
+    },
+    {
+     "topic": "อบรมการตรวจรับสินค้าสำเร็จรูป",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dWh": true,
+     "dQa": true
+    },
+    {
+     "topic": "อบรมการใช้งานเครื่องจักร",
+     "attend": "ฝ่ายผลิต",
+     "lvStaff": true,
+     "dProd": true,
+     "m7": "plan",
+     "trainer": "หัวหน้าแผนก"
+    },
+    {
+     "topic": "อบรมการใช้เครื่องมือวัด และเครื่องมือทดสอบ",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dProd": true,
+     "dQa": true
+    },
+    {
+     "topic": "อบรมการควบคุมเครื่องมือวัด",
+     "attend": "ฝ่ายผลิต / QA/QC",
+     "lvStaff": true,
+     "dProd": true,
+     "dQa": true
+    },
+    {
+     "topic": "ข้อกำหนดการอบรม ISO9001:2015",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC / ขาย / บุคคล",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dSales": true,
+     "dHr": true,
+     "dWh": true,
+     "dQa": true,
+     "m2": "done",
+     "trainer": "วิทยากรภายนอก",
+     "note": "ทบทวนประจำปี"
+    },
+    {
+     "topic": "อบรม ISO9001:2015 (ทบทวนฝ่ายบริหารคุณภาพ)",
+     "attend": "ฝ่ายบริหาร / ฝ่ายผลิต / QA/QC / บุคคล",
+     "lvStaff": true,
+     "lvLead": true,
+     "dExec": true,
+     "dHr": true,
+     "dWh": true,
+     "dQa": true,
+     "m11": "plan",
+     "trainer": "QMR"
+    }
+   ]
+  },
+  "sheets": [
+   "FM-HR-006 Rev.0-Form"
+  ]
+ }
+}

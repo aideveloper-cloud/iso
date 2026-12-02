@@ -12,6 +12,9 @@ export default defineConfig({
     proxy: {
       // ISO_API: ชี้ไป API ทดสอบได้ (ค่าเริ่มต้น API บนเครื่องนี้)
       '/api': process.env.ISO_API || 'http://127.0.0.1:8085',
+      '/mcp': process.env.ISO_API || 'http://127.0.0.1:8085',
+      '/oauth': process.env.ISO_API || 'http://127.0.0.1:8085',
+      '/.well-known': process.env.ISO_API || 'http://127.0.0.1:8085',
     },
   },
   preview: {

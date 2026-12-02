@@ -1,0 +1,395 @@
+{
+ "form_code": "FM-MR-014",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "แบบร้องขอแก้ไขและป้องกัน (CAR)",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้แทนหน่วยงานที่บกพร่อง / เกี่ยวข้อง"
+  },
+  {
+   "step": "approve",
+   "label": "ตัวแทนฝ่ายบริหารคุณภาพ"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "issue_date",
+   "label": "วันที่ออก",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "sec_ref",
+   "label": "อ้างถึง",
+   "type": "section"
+  },
+  {
+   "key": "source",
+   "label": "อ้างถึง",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "internal",
+     "label": "การตรวจติดตามคุณภาพภายใน"
+    },
+    {
+     "value": "complaint",
+     "label": "คำร้องเรียนจากลูกค้าภายนอก"
+    },
+    {
+     "value": "other",
+     "label": "อื่น ๆ (ระบุ)"
+    }
+   ],
+   "otherKey": "source_other"
+  },
+  {
+   "key": "audit_no",
+   "label": "การตรวจติดตามคุณภาพภายใน ครั้งที่",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:audit_round"
+  },
+  {
+   "key": "audit_date",
+   "label": "วันที่ (ตรวจติดตามภายใน)",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "complaint_date",
+   "label": "วันที่ (คำร้องเรียนจากลูกค้า)",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "source_other",
+   "label": "อื่น ๆ (ระบุ)",
+   "type": "text",
+   "span": 8
+  },
+  {
+   "key": "severity",
+   "label": "ระดับข้อบกพร่อง",
+   "type": "radio",
+   "required": true,
+   "options": [
+    {
+     "value": "major",
+     "label": "Major"
+    },
+    {
+     "value": "minor",
+     "label": "Minor"
+    }
+   ]
+  },
+  {
+   "key": "sec_problem",
+   "label": "ปัญหา / ข้อบกพร่องที่พบ",
+   "type": "section"
+  },
+  {
+   "key": "problem",
+   "label": "ปัญหา / ข้อบกพร่องที่พบ",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "problem2",
+   "label": "ปัญหา / ข้อบกพร่องที่พบ (บรรทัดที่ 2)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "problem3",
+   "label": "ปัญหา / ข้อบกพร่องที่พบ (บรรทัดที่ 3)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "sec_cause",
+   "label": "วิเคราะห์สาเหตุที่แท้จริง / การแก้ไขปัญหา",
+   "type": "section"
+  },
+  {
+   "key": "cause",
+   "label": "สาเหตุ",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "cause2",
+   "label": "สาเหตุ (บรรทัดที่ 2)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "cause3",
+   "label": "สาเหตุ (บรรทัดที่ 3)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "correction",
+   "label": "แนวทางการแก้ไข",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "correction2",
+   "label": "แนวทางการแก้ไข (บรรทัดที่ 2)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "expected_date",
+   "label": "วันที่คาดว่าแก้ไขแล้วเสร็จ",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "due_date",
+   "label": "กำหนดแก้ไข และป้องกันปัญหาเสร็จภายในวันที่",
+   "type": "date",
+   "span": 4
+  },
+  {
+   "key": "responsible",
+   "label": "ลงนาม ผู้รับผิดชอบ (ชื่อ)",
+   "type": "lookup",
+   "span": 4,
+   "source": "employee"
+  },
+  {
+   "key": "sec_follow",
+   "label": "บันทึกการติดตามผลการแก้ไข/ป้องกัน (ตัวแทนฝ่ายบริหารคุณภาพ)",
+   "type": "section"
+  },
+  {
+   "key": "effective",
+   "label": "ประสิทธิผลของการดำเนินการแก้ไข / ป้องกัน",
+   "type": "radio",
+   "options": [
+    {
+     "value": "yes",
+     "label": "มีประสิทธิผล"
+    },
+    {
+     "value": "no",
+     "label": "ไม่มีประสิทธิผล ต้องเปิดเป็น CAR/PAR ใหม่"
+    }
+   ]
+  },
+  {
+   "key": "new_car_no",
+   "label": "CAR/PAR ใหม่ เลขที่",
+   "type": "text",
+   "span": 4
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "prevention",
+   "label": "การป้องกันปัญหาไม่ให้เกิดซ้ำ",
+   "required": false,
+   "maxRows": 4,
+   "columns": [
+    {
+     "key": "detail",
+     "label": "มาตรการป้องกันปัญหาไม่ให้เกิดซ้ำ",
+     "type": "text",
+     "required": true
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-MR-014.xlsx",
+  "sourceSha": "a75d5e115754367a9eb3e5017834b4215056da5d55ba31bf8a9473efe9710706",
+  "map": [
+   {
+    "meta": "refNo",
+    "cell": "M2"
+   },
+   {
+    "field": "issue_date",
+    "cell": "M3"
+   },
+   {
+    "cell": "C5",
+    "text": "{source=internal?R|£}"
+   },
+   {
+    "cell": "C6",
+    "text": "{source=complaint?✓|□}"
+   },
+   {
+    "cell": "C7",
+    "text": "{source=other?✓|□}"
+   },
+   {
+    "cell": "D5",
+    "text": "การตรวจติดตามคุณภาพภายใน ครั้งที่ {audit_no}",
+    "fill": "……..…"
+   },
+   {
+    "field": "audit_date",
+    "cell": "J5"
+   },
+   {
+    "field": "complaint_date",
+    "cell": "J6"
+   },
+   {
+    "field": "source_other",
+    "cell": "E7"
+   },
+   {
+    "cell": "M5",
+    "text": "{severity=major?✓|□} Major"
+   },
+   {
+    "cell": "M6",
+    "text": "{severity=minor?R|£}"
+   },
+   {
+    "cell": "N6",
+    "text": "Minor"
+   },
+   {
+    "field": "problem",
+    "cell": "E10"
+   },
+   {
+    "field": "problem2",
+    "cell": "B11"
+   },
+   {
+    "field": "problem3",
+    "cell": "B12"
+   },
+   {
+    "step": "review",
+    "name": "H13",
+    "position": "K13"
+   },
+   {
+    "meta": "preparedName",
+    "cell": "G14"
+   },
+   {
+    "meta": "preparedPosition",
+    "cell": "K14"
+   },
+   {
+    "field": "cause",
+    "cell": "E17"
+   },
+   {
+    "field": "cause2",
+    "cell": "C18"
+   },
+   {
+    "field": "cause3",
+    "cell": "C19"
+   },
+   {
+    "field": "correction",
+    "cell": "E20"
+   },
+   {
+    "field": "correction2",
+    "cell": "C21"
+   },
+   {
+    "step": "review",
+    "name": "H22",
+    "position": "L22"
+   },
+   {
+    "field": "expected_date",
+    "cell": "F23"
+   },
+   {
+    "table": "prevention",
+    "startRow": 26,
+    "maxRows": 4,
+    "cols": {
+     "detail": "B"
+    }
+   },
+   {
+    "field": "due_date",
+    "cell": "H30"
+   },
+   {
+    "field": "responsible",
+    "cell": "K30"
+   },
+   {
+    "cell": "B34",
+    "text": "{effective=yes?R|£}"
+   },
+   {
+    "cell": "B35",
+    "text": "{effective=no?✓|□}"
+   },
+   {
+    "cell": "C35",
+    "text": "ไม่มีประสิทธิผล  ต้องเปิดเป็น CAR/PAR ใหม่ เลขที่ : {new_car_no}",
+    "fill": "................................."
+   },
+   {
+    "step": "approve",
+    "name": "J34",
+    "date": "J35"
+   }
+  ],
+  "sample": {
+   "issue_date": "2026-11-06",
+   "source": "internal",
+   "audit_no": "1/2569",
+   "audit_date": "2026-11-03",
+   "complaint_date": "2026-11-04",
+   "source_other": "ผลการทบทวนฝ่ายบริหาร",
+   "severity": "minor",
+   "problem": "พบใบตรวจรับวัตถุดิบ FM-QC-001 ไม่ได้ลงนามผู้อนุมัติ 3 ฉบับ",
+   "problem2": "ข้อกำหนด ISO 9001:2015 ข้อ 7.5.3 การควบคุมเอกสารที่เป็นข้อมูล",
+   "problem3": "หลักฐาน: ใบตรวจรับเดือน ต.ค. 2569 เลขที่ 0012, 0015, 0019",
+   "cause": "หัวหน้า QC ลาพักร้อน ไม่มีการมอบหมายผู้อนุมัติแทน",
+   "cause2": "ไม่มีขั้นตอนตรวจทานเอกสารก่อนจัดเก็บ",
+   "cause3": "พนักงานใหม่ยังไม่ได้รับการอบรม",
+   "correction": "นำใบตรวจรับทั้ง 3 ฉบับให้ผู้อนุมัติลงนามย้อนหลัง",
+   "correction2": "กำหนดผู้อนุมัติแทนเมื่อหัวหน้า QC ไม่อยู่",
+   "expected_date": "2026-11-20",
+   "prevention": [
+    {
+     "detail": "1. ปรับปรุงขั้นตอนให้มีผู้อนุมัติแทน และระบุในใบมอบหมายงาน"
+    },
+    {
+     "detail": "2. ตรวจทานเอกสารทุกสัปดาห์ก่อนจัดเก็บ"
+    },
+    {
+     "detail": "3. อบรมพนักงาน QC เรื่องการควบคุมบันทึก"
+    },
+    {
+     "detail": "4. ใช้แบบฟอร์มออนไลน์แจ้งเตือนเมื่อยังไม่อนุมัติ"
+    }
+   ],
+   "due_date": "2026-11-30",
+   "responsible": "สมชาย ใจดี",
+   "effective": "yes",
+   "new_car_no": "FM-MR-014-2569-0003"
+  },
+  "dropTextboxes": true
+ }
+}

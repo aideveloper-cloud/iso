@@ -26,3 +26,6 @@ deploy/digitalocean/.env
 deploy/digitalocean/cloudflared/*.json
 deploy/digitalocean/cloudflared/config.yml
 data/pdfcache/
+
+# build output อีกชุด (cargo --target-dir)
+api/target-alt/

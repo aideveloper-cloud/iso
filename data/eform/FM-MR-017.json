@@ -1,0 +1,374 @@
+{
+ "form_code": "FM-MR-017",
+ "form_rev": "Rev.0",
+ "schema_seq": 3,
+ "title": "แบบร้องขอเมื่อมีการเปลี่ยนแปลง",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "review",
+   "label": "ผู้ตรวจสอบ (ผจก.แผนกต้นสังกัด)"
+  },
+  {
+   "step": "approve",
+   "label": "ผู้อนุมัติ (ผจก.โรงงาน)"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "dept",
+   "label": "แผนก",
+   "type": "lookup",
+   "required": true,
+   "span": 4,
+   "source": "dept"
+  },
+  {
+   "key": "request_date",
+   "label": "วันที่",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "subject",
+   "label": "เรื่องการเปลี่ยนแปลง",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "reason",
+   "label": "เหตุผลการร้องขอ",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "detail",
+   "label": "รายละเอียดการเปลี่ยนแปลง",
+   "type": "text",
+   "required": true,
+   "span": 12
+  },
+  {
+   "key": "detail2",
+   "label": "รายละเอียดการเปลี่ยนแปลง (บรรทัดที่ 2)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "detail3",
+   "label": "รายละเอียดการเปลี่ยนแปลง (บรรทัดที่ 3)",
+   "type": "text",
+   "span": 12
+  },
+  {
+   "key": "joint_review",
+   "label": "ร่วมทบทวน กรณีมีผลกระทบกับหน่วยงานอื่น",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "yes",
+     "label": "ร่วมทบทวน (มีผลกระทบกับหน่วยงานอื่น)"
+    }
+   ]
+  },
+  {
+   "key": "notifier",
+   "label": "ผู้แจ้ง",
+   "type": "lookup",
+   "span": 6,
+   "source": "employee",
+   "fill": {
+    "notifier_pos": "position"
+   }
+  },
+  {
+   "key": "notifier_pos",
+   "label": "ตำแหน่ง",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "sec_ref",
+   "label": "เอกสารอ้างอิง",
+   "type": "section"
+  },
+  {
+   "key": "ref_type",
+   "label": "เอกสารอ้างอิง",
+   "type": "checkbox",
+   "options": [
+    {
+     "value": "attach",
+     "label": "มีเอกสารแนบ"
+    },
+    {
+     "value": "other",
+     "label": "อ้างอิงอื่นๆ"
+    }
+   ]
+  },
+  {
+   "key": "attach_pages",
+   "label": "มีเอกสารแนบ จำนวน (แผ่น)",
+   "type": "number",
+   "span": 4
+  },
+  {
+   "key": "ref_other",
+   "label": "อ้างอิงอื่นๆ",
+   "type": "text",
+   "span": 8
+  },
+  {
+   "key": "keeper",
+   "label": "ผู้จัดเก็บ",
+   "type": "lookup",
+   "span": 6,
+   "source": "employee"
+  },
+  {
+   "key": "keeper_date",
+   "label": "วันที่จัดเก็บ",
+   "type": "date",
+   "span": 6
+  }
+ ],
+ "table_sections": [
+  {
+   "key": "reviewers",
+   "label": "ผู้ร่วมทบทวน",
+   "required": false,
+   "maxRows": 6,
+   "columns": [
+    {
+     "key": "name",
+     "label": "ผู้ร่วมทบทวน",
+     "type": "lookup",
+     "required": true,
+     "source": "employee",
+     "fill": {
+      "dept": "dept",
+      "position": "position"
+     }
+    },
+    {
+     "key": "dept",
+     "label": "ฝ่าย / แผนก",
+     "type": "lookup",
+     "source": "dept"
+    },
+    {
+     "key": "position",
+     "label": "ตำแหน่ง",
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "วันที่ทบทวน",
+     "type": "date"
+    },
+    {
+     "key": "comment",
+     "label": "ข้อคิดเห็น / เสนอแนะ",
+     "type": "text"
+    }
+   ]
+  }
+ ],
+ "template": {
+  "file": "xlsx",
+  "source": "docs/_fill/FM-MR-017.xlsx",
+  "sourceSha": "a5dc5c10f81b16c3d49322b88c16fd836f675f884949f88ca9def0d68401bff9",
+  "map": [
+   {
+    "cell": "O4",
+    "text": "เลขที่ใบขอ. : {@refNo}",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "meta": "preparedName",
+    "cell": "E6",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "meta": "preparedPosition",
+    "cell": "I6",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "field": "dept",
+    "cell": "M6",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "field": "request_date",
+    "cell": "Q6",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "field": "subject",
+    "cell": "F9",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "field": "reason",
+    "cell": "F10",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "field": "detail",
+    "cell": "G11",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "field": "detail2",
+    "cell": "G12",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "field": "detail3",
+    "cell": "C13",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "C15",
+    "text": "{joint_review=yes?✓|□}",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "D15",
+    "text": "ร่วมทบทวน  กรณีมีผลกระทบกับหน่วยงานอื่น   ผู้แจ้ง {notifier}     ตำแหน่ง {notifier_pos}",
+    "fill": "__________________________",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "table": "reviewers",
+    "startRow": 17,
+    "maxRows": 6,
+    "cols": {
+     "name": "C",
+     "dept": "F",
+     "position": "I",
+     "date": "L",
+     "comment": "N"
+    },
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "C24",
+    "text": "{ref_type=attach?✓|□}",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "D24",
+    "text": "มีเอกสารแนบ จำนวน {attach_pages} แผ่น",
+    "fill": "______________",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "J24",
+    "text": "{ref_type=other?✓|□}",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "K24",
+    "text": "อ้างอิงอื่นๆ : {ref_other}",
+    "fill": "____________________________________________",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "C26",
+    "text": "ผู้ขอแก้ไข {@preparedName}",
+    "fill": "_____________________",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "C27",
+    "text": "({@submittedAt:short})",
+    "fill": "_____/______/_____",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "G26",
+    "text": " ผู้ตรวจสอบ  {@reviewName}",
+    "fill": "_____________________",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "G27",
+    "text": "({@reviewAt:short})",
+    "fill": "_____/______/_____",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "K26",
+    "text": "ผู้อนุมัติ {@approveName}",
+    "fill": "______________________",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "K27",
+    "text": "({@approveAt:short})",
+    "fill": "_____/______/_____",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "O26",
+    "text": " ผู้จัดเก็บ {keeper}",
+    "fill": "____________________",
+    "sheet": "FM-MR-017 Rev.0"
+   },
+   {
+    "cell": "O27",
+    "text": "({keeper_date:short})",
+    "fill": "_____/______/_____",
+    "sheet": "FM-MR-017 Rev.0"
+   }
+  ],
+  "sample": {
+   "dept": "PD ผลิต",
+   "request_date": "2026-11-06",
+   "subject": "เปลี่ยนขนาดลวดรั้วตะแกรงรุ่น KG-120 จาก 3.0 มม. เป็น 3.2 มม.",
+   "reason": "ลูกค้าต้องการความแข็งแรงเพิ่มขึ้น",
+   "detail": "ปรับแม่พิมพ์และค่าตั้งเครื่องเชื่อม",
+   "detail2": "แก้ไขมาตรฐานการตรวจสอบ WI-QC-005",
+   "detail3": "แจ้งจัดซื้อสั่งลวด 3.2 มม. แทนของเดิม",
+   "joint_review": [
+    "yes"
+   ],
+   "notifier": "สมชาย ใจดี",
+   "notifier_pos": "หัวหน้าฝ่ายผลิต",
+   "ref_type": [
+    "attach",
+    "other"
+   ],
+   "attach_pages": 3,
+   "ref_other": "ใบสั่งซื้อลูกค้า PO-2569-118",
+   "keeper": "นภา แก้วใส",
+   "keeper_date": "2026-11-10",
+   "reviewers": [
+    {
+     "name": "ปรีชา",
+     "dept": "QC ควบคุมคุณภาพ",
+     "position": "หัวหน้า QC",
+     "date": "2026-11-07",
+     "comment": "ต้องปรับเกณฑ์ตรวจรับ"
+    },
+    {
+     "name": "วิไล",
+     "dept": "PU จัดซื้อ",
+     "position": "เจ้าหน้าที่จัดซื้อ",
+     "date": "2026-11-08",
+     "comment": "ซัพพลายเออร์มีสินค้า"
+    }
+   ]
+  },
+  "sheets": [
+   "FM-MR-017 Rev.0"
+  ]
+ }
+}

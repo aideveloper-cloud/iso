@@ -1,0 +1,1433 @@
+{
+ "form_code": "FM-QC-003-2_2",
+ "form_rev": "Rev.0",
+ "schema_seq": 2,
+ "title": "รายงานผลการตรวจสอบชิ้นงาน",
+ "effective": "20/05/2565",
+ "number_pattern": "{code}-{be}-{seq4}",
+ "approval_flow": [
+  {
+   "step": "approve",
+   "label": "หัวหน้า QC"
+  }
+ ],
+ "header_fields": [
+  {
+   "key": "rdate",
+   "label": "ประจำเดือน / ปี (วันที่รายงาน)",
+   "type": "date",
+   "required": true,
+   "span": 3
+  },
+  {
+   "key": "product",
+   "label": "ชื่อสินค้า",
+   "type": "lookup",
+   "required": true,
+   "span": 5,
+   "source": "list:product"
+  },
+  {
+   "key": "weight",
+   "label": "น้ำหนัก/ชิ้น",
+   "type": "text",
+   "span": 4
+  },
+  {
+   "key": "size",
+   "label": "Size (มม.)",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:wire_size"
+  },
+  {
+   "key": "grade",
+   "label": "ชนิดวัตถุดิบเกรด",
+   "type": "lookup",
+   "span": 4,
+   "source": "list:steel_grade"
+  },
+  {
+   "key": "decision",
+   "label": "การตัดสินใจ",
+   "type": "radio",
+   "required": true,
+   "span": 4,
+   "options": [
+    {
+     "value": "accept",
+     "label": "ACCEPT"
+    },
+    {
+     "value": "reject",
+     "label": "REJECT"
+    }
+   ]
+  },
+  {
+   "key": "l1_sec",
+   "label": "Lot ที่ 1",
+   "type": "section"
+  },
+  {
+   "key": "l1_no",
+   "label": "Lot No.",
+   "type": "text",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "l1_date",
+   "label": "วันที่",
+   "type": "date",
+   "required": true,
+   "span": 4
+  },
+  {
+   "key": "l1_i1_s1",
+   "label": "1. ลักษณะพื้นผิวภายนอก (ผิวเรียบ, ไม่ขรุขระ, ไม่พบสนิมชุม) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l1_i1_s2",
+   "label": "1. ลักษณะพื้นผิวภายนอก (ผิวเรียบ, ไม่ขรุขระ, ไม่พบสนิมชุม) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l1_i2_s1",
+   "label": "2. ลักษณะคอยล์ (มีขนาดสมมาตร, ไม่บิดเบี้ยว) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l1_i2_s2",
+   "label": "2. ลักษณะคอยล์ (มีขนาดสมมาตร, ไม่บิดเบี้ยว) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l1_i3_s1",
+   "label": "3. เครื่องวัดขนาดเส้นผ่าศูนย์กลาง มีเกณฑ์การคลาดเคลื่อน (± 0.1) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l1_i3_s2",
+   "label": "3. เครื่องวัดขนาดเส้นผ่าศูนย์กลาง มีเกณฑ์การคลาดเคลื่อน (± 0.1) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l1_i4_s1",
+   "label": "4. เครื่องทดสอบแรงดึง CDR___ (Min 550 MPA) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l1_i4_s2",
+   "label": "4. เครื่องทดสอบแรงดึง CDR___ (Min 550 MPA) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l1_i5_s1",
+   "label": "5. น้ำหนักขดลวด (± 1kg) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l1_i5_s2",
+   "label": "5. น้ำหนักขดลวด (± 1kg) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l1_i6_s1",
+   "label": "6. การดัดโค้ง (ไม่พบร้อยร้าว, รอยปริแตก) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l1_i6_s2",
+   "label": "6. การดัดโค้ง (ไม่พบร้อยร้าว, รอยปริแตก) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l1_i7_s1",
+   "label": "7. เครื่องหมาย มอก.747-2531 — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l1_i7_s2",
+   "label": "7. เครื่องหมาย มอก.747-2531 — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l2_sec",
+   "label": "Lot ที่ 2",
+   "type": "section"
+  },
+  {
+   "key": "l2_no",
+   "label": "Lot No.",
+   "type": "text",
+   "required": false,
+   "span": 4
+  },
+  {
+   "key": "l2_date",
+   "label": "วันที่",
+   "type": "date",
+   "required": false,
+   "span": 4
+  },
+  {
+   "key": "l2_i1_s1",
+   "label": "1. ลักษณะพื้นผิวภายนอก (ผิวเรียบ, ไม่ขรุขระ, ไม่พบสนิมชุม) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l2_i1_s2",
+   "label": "1. ลักษณะพื้นผิวภายนอก (ผิวเรียบ, ไม่ขรุขระ, ไม่พบสนิมชุม) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l2_i2_s1",
+   "label": "2. ลักษณะคอยล์ (มีขนาดสมมาตร, ไม่บิดเบี้ยว) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l2_i2_s2",
+   "label": "2. ลักษณะคอยล์ (มีขนาดสมมาตร, ไม่บิดเบี้ยว) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l2_i3_s1",
+   "label": "3. เครื่องวัดขนาดเส้นผ่าศูนย์กลาง มีเกณฑ์การคลาดเคลื่อน (± 0.1) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l2_i3_s2",
+   "label": "3. เครื่องวัดขนาดเส้นผ่าศูนย์กลาง มีเกณฑ์การคลาดเคลื่อน (± 0.1) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l2_i4_s1",
+   "label": "4. เครื่องทดสอบแรงดึง CDR___ (Min 550 MPA) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l2_i4_s2",
+   "label": "4. เครื่องทดสอบแรงดึง CDR___ (Min 550 MPA) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l2_i5_s1",
+   "label": "5. น้ำหนักขดลวด (± 1kg) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l2_i5_s2",
+   "label": "5. น้ำหนักขดลวด (± 1kg) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l2_i6_s1",
+   "label": "6. การดัดโค้ง (ไม่พบร้อยร้าว, รอยปริแตก) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l2_i6_s2",
+   "label": "6. การดัดโค้ง (ไม่พบร้อยร้าว, รอยปริแตก) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l2_i7_s1",
+   "label": "7. เครื่องหมาย มอก.747-2531 — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l2_i7_s2",
+   "label": "7. เครื่องหมาย มอก.747-2531 — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l3_sec",
+   "label": "Lot ที่ 3",
+   "type": "section"
+  },
+  {
+   "key": "l3_no",
+   "label": "Lot No.",
+   "type": "text",
+   "required": false,
+   "span": 4
+  },
+  {
+   "key": "l3_date",
+   "label": "วันที่",
+   "type": "date",
+   "required": false,
+   "span": 4
+  },
+  {
+   "key": "l3_i1_s1",
+   "label": "1. ลักษณะพื้นผิวภายนอก (ผิวเรียบ, ไม่ขรุขระ, ไม่พบสนิมชุม) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l3_i1_s2",
+   "label": "1. ลักษณะพื้นผิวภายนอก (ผิวเรียบ, ไม่ขรุขระ, ไม่พบสนิมชุม) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l3_i2_s1",
+   "label": "2. ลักษณะคอยล์ (มีขนาดสมมาตร, ไม่บิดเบี้ยว) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l3_i2_s2",
+   "label": "2. ลักษณะคอยล์ (มีขนาดสมมาตร, ไม่บิดเบี้ยว) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l3_i3_s1",
+   "label": "3. เครื่องวัดขนาดเส้นผ่าศูนย์กลาง มีเกณฑ์การคลาดเคลื่อน (± 0.1) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l3_i3_s2",
+   "label": "3. เครื่องวัดขนาดเส้นผ่าศูนย์กลาง มีเกณฑ์การคลาดเคลื่อน (± 0.1) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l3_i4_s1",
+   "label": "4. เครื่องทดสอบแรงดึง CDR___ (Min 550 MPA) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l3_i4_s2",
+   "label": "4. เครื่องทดสอบแรงดึง CDR___ (Min 550 MPA) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l3_i5_s1",
+   "label": "5. น้ำหนักขดลวด (± 1kg) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l3_i5_s2",
+   "label": "5. น้ำหนักขดลวด (± 1kg) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l3_i6_s1",
+   "label": "6. การดัดโค้ง (ไม่พบร้อยร้าว, รอยปริแตก) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l3_i6_s2",
+   "label": "6. การดัดโค้ง (ไม่พบร้อยร้าว, รอยปริแตก) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l3_i7_s1",
+   "label": "7. เครื่องหมาย มอก.747-2531 — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l3_i7_s2",
+   "label": "7. เครื่องหมาย มอก.747-2531 — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l4_sec",
+   "label": "Lot ที่ 4",
+   "type": "section"
+  },
+  {
+   "key": "l4_no",
+   "label": "Lot No.",
+   "type": "text",
+   "required": false,
+   "span": 4
+  },
+  {
+   "key": "l4_date",
+   "label": "วันที่",
+   "type": "date",
+   "required": false,
+   "span": 4
+  },
+  {
+   "key": "l4_i1_s1",
+   "label": "1. ลักษณะพื้นผิวภายนอก (ผิวเรียบ, ไม่ขรุขระ, ไม่พบสนิมชุม) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l4_i1_s2",
+   "label": "1. ลักษณะพื้นผิวภายนอก (ผิวเรียบ, ไม่ขรุขระ, ไม่พบสนิมชุม) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l4_i2_s1",
+   "label": "2. ลักษณะคอยล์ (มีขนาดสมมาตร, ไม่บิดเบี้ยว) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l4_i2_s2",
+   "label": "2. ลักษณะคอยล์ (มีขนาดสมมาตร, ไม่บิดเบี้ยว) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l4_i3_s1",
+   "label": "3. เครื่องวัดขนาดเส้นผ่าศูนย์กลาง มีเกณฑ์การคลาดเคลื่อน (± 0.1) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l4_i3_s2",
+   "label": "3. เครื่องวัดขนาดเส้นผ่าศูนย์กลาง มีเกณฑ์การคลาดเคลื่อน (± 0.1) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l4_i4_s1",
+   "label": "4. เครื่องทดสอบแรงดึง CDR___ (Min 550 MPA) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l4_i4_s2",
+   "label": "4. เครื่องทดสอบแรงดึง CDR___ (Min 550 MPA) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l4_i5_s1",
+   "label": "5. น้ำหนักขดลวด (± 1kg) — ตัวอย่างที่ 1",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l4_i5_s2",
+   "label": "5. น้ำหนักขดลวด (± 1kg) — ตัวอย่างที่ 2",
+   "type": "text",
+   "span": 6
+  },
+  {
+   "key": "l4_i6_s1",
+   "label": "6. การดัดโค้ง (ไม่พบร้อยร้าว, รอยปริแตก) — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l4_i6_s2",
+   "label": "6. การดัดโค้ง (ไม่พบร้อยร้าว, รอยปริแตก) — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l4_i7_s1",
+   "label": "7. เครื่องหมาย มอก.747-2531 — ตัวอย่างที่ 1",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  },
+  {
+   "key": "l4_i7_s2",
+   "label": "7. เครื่องหมาย มอก.747-2531 — ตัวอย่างที่ 2",
+   "type": "radio",
+   "options": [
+    {
+     "value": "ok",
+     "label": "✓ ผ่าน"
+    },
+    {
+     "value": "ng",
+     "label": "✗ ไม่ผ่าน"
+    }
+   ],
+   "span": 6
+  }
+ ],
+ "table_sections": [],
+ "template": {
+  "file": "xlsx",
+  "source": "original",
+  "sourceSha": "8f16d0e346123fb488b8529deeae8df4d83f8a25e6685792bec1ee14d35f561e",
+  "sheets": [
+   "FM-QC-003-2_2 "
+  ],
+  "clear": [
+   "B4",
+   "B5",
+   "G5",
+   "G6",
+   "J6"
+  ],
+  "map": [
+   {
+    "meta": "refNo",
+    "cell": "B4"
+   },
+   {
+    "cell": "I4",
+    "text": "{rdate:mon}",
+    "fill": ""
+   },
+   {
+    "cell": "K4",
+    "text": "{rdate:yyyy}",
+    "fill": ""
+   },
+   {
+    "field": "product",
+    "cell": "B5"
+   },
+   {
+    "field": "weight",
+    "cell": "G5"
+   },
+   {
+    "field": "size",
+    "cell": "B6",
+    "suffix": " mm"
+   },
+   {
+    "field": "grade",
+    "cell": "G6"
+   },
+   {
+    "field": "decision",
+    "option": "accept",
+    "cell": "J6",
+    "text": "ACCEPT"
+   },
+   {
+    "field": "decision",
+    "option": "reject",
+    "cell": "J6",
+    "text": "REJECT"
+   },
+   {
+    "field": "l1_no",
+    "cell": "D9"
+   },
+   {
+    "cell": "E10",
+    "text": "{l1_date:d} {l1_date:mon}",
+    "fill": ""
+   },
+   {
+    "field": "l1_i1_s1",
+    "option": "ok",
+    "cell": "D12",
+    "text": "✓"
+   },
+   {
+    "field": "l1_i1_s1",
+    "option": "ng",
+    "cell": "D12",
+    "text": "✗"
+   },
+   {
+    "field": "l1_i1_s2",
+    "option": "ok",
+    "cell": "E12",
+    "text": "✓"
+   },
+   {
+    "field": "l1_i1_s2",
+    "option": "ng",
+    "cell": "E12",
+    "text": "✗"
+   },
+   {
+    "field": "l1_i2_s1",
+    "option": "ok",
+    "cell": "D13",
+    "text": "✓"
+   },
+   {
+    "field": "l1_i2_s1",
+    "option": "ng",
+    "cell": "D13",
+    "text": "✗"
+   },
+   {
+    "field": "l1_i2_s2",
+    "option": "ok",
+    "cell": "E13",
+    "text": "✓"
+   },
+   {
+    "field": "l1_i2_s2",
+    "option": "ng",
+    "cell": "E13",
+    "text": "✗"
+   },
+   {
+    "field": "l1_i3_s1",
+    "cell": "D14"
+   },
+   {
+    "field": "l1_i3_s2",
+    "cell": "E14"
+   },
+   {
+    "field": "l1_i4_s1",
+    "cell": "D15"
+   },
+   {
+    "field": "l1_i4_s2",
+    "cell": "E15"
+   },
+   {
+    "field": "l1_i5_s1",
+    "cell": "D16"
+   },
+   {
+    "field": "l1_i5_s2",
+    "cell": "E16"
+   },
+   {
+    "field": "l1_i6_s1",
+    "option": "ok",
+    "cell": "D17",
+    "text": "✓"
+   },
+   {
+    "field": "l1_i6_s1",
+    "option": "ng",
+    "cell": "D17",
+    "text": "✗"
+   },
+   {
+    "field": "l1_i6_s2",
+    "option": "ok",
+    "cell": "E17",
+    "text": "✓"
+   },
+   {
+    "field": "l1_i6_s2",
+    "option": "ng",
+    "cell": "E17",
+    "text": "✗"
+   },
+   {
+    "field": "l1_i7_s1",
+    "option": "ok",
+    "cell": "D18",
+    "text": "✓"
+   },
+   {
+    "field": "l1_i7_s1",
+    "option": "ng",
+    "cell": "D18",
+    "text": "✗"
+   },
+   {
+    "field": "l1_i7_s2",
+    "option": "ok",
+    "cell": "E18",
+    "text": "✓"
+   },
+   {
+    "field": "l1_i7_s2",
+    "option": "ng",
+    "cell": "E18",
+    "text": "✗"
+   },
+   {
+    "field": "l2_no",
+    "cell": "F9"
+   },
+   {
+    "cell": "G10",
+    "text": "{l2_date:d} {l2_date:mon}",
+    "fill": ""
+   },
+   {
+    "field": "l2_i1_s1",
+    "option": "ok",
+    "cell": "F12",
+    "text": "✓"
+   },
+   {
+    "field": "l2_i1_s1",
+    "option": "ng",
+    "cell": "F12",
+    "text": "✗"
+   },
+   {
+    "field": "l2_i1_s2",
+    "option": "ok",
+    "cell": "G12",
+    "text": "✓"
+   },
+   {
+    "field": "l2_i1_s2",
+    "option": "ng",
+    "cell": "G12",
+    "text": "✗"
+   },
+   {
+    "field": "l2_i2_s1",
+    "option": "ok",
+    "cell": "F13",
+    "text": "✓"
+   },
+   {
+    "field": "l2_i2_s1",
+    "option": "ng",
+    "cell": "F13",
+    "text": "✗"
+   },
+   {
+    "field": "l2_i2_s2",
+    "option": "ok",
+    "cell": "G13",
+    "text": "✓"
+   },
+   {
+    "field": "l2_i2_s2",
+    "option": "ng",
+    "cell": "G13",
+    "text": "✗"
+   },
+   {
+    "field": "l2_i3_s1",
+    "cell": "F14"
+   },
+   {
+    "field": "l2_i3_s2",
+    "cell": "G14"
+   },
+   {
+    "field": "l2_i4_s1",
+    "cell": "F15"
+   },
+   {
+    "field": "l2_i4_s2",
+    "cell": "G15"
+   },
+   {
+    "field": "l2_i5_s1",
+    "cell": "F16"
+   },
+   {
+    "field": "l2_i5_s2",
+    "cell": "G16"
+   },
+   {
+    "field": "l2_i6_s1",
+    "option": "ok",
+    "cell": "F17",
+    "text": "✓"
+   },
+   {
+    "field": "l2_i6_s1",
+    "option": "ng",
+    "cell": "F17",
+    "text": "✗"
+   },
+   {
+    "field": "l2_i6_s2",
+    "option": "ok",
+    "cell": "G17",
+    "text": "✓"
+   },
+   {
+    "field": "l2_i6_s2",
+    "option": "ng",
+    "cell": "G17",
+    "text": "✗"
+   },
+   {
+    "field": "l2_i7_s1",
+    "option": "ok",
+    "cell": "F18",
+    "text": "✓"
+   },
+   {
+    "field": "l2_i7_s1",
+    "option": "ng",
+    "cell": "F18",
+    "text": "✗"
+   },
+   {
+    "field": "l2_i7_s2",
+    "option": "ok",
+    "cell": "G18",
+    "text": "✓"
+   },
+   {
+    "field": "l2_i7_s2",
+    "option": "ng",
+    "cell": "G18",
+    "text": "✗"
+   },
+   {
+    "field": "l3_no",
+    "cell": "H9"
+   },
+   {
+    "cell": "I10",
+    "text": "{l3_date:d} {l3_date:mon}",
+    "fill": ""
+   },
+   {
+    "field": "l3_i1_s1",
+    "option": "ok",
+    "cell": "H12",
+    "text": "✓"
+   },
+   {
+    "field": "l3_i1_s1",
+    "option": "ng",
+    "cell": "H12",
+    "text": "✗"
+   },
+   {
+    "field": "l3_i1_s2",
+    "option": "ok",
+    "cell": "I12",
+    "text": "✓"
+   },
+   {
+    "field": "l3_i1_s2",
+    "option": "ng",
+    "cell": "I12",
+    "text": "✗"
+   },
+   {
+    "field": "l3_i2_s1",
+    "option": "ok",
+    "cell": "H13",
+    "text": "✓"
+   },
+   {
+    "field": "l3_i2_s1",
+    "option": "ng",
+    "cell": "H13",
+    "text": "✗"
+   },
+   {
+    "field": "l3_i2_s2",
+    "option": "ok",
+    "cell": "I13",
+    "text": "✓"
+   },
+   {
+    "field": "l3_i2_s2",
+    "option": "ng",
+    "cell": "I13",
+    "text": "✗"
+   },
+   {
+    "field": "l3_i3_s1",
+    "cell": "H14"
+   },
+   {
+    "field": "l3_i3_s2",
+    "cell": "I14"
+   },
+   {
+    "field": "l3_i4_s1",
+    "cell": "H15"
+   },
+   {
+    "field": "l3_i4_s2",
+    "cell": "I15"
+   },
+   {
+    "field": "l3_i5_s1",
+    "cell": "H16"
+   },
+   {
+    "field": "l3_i5_s2",
+    "cell": "I16"
+   },
+   {
+    "field": "l3_i6_s1",
+    "option": "ok",
+    "cell": "H17",
+    "text": "✓"
+   },
+   {
+    "field": "l3_i6_s1",
+    "option": "ng",
+    "cell": "H17",
+    "text": "✗"
+   },
+   {
+    "field": "l3_i6_s2",
+    "option": "ok",
+    "cell": "I17",
+    "text": "✓"
+   },
+   {
+    "field": "l3_i6_s2",
+    "option": "ng",
+    "cell": "I17",
+    "text": "✗"
+   },
+   {
+    "field": "l3_i7_s1",
+    "option": "ok",
+    "cell": "H18",
+    "text": "✓"
+   },
+   {
+    "field": "l3_i7_s1",
+    "option": "ng",
+    "cell": "H18",
+    "text": "✗"
+   },
+   {
+    "field": "l3_i7_s2",
+    "option": "ok",
+    "cell": "I18",
+    "text": "✓"
+   },
+   {
+    "field": "l3_i7_s2",
+    "option": "ng",
+    "cell": "I18",
+    "text": "✗"
+   },
+   {
+    "field": "l4_no",
+    "cell": "J9"
+   },
+   {
+    "cell": "K10",
+    "text": "{l4_date:d} {l4_date:mon}",
+    "fill": ""
+   },
+   {
+    "field": "l4_i1_s1",
+    "option": "ok",
+    "cell": "J12",
+    "text": "✓"
+   },
+   {
+    "field": "l4_i1_s1",
+    "option": "ng",
+    "cell": "J12",
+    "text": "✗"
+   },
+   {
+    "field": "l4_i1_s2",
+    "option": "ok",
+    "cell": "K12",
+    "text": "✓"
+   },
+   {
+    "field": "l4_i1_s2",
+    "option": "ng",
+    "cell": "K12",
+    "text": "✗"
+   },
+   {
+    "field": "l4_i2_s1",
+    "option": "ok",
+    "cell": "J13",
+    "text": "✓"
+   },
+   {
+    "field": "l4_i2_s1",
+    "option": "ng",
+    "cell": "J13",
+    "text": "✗"
+   },
+   {
+    "field": "l4_i2_s2",
+    "option": "ok",
+    "cell": "K13",
+    "text": "✓"
+   },
+   {
+    "field": "l4_i2_s2",
+    "option": "ng",
+    "cell": "K13",
+    "text": "✗"
+   },
+   {
+    "field": "l4_i3_s1",
+    "cell": "J14"
+   },
+   {
+    "field": "l4_i3_s2",
+    "cell": "K14"
+   },
+   {
+    "field": "l4_i4_s1",
+    "cell": "J15"
+   },
+   {
+    "field": "l4_i4_s2",
+    "cell": "K15"
+   },
+   {
+    "field": "l4_i5_s1",
+    "cell": "J16"
+   },
+   {
+    "field": "l4_i5_s2",
+    "cell": "K16"
+   },
+   {
+    "field": "l4_i6_s1",
+    "option": "ok",
+    "cell": "J17",
+    "text": "✓"
+   },
+   {
+    "field": "l4_i6_s1",
+    "option": "ng",
+    "cell": "J17",
+    "text": "✗"
+   },
+   {
+    "field": "l4_i6_s2",
+    "option": "ok",
+    "cell": "K17",
+    "text": "✓"
+   },
+   {
+    "field": "l4_i6_s2",
+    "option": "ng",
+    "cell": "K17",
+    "text": "✗"
+   },
+   {
+    "field": "l4_i7_s1",
+    "option": "ok",
+    "cell": "J18",
+    "text": "✓"
+   },
+   {
+    "field": "l4_i7_s1",
+    "option": "ng",
+    "cell": "J18",
+    "text": "✗"
+   },
+   {
+    "field": "l4_i7_s2",
+    "option": "ok",
+    "cell": "K18",
+    "text": "✓"
+   },
+   {
+    "field": "l4_i7_s2",
+    "option": "ng",
+    "cell": "K18",
+    "text": "✗"
+   }
+  ],
+  "sample": {
+   "rdate": "2026-11-06",
+   "product": "ลวดเหล็กชุบสังกะสี",
+   "weight": "1,000 Kgs.",
+   "size": "4.0",
+   "grade": "มอก. 747-2531",
+   "decision": "accept",
+   "l1_no": "W69-1101",
+   "l1_date": "2026-11-03",
+   "l1_i1_s1": "ok",
+   "l1_i1_s2": "ok",
+   "l1_i2_s1": "ok",
+   "l1_i2_s2": "ok",
+   "l1_i3_s1": "4.02",
+   "l1_i3_s2": "3.98",
+   "l1_i4_s1": "612",
+   "l1_i4_s2": "598",
+   "l1_i5_s1": "+0.4",
+   "l1_i5_s2": "-0.2",
+   "l1_i6_s1": "ok",
+   "l1_i6_s2": "ok",
+   "l1_i7_s1": "ok",
+   "l1_i7_s2": "ok",
+   "l2_no": "W69-1102",
+   "l2_date": "2026-11-04",
+   "l2_i1_s1": "ok",
+   "l2_i1_s2": "ng",
+   "l2_i2_s1": "ok",
+   "l2_i2_s2": "ok",
+   "l2_i3_s1": "4.02",
+   "l2_i3_s2": "3.98",
+   "l2_i4_s1": "612",
+   "l2_i4_s2": "598",
+   "l2_i5_s1": "+0.4",
+   "l2_i5_s2": "-0.2",
+   "l2_i6_s1": "ok",
+   "l2_i6_s2": "ok",
+   "l2_i7_s1": "ok",
+   "l2_i7_s2": "ok",
+   "l3_no": "W69-1103",
+   "l3_date": "2026-11-05",
+   "l3_i1_s1": "ok",
+   "l3_i1_s2": "ok",
+   "l3_i2_s1": "ok",
+   "l3_i2_s2": "ok",
+   "l3_i3_s1": "4.02",
+   "l3_i3_s2": "3.98",
+   "l3_i4_s1": "612",
+   "l3_i4_s2": "598",
+   "l3_i5_s1": "+0.4",
+   "l3_i5_s2": "-0.2",
+   "l3_i6_s1": "ok",
+   "l3_i6_s2": "ok",
+   "l3_i7_s1": "ok",
+   "l3_i7_s2": "ok"
+  }
+ }
+}
