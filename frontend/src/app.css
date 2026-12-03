@@ -28,16 +28,16 @@
   .sidebar nav { @apply flex flex-col gap-[2px] px-[10px] py-3 flex-1 overflow-y-auto overflow-x-hidden; }
   .navgroup-label { @apply text-[11px] leading-[1.6] tracking-[0.02em] text-faint font-bold px-[10px] pt-[14px] pb-[6px] whitespace-nowrap overflow-hidden text-ellipsis flex-shrink-0; }
   .sidebar.slim .navgroup-label { @apply opacity-0 h-2 pt-1 px-0; }
-  .sidebar nav button { flex-shrink: 0;
+  .sidebar nav button, .sidebar nav .navlink { flex-shrink: 0;
     @apply flex items-center gap-[11px] bg-transparent border-none px-[11px] py-[10px] text-[13.5px] font-sans cursor-pointer rounded-sm text-left whitespace-nowrap w-full;
     color: #41506a;
   }
-  .sidebar nav button .ic { @apply text-[16px] w-[18px] text-center flex-shrink-0; }
-  .sidebar nav button .lb { @apply overflow-hidden text-ellipsis; }
-  .sidebar.slim nav button .lb { @apply hidden; }
-  .sidebar.slim nav button { @apply justify-center px-0 py-[11px]; }
-  .sidebar nav button:hover { @apply bg-brand-light text-brand; }
-  .sidebar nav button.active { @apply bg-brand text-white font-bold; }
+  .sidebar nav button .ic, .sidebar nav .navlink .ic { @apply text-[16px] w-[18px] text-center flex-shrink-0; }
+  .sidebar nav button .lb, .sidebar nav .navlink .lb { @apply overflow-hidden text-ellipsis; }
+  .sidebar.slim nav button .lb, .sidebar.slim nav .navlink .lb { @apply hidden; }
+  .sidebar.slim nav button, .sidebar.slim nav .navlink { @apply justify-center px-0 py-[11px]; }
+  .sidebar nav button:hover, .sidebar nav .navlink:hover { @apply bg-brand-light text-brand; }
+  .sidebar nav button.active, .sidebar nav .navlink.active { @apply bg-brand text-white font-bold; }
   .sidebar-foot { @apply p-[10px] border-t border-line; }
   .collapse-btn { @apply w-full bg-transparent border border-line rounded-sm p-2 font-sans text-[12px] text-mut cursor-pointer; }
   .collapse-btn:hover { @apply bg-brand-light text-brand border-brand-600; }
@@ -726,8 +726,8 @@
   .sidebar nav { padding-bottom: 80px; }
   .main { padding-bottom: 70px; }
   .sidebar.slim .brand .tx { display: block; }
-  .sidebar.slim nav button .lb { display: inline; }
-  .sidebar.slim nav button { justify-content: flex-start; padding: 10px 11px; }
+  .sidebar.slim nav button .lb, .sidebar.slim nav .navlink .lb { display: inline; }
+  .sidebar.slim nav button, .sidebar.slim nav .navlink { justify-content: flex-start; padding: 10px 11px; }
   .sidebar.slim .navgroup-label { opacity: 1; height: auto; padding: 14px 10px 6px; }
   .sidebar-foot { display: none; }
   .gsearch { max-width: none; min-width: 0; }
@@ -806,3 +806,9 @@
 .fr-drop { outline: 2px dashed #0b3a75; outline-offset: 4px; border-radius: 10px; background: #f3f7fc; }
 .fr-img { flex: 1; overflow: auto; border: 1px solid #e5e9f0; border-radius: 10px; background: #fff; padding: 8px; max-height: calc(100vh - 300px); }
 .fr-img img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+
+/* ลิงก์ภายนอกบนเมนู (Google Sheets ฯลฯ) */
+.sidebar nav .navlink { text-decoration: none; box-sizing: border-box; }
+.navlinks-label { display: flex; align-items: center; justify-content: space-between; }
+.sidebar nav button.navlinks-edit { width: auto; padding: 2px 4px; color: #8a94a6; flex-shrink: 0; }
+.sidebar nav button.navlinks-edit:hover { color: #1d3f7a; }

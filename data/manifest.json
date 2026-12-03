@@ -784,20 +784,6 @@
   "unreg": false
  },
  {
-  "code": "FM-SA-005",
-  "name": "แบบสำรวจความพึงพอใจลูกค้า ด้านผลิตภัณฑ์",
-  "type": "FM",
-  "dept": "SA",
-  "deptName": "SALES ขายและการตลาด",
-  "rev": "Rev.0",
-  "eff": "20/05/2565",
-  "file": "FM-SA-005 Rev. 0 แบบสำรวจความพึงพอใจของลูกค้า ด้านผ.docx",
-  "path": "docs/4 เอกสารนอกทะเบียน (ยังไม่ขึ้น Master List)/FM-SA-005 Rev. 0 แบบสำรวจความพึงพอใจของลูกค้า ด้านผ.docx",
-  "ext": "docx",
-  "dup": 1,
-  "unreg": true
- },
- {
   "code": "FM-WH-001",
   "name": "STOCK CARD (Google Sheet)",
   "type": "FM",

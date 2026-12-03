@@ -46,6 +46,8 @@ export const api = {
   overviewAdd: (payload) => postJson('/api/overview/add', payload),
   overviewRemove: (path) => postJson('/api/overview/remove', { path }),
   overviewRename: (path, x) => postJson('/api/overview/rename', { path, ...x }),
+  links: () => send('/api/links').then((r) => r.json()),
+  linksSave: (items) => postJson('/api/links', { items }, 'PUT'),
   store: () => send('/api/store').then((r) => r.json()),
   storeAdd: (payload) => postJson('/api/store', payload),
   storeRename: (id, name) => postJson(`/api/store/${id}`, { name }, 'PUT'),

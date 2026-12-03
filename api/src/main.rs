@@ -26,6 +26,7 @@ mod calibration;
 mod capa;
 mod doccontrol;
 mod docstore;
+mod links;
 mod editsession;
 mod eform;
 mod formfill;
@@ -220,6 +221,7 @@ async fn init_db(pool: &Pool) {
                 client.batch_execute(ovlib::SCHEMA).await.expect("สร้างตารางคลังภาพรวมไม่สำเร็จ");
                 client.batch_execute(docstore::SCHEMA).await.expect("สร้างตารางคลังเก็บเอกสารไม่สำเร็จ");
                 client.batch_execute(register::SCHEMA).await.expect("สร้างตารางทะเบียนเอกสารไม่สำเร็จ");
+                client.batch_execute(links::SCHEMA).await.expect("สร้างตารางลิงก์เมนูไม่สำเร็จ");
                 return;
             }
             Err(e) => {
@@ -977,6 +979,7 @@ async fn main() {
         .route("/api/ia/:id/act", axum::routing::post(internalaudit::act))
         .route("/api/ia/:id/items", axum::routing::post(internalaudit::save_item))
         .route("/api/ia/:id/items/:iid/car", axum::routing::post(internalaudit::raise_car))
+        .route("/api/links", get(links::list).put(links::save))
         .route("/api/store", get(docstore::list).post(docstore::add))
         .route("/api/store/:id", put(docstore::rename).delete(docstore::remove))
         .route("/api/store/:id/file", get(docstore::file))

@@ -2,6 +2,8 @@
   import { onMount } from 'svelte'
   import { api } from './lib/api.js'
   import Dashboard from './Dashboard.svelte'
+  import DeptStatus from './DeptStatus.svelte'
+  import LinksEdit from './LinksEdit.svelte'
   import Home from './Home.svelte'
   import Overview from './Overview.svelte'
   import DocStore from './DocStore.svelte'
@@ -37,9 +39,11 @@
   import Icon from './Icon.svelte'
   import { MODULE_FORMS } from './lib/const.js'
 
-  const TABS = ['home', 'dash', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'store', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup', 'qc']
+  const TABS = ['home', 'dash', 'stat', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'store', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup', 'qc']
   let tab = 'home'
   let docs = [], overview = []
+  let links = [] // ลิงก์ภายนอกบนเมนู (ผู้ดูแลตั้งค่า)
+  let linksEdit = false
   let openCode = null
   let openChangeId = null // เปิด DocViewer ที่คำขอเปลี่ยนแปลงใบนี้
   let pendingDocs = 0
@@ -65,7 +69,7 @@
 
   // เมนูจัดตามงานที่ทำบ่อย: งานประจำวันอยู่บนสุด · งานของผู้ควบคุมเอกสาร/ผู้ตรวจแสดงเฉพาะบทบาทที่ใช้
   const NAV = [
-    { group: 'ภาพรวม', items: [['home', 'bell', 'งานของฉัน'], ['dash', 'dashboard', 'แดชบอร์ด']] },
+    { group: 'ภาพรวม', items: [['home', 'bell', 'งานของฉัน'], ['dash', 'dashboard', 'แดชบอร์ด'], ['stat', 'list-checks', 'สถานะเอกสารแต่ละแผนก']] },
     { group: 'งานประจำวัน', items: [
       ['qc', 'badge-check', 'QC ตรวจสอบคุณภาพ'],
       ['ack', 'circle-check', 'การรับทราบเอกสาร'],
@@ -116,6 +120,7 @@
     try {
       await Promise.all([loadDocs(), api.overview().then((o) => (overview = o))])
       api.aiStatus().then((a) => (aiEnabled = !!a?.enabled)).catch(() => {})
+      api.links().then((l) => (links = l?.items || [])).catch(() => {})
       loaded = true
     } catch (e) { loadErr = 'โหลดข้อมูลไม่สำเร็จ: ' + e.message }
   }
@@ -290,6 +295,14 @@
           </button>
         {/each}
       {/each}
+      {#if links.length || me?.role === 'admin'}
+        <div class="navgroup-label navlinks-label">ลิงก์ภายนอก{#if me?.role === 'admin'}<button class="navlinks-edit" title="ตั้งค่าลิงก์บนเมนู" on:click={() => { navOpen = false; linksEdit = true }}><Icon name="pencil" size={12} /></button>{/if}</div>
+        {#each links as l}
+          <a class="navlink" href={l.url} target="_blank" rel="noopener noreferrer" title="{l.title} (เปิดแท็บใหม่)"><span class="ic"><Icon name="file-spreadsheet" size={18} /></span><span class="lb">{l.title}</span></a>
+        {:else}
+          <button title="เพิ่มลิงก์" on:click={() => { navOpen = false; linksEdit = true }}><span class="ic"><Icon name="plus" size={18} /></span><span class="lb">เพิ่มลิงก์ Google Sheets</span></button>
+        {/each}
+      {/if}
     </nav>
     <div class="sidebar-foot"><button class="collapse-btn inline-flex items-center justify-center gap-1.5" on:click={toggleSidebar}>{#if slim}<Icon name="chevrons-right" size={16} />{:else}<Icon name="chevrons-left" size={16} /> ย่อเมนู{/if}</button></div>
   </aside>
@@ -365,6 +378,8 @@
         <div class="loadwrap"><span class="spin"></span><p class="note m-0">กำลังโหลด…</p></div>
       {:else if tab === 'home'}
         <Home {me} {pendingAcks} refresh={inboxRefresh} on:goto={onInbox} on:seen={() => (bellRefresh += 1)} />
+      {:else if tab === 'stat'}
+        <DeptStatus {docs} on:open={open} />
       {:else if tab === 'dash'}
         <Dashboard {docs} {overview} on:open={open} on:goto={onGoto} />
       {:else if tab === 'ov'}
@@ -424,6 +439,7 @@
     </div>
   </div>
 {/if}
+{#if me?.role === 'admin' && linksEdit}<LinksEdit {links} on:close={() => (linksEdit = false)} on:saved={(e) => { links = e.detail; linksEdit = false }} />{/if}
 {#if me && aiEnabled}<AiChat {docs} on:open={open} on:openov={(e) => openOvPath(e.detail)} />{/if}
 {#if openDoc}
   {#key openDoc.code}
