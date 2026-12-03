@@ -2,7 +2,6 @@
   import { onMount } from 'svelte'
   import { api } from './lib/api.js'
   import Dashboard from './Dashboard.svelte'
-  import DeptStatus from './DeptStatus.svelte'
   import LinksEdit from './LinksEdit.svelte'
   import Home from './Home.svelte'
   import Overview from './Overview.svelte'
@@ -39,7 +38,7 @@
   import Icon from './Icon.svelte'
   import { MODULE_FORMS } from './lib/const.js'
 
-  const TABS = ['home', 'dash', 'stat', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'store', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup', 'qc']
+  const TABS = ['home', 'dash', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'store', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup', 'qc']
   let tab = 'home'
   let docs = [], overview = []
   let links = [] // ลิงก์ภายนอกบนเมนู (ผู้ดูแลตั้งค่า)
@@ -69,7 +68,7 @@
 
   // เมนูจัดตามงานที่ทำบ่อย: งานประจำวันอยู่บนสุด · งานของผู้ควบคุมเอกสาร/ผู้ตรวจแสดงเฉพาะบทบาทที่ใช้
   const NAV = [
-    { group: 'ภาพรวม', items: [['home', 'bell', 'งานของฉัน'], ['dash', 'dashboard', 'แดชบอร์ด'], ['stat', 'list-checks', 'สถานะเอกสารแต่ละแผนก']] },
+    { group: 'ภาพรวม', items: [['home', 'bell', 'งานของฉัน'], ['dash', 'dashboard', 'แดชบอร์ด']] },
     { group: 'งานประจำวัน', items: [
       ['qc', 'badge-check', 'QC ตรวจสอบคุณภาพ'],
       ['ack', 'circle-check', 'การรับทราบเอกสาร'],
@@ -378,10 +377,8 @@
         <div class="loadwrap"><span class="spin"></span><p class="note m-0">กำลังโหลด…</p></div>
       {:else if tab === 'home'}
         <Home {me} {pendingAcks} refresh={inboxRefresh} on:goto={onInbox} on:seen={() => (bellRefresh += 1)} />
-      {:else if tab === 'stat'}
-        <DeptStatus {docs} on:open={open} />
       {:else if tab === 'dash'}
-        <Dashboard {docs} {overview} on:open={open} on:goto={onGoto} />
+        <Dashboard {docs} {overview} {me} on:open={open} on:goto={onGoto} />
       {:else if tab === 'ov'}
         <Overview {overview} {jump} {me} refresh={ovRefresh} on:preview={(e) => openOvFile(e.detail)} on:changed={() => api.overview().then((o) => (overview = o))} />
       {:else if tab === 'store'}

@@ -1,11 +1,12 @@
 <script>
   import { createEventDispatcher, onMount } from 'svelte'
   import { api } from './lib/api.js'
-  import { DEPTS, DEPTNAME } from './lib/const.js'
   import { RD_STATUS, byStatus } from './lib/readiness.js'
   import Icon from './Icon.svelte'
+  import DeptStatus from './DeptStatus.svelte'
   export let docs = []
   export let overview = []
+  export let me = null
   const dispatch = createEventDispatcher()
 
   function byType(t) {
@@ -39,8 +40,6 @@
     { label: 'ไฟล์หาย', value: docs.filter((d) => d.missing).length, sub: 'ต้องอัปโหลดใหม่', icon: 'alert-triangle', goto: { tab: 'audit' } },
   ]
 
-  $: dc = DEPTS.map((d) => ({ d, n: docs.filter((x) => x.dept === d).length }))
-  $: mx = Math.max(1, ...dc.map((x) => x.n))
   $: revised = docs.filter((d) => (d.versionCount || 1) > 1).slice(0, 8)
 
   // ---- ภาพรวมความพร้อม (ข้อมูลจริงจาก /api/readiness และ /api/actions) ----
@@ -66,7 +65,6 @@
 
   function go(detail) { dispatch('goto', detail) }
   function goOv(section) { go({ tab: 'ov', section }) }
-  function goDept(dept) { go({ tab: 'proc', dept }) }
 </script>
 
 <div class="cat-head">
@@ -101,6 +99,8 @@
     {/each}
   </div>
 {/if}
+
+<DeptStatus {docs} {me} on:open />
 
 <div class="hub-grid">
   <button type="button" class="hub-box" on:click={() => go({ tab: 'ov' })}>
@@ -177,14 +177,5 @@
       </div>
       <div class="l">{c.label}<br /><span class="text-faint">{c.sub}</span></div>
     </button>
-  {/each}
-</div>
-
-<div class="sec">
-  <h2>จำนวนเอกสารแยกตามแผนก</h2>
-  {#each dc as x}
-    <div class="bar clickrow" role="button" tabindex="0" title="ดูเอกสารแผนกนี้" on:click={() => goDept(x.d)} on:keydown={(e) => e.key === 'Enter' && goDept(x.d)}>
-      <div class="lab">{DEPTNAME[x.d]}</div><div class="track"><div class="fill" style="width:{(x.n / mx) * 100}%"></div></div><div class="v">{x.n}</div>
-    </div>
   {/each}
 </div>
