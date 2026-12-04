@@ -101,6 +101,13 @@
   $: badgeOf = { ack: pendingAcks, dcr: pendingDocs, forms: pending }
   $: secBadge = { me: 0, form: pending || 0, docs: (pendingAcks || 0) + (pendingDocs || 0) }
   $: curTitle = (subTabs.find(([k]) => k === tab) || [, curSec.label])[1]
+  // ปุ่มย้อนกลับในระบบ: จำหน้าที่ผ่านมา (ตรงกับประวัติเบราว์เซอร์) แล้วกดกลับได้โดยไม่ต้องใช้ปุ่มของเบราว์เซอร์
+  let backStack = []
+  const pageTitle = (k) => { const s = sectionOf(k); return (s.pages.find(([p]) => p === k) || [, s.label])[1] }
+  $: backTo = backStack.length ? pageTitle(backStack[backStack.length - 1]) : ''
+  function goBack() {
+    if (backStack.length) history.back()
+  }
   let slim = false
   // เมนูซ้ายแบบกางลง: หมวดที่เปิดอยู่ (เปิดได้ทีละหมวด — หมวดของหน้าปัจจุบันกางเองอัตโนมัติ)
   let openSec = ''
@@ -230,10 +237,13 @@
   function goTab(k, replace = false) {
     if (k === 'links') { linksEdit = true; return }
     const changed = tab !== k
+    if (changed && !replace) backStack = [...backStack, tab].slice(-30)
     tab = k
     try { localStorage.setItem('activeTab', k); localStorage.setItem('lastPage:' + sectionOf(k).key, k) } catch (e) {}
     const url = location.pathname + '?p=' + k + location.hash
-    try { if (replace || !changed) history.replaceState({ p: k }, '', url); else history.pushState({ p: k }, '', url) } catch (e) {}
+    // ไปหน้าอื่นจากหน้าต่างเอกสาร: แทนที่รายการ "เปิดเอกสาร" ในประวัติ (ย้อนกลับแล้วไม่ค้างที่เอกสารที่ปิดไปแล้ว)
+    const fromDoc = !!history.state?.doc
+    try { if (replace || !changed || fromDoc) history.replaceState({ p: k }, '', url); else history.pushState({ p: k }, '', url) } catch (e) {}
     userMenu = false; searchOpen = false; drawer = false
     if (changed && typeof window !== 'undefined') window.scrollTo(0, 0)
   }
@@ -241,7 +251,13 @@
   $: if (tab) tick().then(() => document.querySelector('.side-nav .ss.cur')?.scrollIntoView({ block: 'nearest' }))
   function onPop(e) {
     const k = e.state?.p || new URLSearchParams(location.search).get('p')
-    if (k && TABS.includes(k)) { tab = k; focus = { ...FOCUS0 }; formLaunch = null }
+    // ย้อนกลับขณะเปิดเอกสาร (ปุ่มเบราว์เซอร์/ปัดกลับบนมือถือ) = ปิดหน้าต่างเอกสาร
+    if (!e.state?.doc && (openCode || ovFile)) { openCode = null; openChangeId = null; ovFile = null }
+    if (!k || !TABS.includes(k) || k === tab) return
+    // ย้อนกลับ = หน้าล่าสุดในรายการ · ไปข้างหน้า (ปุ่ม forward) = เพิ่มหน้าปัจจุบันเข้ารายการ
+    if (backStack[backStack.length - 1] === k) backStack = backStack.slice(0, -1)
+    else backStack = [...backStack, tab].slice(-30)
+    tab = k; focus = { ...FOCUS0 }; formLaunch = null
   }
   function setJump(patch) {
     jump = { n: jump.n + 1, ...JUMP_BASE, ...patch }
@@ -329,6 +345,16 @@
   function open(e) { openCode = e.detail; openChangeId = null; ovFile = null }
   function openChange(e) { openCode = e.detail.code; openChangeId = e.detail.change; ovFile = null }
   function closeDoc() { openCode = null; openChangeId = null }
+  // หน้าต่างเอกสาร/ไฟล์ = หนึ่งรายการในประวัติเบราว์เซอร์: เปิด → เพิ่มรายการ · ปิดด้วยปุ่ม X → ถอยรายการนั้นออก
+  $: docOpen = !!(openDoc || ovFile)
+  let docWas = false
+  $: if (docOpen !== docWas) {
+    docWas = docOpen
+    try {
+      if (docOpen && !history.state?.doc) history.pushState({ p: tab, doc: 1 }, '', location.pathname + '?p=' + tab)
+      else if (!docOpen && history.state?.doc) history.back()
+    } catch (e) {}
+  }
   async function onSaved() {
     await loadDocs()
     refreshPending()
@@ -438,6 +464,7 @@
   <div class="body">
   <header class="hdr2">
     <button class="ibtn m-only" aria-label="เปิดเมนู" on:click={() => (drawer = true)}><Icon name="menu" size={22} /></button>
+    {#if backTo}<button class="hback" title="ย้อนกลับไป {backTo}" aria-label="ย้อนกลับไป {backTo}" on:click={goBack}><Icon name="arrow-left" size={17} /><span class="hb-tx">{backTo}</span></button>{/if}
     <div class="crumb"><span class="cr-sec">{curSec.label}</span>{#if curSec.pages.length > 1}<Icon name="chevron-right" size={14} /><b>{curTitle}</b>{/if}</div>
       {#if loaded}
         <div class="gsearch {searchOpen ? 'is-open' : ''}">
