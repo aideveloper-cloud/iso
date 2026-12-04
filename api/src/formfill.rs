@@ -763,23 +763,32 @@ pub fn fill_docx_sigs(src: &[u8], ops: &[DocOp], sigs: &[DSig]) -> Result<Vec<u8
     let xml = String::from_utf8(e.1.clone()).map_err(|_| "เอกสารไม่ใช่ UTF-8")?;
     let xml = patch_document(&xml, ops)?;
     if sigs.is_empty() { e.1 = xml.into_bytes(); return write_zip(&entries); }
-    let (xml, used) = embed_doc_sigs(&xml, sigs);
+    let (xml, used) = embed_doc_sigs(&xml, sigs, true);
     e.1 = xml.into_bytes();
-    if !used.is_empty() {
-        let rels_path = "word/_rels/document.xml.rels";
-        let mut rels = entries.iter().find(|(k, _)| k == rels_path).map(|(_, b)| String::from_utf8_lossy(b).to_string())
-            .unwrap_or_else(|| r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>"#.into());
-        for &i in &used {
-            let media = free_name(&entries, "word/media/isosig", ".png", i);
-            let target = media.trim_start_matches("word/").to_string();
-            let rel = format!(r#"<Relationship Id="{}" Type="{REL_IMAGE}" Target="{target}"/>"#, doc_sig_rid(i));
-            rels = rels.replacen("</Relationships>", &format!("{rel}</Relationships>"), 1);
-            entries.push((media, sigs[i].img.png.clone()));
-        }
-        set_entry(&mut entries, rels_path, rels.into_bytes());
-        ensure_png_type(&mut entries);
-    }
+    attach_doc_sigs(&mut entries, sigs, &used);
     write_zip(&entries)
+}
+
+/// ใส่ไฟล์รูปลายมือชื่อ + relationship (rIdIsoSig{i}) ลงแพ็กเกจ docx — ลบของเดิมที่เคยวางไว้ก่อน (ลงนามซ้ำใน Rev. ถัดไป)
+fn attach_doc_sigs(entries: &mut Vec<(String, Vec<u8>)>, sigs: &[DSig], used: &[usize]) {
+    if used.is_empty() { return; }
+    let rels_path = "word/_rels/document.xml.rels";
+    let mut rels = get_entry(entries, rels_path)
+        .unwrap_or_else(|| r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>"#.into());
+    while let Some(i) = rels.find("<Relationship Id=\"rIdIsoSig") {
+        let Some(e) = rels[i..].find("/>").map(|o| i + o + 2) else { break };
+        if let Some(t) = attr(&rels[i..e], "Target") { let old = format!("word/{t}"); entries.retain(|(k, _)| *k != old); }
+        rels.replace_range(i..e, "");
+    }
+    for &i in used {
+        let media = free_name(entries, "word/media/isosig", ".png", i);
+        let target = media.trim_start_matches("word/").to_string();
+        let rel = format!(r#"<Relationship Id="{}" Type="{REL_IMAGE}" Target="{target}"/>"#, doc_sig_rid(i));
+        rels = rels.replacen("</Relationships>", &format!("{rel}</Relationships>"), 1);
+        entries.push((media, sigs[i].img.png.clone()));
+    }
+    set_entry(entries, rels_path, rels.into_bytes());
+    ensure_png_type(entries);
 }
 
 // ---------- ลายมือชื่อ: รูป PNG (data URL) วางลอยเหนือชื่อผู้ลงนาม ----------
@@ -1247,7 +1256,7 @@ fn make_room_above(x: &mut String, k: usize) {
 }
 
 /// แทนตัวกำกับในเอกสารด้วยรูปลอย (wp:anchor) วางเหนือบรรทัดชื่อ — คืนเอกสารใหม่ + ลำดับรูปที่วางจริง
-fn embed_doc_sigs(xml: &str, sigs: &[DSig]) -> (String, Vec<usize>) {
+fn embed_doc_sigs(xml: &str, sigs: &[DSig], room: bool) -> (String, Vec<usize>) {
     let mut x = xml.to_string();
     let mut used = vec![];
     let base_id = max_id(xml, "docPr").max(max_id(xml, "cNvPr"));
@@ -1255,7 +1264,7 @@ fn embed_doc_sigs(xml: &str, sigs: &[DSig]) -> (String, Vec<usize>) {
         let m = sig_marker(i);
         let Some(k0) = x.find(m) else { continue };
         // ชื่อเป็นบรรทัดแรกที่มีข้อความในช่องตาราง (ติดหัวตาราง) → ไม่มีที่ว่างเหนือชื่อ รูปจะทับหัวช่อง: เว้นที่เหนือบรรทัดชื่อให้พอวางลายมือชื่อ
-        make_room_above(&mut x, k0);
+        if room { make_room_above(&mut x, k0); }
         let Some(k) = x.find(m) else { continue };
         let before = &x[..k];
         let t_open = [before.rfind("<w:t>"), before.rfind("<w:t ")].into_iter().flatten().max();
@@ -1650,6 +1659,161 @@ pub fn render(template: &Value, schema: &Value, data: &Value, meta: &Value, src:
         // รูปลายมือชื่อใส่ก่อนลบชีต (ชีตที่ถูกลบพาไปทั้ง drawing ของมัน · ชีตที่เก็บไว้รูปคงอยู่)
         Plan::Xlsx(c, w, s) => apply_xlsx_opts(&add_xlsx_sigs(&fill_xlsx_clear(src, &c, &w)?, &s)?, &xlsx_opts(template)),
         Plan::Docx(o, s) => fill_docx_sigs(src, &o, &s),
+    }
+}
+
+// ---------- ตารางลงนามท้ายหัวเอกสาร QP/WI: ผู้จัดทำ | ผู้ทบทวน | ผู้อนุมัติ ----------
+//   วางตอนอนุมัติ DCR: รูปลายมือชื่อ + ( ชื่อ ) เหนือบรรทัดตำแหน่ง · ตำแหน่งตามระบบ · วันที่ลงนาม (แทนเส้นประ)
+//   QP: หัวช่อง → แถวว่าง (ที่เซ็น) → แถวตำแหน่ง → แถว "วันที่ ..../..../...." · WI: หัวช่อง → ช่องเดียว (ว่าง ว่าง ตำแหน่ง)
+
+/// ผู้ลงนามหนึ่งช่องในตารางลงนามของเอกสาร (date = วันที่แสดงแล้ว เช่น 4/12/2569)
+#[derive(Clone, Debug, Default)]
+pub struct TableSigner { pub name: String, pub position: String, pub date: String, pub img: Option<SigImg> }
+pub const SIGN_ROLES: [&str; 3] = ["ผู้จัดทำ", "ผู้ทบทวน", "ผู้อนุมัติ"];
+
+/// ช่องในแถว (เริ่ม, จบ, คอลัมน์กริดแรก, คอลัมน์กริดถัดจากช่อง)
+fn row_cells(tr: &str) -> Vec<(usize, usize, u32, u32)> {
+    let pr_end = tr.find("<w:tc").unwrap_or(0);
+    let mut g = tr[..pr_end].find("<w:gridBefore").and_then(|i| attr(&tr[i..], "w:val")).and_then(|v| v.parse().ok()).unwrap_or(0u32);
+    let off = "<w:tbl>".len();
+    children(&format!("<w:tbl>{tr}</w:tbl>"), "w:tc").into_iter().map(|(s, e)| {
+        let (s, e) = (s - off, e - off);
+        let c = &tr[s..e];
+        let pe = c.find("</w:tcPr>").unwrap_or(0);
+        let span = c[..pe].find("<w:gridSpan").and_then(|i| attr(&c[i..], "w:val")).and_then(|v| v.parse().ok()).unwrap_or(1u32).max(1);
+        let out = (s, e, g, g + span);
+        g += span;
+        out
+    }).collect()
+}
+
+/// แก้ช่องที่ครอบคอลัมน์กริด col ในแถว
+fn edit_cell(tr: &str, col: u32, f: impl FnOnce(&str) -> String) -> String {
+    match row_cells(tr).into_iter().find(|c| c.2 <= col && col < c.3) {
+        Some((s, e, _, _)) => format!("{}{}{}", &tr[..s], f(&tr[s..e]), &tr[e..]),
+        None => tr.to_string(),
+    }
+}
+
+/// ย่อหน้าใหม่ใช้รูปแบบย่อหน้า/ตัวอักษรของย่อหน้าต้นแบบ
+fn para_like(model: &str, text: &str) -> String {
+    let ppr = next_elem(model, "w:pPr", 0).map(|(a, b, _)| model[a..b].to_string()).unwrap_or_default();
+    let rpr = next_elem(model, "w:r", 0).map(|(a, b, _)| first_rpr(&model[a..b])).unwrap_or_default();
+    format!("<w:p>{ppr}{}</w:p>", run_xml(&rpr, text))
+}
+
+/// ลงชื่อในช่องตำแหน่ง: ( ชื่อ ) เหนือตำแหน่ง · ตำแหน่งตามระบบ · วันที่ใต้ตำแหน่ง (เมื่อไม่มีแถววันที่)
+fn sign_cell(cell: &str, s: &TableSigner, marker: Option<char>, with_date: bool) -> String {
+    let mut paras = vec![];
+    let mut p = 0;
+    while let Some((a, b, _)) = next_elem(cell, "w:p", p) { paras.push((a, b)); p = b; }
+    let txt: Vec<String> = paras.iter().map(|&(a, b)| plain(&cell[a..b]).trim().to_string()).collect();
+    let name_i = txt.iter().position(|t| t.starts_with('('));
+    let date_i = txt.iter().position(|t| t.starts_with("วันที่"));
+    let Some(pos_i) = txt.iter().enumerate().position(|(i, t)| !t.is_empty() && Some(i) != name_i && Some(i) != date_i) else { return cell.to_string() };
+    let model = &cell[paras[pos_i].0..paras[pos_i].1];
+    let name_p = para_like(model, &format!("( {}{} )", marker.map(String::from).unwrap_or_default(), s.name));
+    let pos_p = if s.position.trim().is_empty() { model.to_string() } else { para_like(model, s.position.trim()) };
+    let date_p = para_like(model, &format!("วันที่ {}", s.date));
+    // ประกอบใหม่: ย่อหน้าเดิมทั้งหมด แทนที่/แทรกเฉพาะชื่อ ตำแหน่ง วันที่
+    let name_at = name_i.or_else(|| (pos_i > 0 && txt[pos_i - 1].is_empty() && !cell[paras[pos_i - 1].0..paras[pos_i - 1].1].contains("<w:drawing")).then(|| pos_i - 1));
+    let mut out = String::new();
+    let mut last = 0;
+    for (i, &(a, b)) in paras.iter().enumerate() {
+        out.push_str(&cell[last..a]);
+        last = b;
+        if Some(i) == name_at { out.push_str(&name_p); continue; }
+        if i == pos_i {
+            if name_at.is_none() { out.push_str(&name_p); }
+            out.push_str(&pos_p);
+            if with_date && date_i.is_none() { out.push_str(&date_p); }
+            continue;
+        }
+        if Some(i) == date_i && with_date { out.push_str(&date_p); continue; }
+        out.push_str(&cell[a..b]);
+    }
+    out.push_str(&cell[last..]);
+    out
+}
+
+/// ลบรูปลายมือชื่อที่ระบบเคยวางไว้ (ฉบับก่อนหน้าที่ลงนามแล้ว ถูกนำมาแก้เป็น Rev. ใหม่)
+fn drop_old_sigs(t: &str) -> String {
+    let mut t = t.to_string();
+    while let Some(k) = t.find("name=\"isosig") {
+        let Some(ds) = t[..k].rfind("<w:drawing") else { break };
+        let Some(rs) = [t[..ds].rfind("<w:r>"), t[..ds].rfind("<w:r ")].into_iter().flatten().max() else { break };
+        let Some(re) = t[k..].find("</w:r>").map(|o| k + o + "</w:r>".len()) else { break };
+        t.replace_range(rs..re, "");
+    }
+    t
+}
+
+/// เติมตารางลงนามใน document.xml — None = ไม่พบตาราง ผู้จัดทำ/ผู้ทบทวน/ผู้อนุมัติ
+fn fill_sign_table(xml: &str, signers: &[Option<TableSigner>; 3]) -> Option<(String, Vec<DSig>, bool)> {
+    for (ts, te) in top_tables(xml) {
+        let t = &xml[ts..te];
+        let rows = children(t, "w:tr");
+        let Some(hi) = rows.iter().position(|&(a, b)| { let p = plain(&t[a..b]); SIGN_ROLES.iter().all(|r| p.contains(r)) }) else { continue };
+        let head = &t[rows[hi].0..rows[hi].1];
+        let mut cols = [None; 3];
+        for (a, b, g0, _) in row_cells(head) {
+            let p = plain(&head[a..b]);
+            for k in 0..3 { if cols[k].is_none() && p.contains(SIGN_ROLES[k]) { cols[k] = Some(g0); } }
+        }
+        let [Some(c0), Some(c1), Some(c2)] = cols else { continue };
+        let cols = [c0, c1, c2];
+        let mut rx: Vec<String> = rows.iter().map(|&(a, b)| drop_old_sigs(&t[a..b])).collect();
+        let role_text = |r: &str| row_cells(r).iter().filter(|c| cols.iter().any(|&g| c.2 <= g && g < c.3)).map(|c| plain(&r[c.0..c.1])).collect::<String>();
+        // แถววันที่ = ทุกช่องขึ้นต้นด้วย "วันที่" (QP) · WI ที่ลงนามแล้วมีวันที่อยู่ในช่องเดียวกับตำแหน่ง
+        let date_ri = (hi + 1..rx.len()).find(|&i| role_text(&rx[i]).trim().starts_with("วันที่"));
+        let Some(pos_ri) = (hi + 1..rx.len()).find(|&i| { let p = role_text(&rx[i]); !p.trim().is_empty() && Some(i) != date_ri }) else { continue };
+        let mut sigs = vec![];
+        for k in 0..3 {
+            let Some(s) = &signers[k] else { continue };
+            let marker = s.img.as_ref().map(|img| { sigs.push(DSig { img: img.clone(), name: s.name.clone(), dx: 0.0, dy: 0.0 }); sig_marker(sigs.len() - 1) });
+            rx[pos_ri] = edit_cell(&rx[pos_ri], cols[k], |c| sign_cell(c, s, marker, date_ri.is_none()));
+            if let Some(di) = date_ri { rx[di] = edit_cell(&rx[di], cols[k], |c| put_in_cell(c, &format!("วันที่ {}", s.date), true)); }
+        }
+        let mut nt = String::new();
+        let mut last = 0;
+        for (i, &(a, b)) in rows.iter().enumerate() { nt.push_str(&t[last..a]); nt.push_str(&rx[i]); last = b; }
+        nt.push_str(&t[last..]);
+        // ไม่มีแถวว่างให้เซ็นระหว่างหัวช่องกับแถวตำแหน่ง (WI) → เว้นที่เหนือชื่อ
+        let room = pos_ri == hi + 1;
+        return Some((format!("{}{}{}", &xml[..ts], nt, &xml[te..]), sigs, room));
+    }
+    None
+}
+
+/// ลงนามในตารางผู้จัดทำ/ผู้ทบทวน/ผู้อนุมัติ ของ docx — Ok(None) = ไม่ใช่ docx ที่มีตารางลงนาม (ใช้ไฟล์เดิม)
+pub fn sign_doc_table(src: &[u8], signers: &[Option<TableSigner>; 3]) -> Result<Option<Vec<u8>>, String> {
+    let mut entries = read_zip(src)?;
+    let Some(e) = entries.iter().position(|(k, _)| k == "word/document.xml") else { return Ok(None) };
+    let xml = String::from_utf8(entries[e].1.clone()).map_err(|_| "เอกสารไม่ใช่ UTF-8")?;
+    let Some((xml, sigs, room)) = fill_sign_table(&xml, signers) else { return Ok(None) };
+    let (xml, used) = embed_doc_sigs(&xml, &sigs, room);
+    entries[e].1 = xml.into_bytes();
+    attach_doc_sigs(&mut entries, &sigs, &used);
+    write_zip(&entries).map(Some)
+}
+
+#[cfg(test)]
+mod sign_table_tests {
+    use super::*;
+    /// ทดลองกับไฟล์จริง: SIGN_DOCX=in.docx SIGN_OUT=out.docx cargo test sign_real -- --ignored
+    #[test]
+    #[ignore]
+    fn sign_real() {
+        let src = std::fs::read(std::env::var("SIGN_DOCX").unwrap()).unwrap();
+        let img = decode_sig(&sample_signature(1));
+        let mk = |n: &str, p: &str, i: bool| Some(TableSigner { name: n.into(), position: p.into(), date: "4/12/2569".into(), img: if i { img.clone() } else { None } });
+        let out = sign_doc_table(&src, &[mk("สมชาย ใจดี", "ผู้จัดการแผนกผลิต", true), mk("สมหญิง รักงาน", "", true), mk("ประยุทธ์ มั่นคง", "กรรมการผู้จัดการ", true)]).unwrap().expect("ไม่พบตารางลงนาม");
+        // ลงนามซ้ำบนไฟล์ที่ลงนามแล้ว (Rev. ถัดไป) ต้องไม่ซ้อนรูป/ชื่อ
+        let again = sign_doc_table(&out, &[mk("ก ข", "", true), None, mk("ค ง", "", false)]).unwrap().unwrap();
+        let z = zip::ZipArchive::new(Cursor::new(again.clone())).unwrap();
+        drop(z);
+        std::fs::write(std::env::var("SIGN_OUT").unwrap(), &out).unwrap();
+        std::fs::write(format!("{}.again.docx", std::env::var("SIGN_OUT").unwrap()), &again).unwrap();
     }
 }
 

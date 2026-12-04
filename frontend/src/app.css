@@ -443,7 +443,7 @@
   .ia-res.on { border-color: currentColor; box-shadow: 0 0 0 2px rgba(11,54,121,.15); }
   button.ia-res:disabled { @apply opacity-40 cursor-not-allowed; }
   /* คำขอเปลี่ยนแปลงเอกสาร (DCR) */
-  .status-badge.dcr-approve { background: theme(colors.warn.bg); color: theme(colors.warn.DEFAULT); }
+  .status-badge.dcr-review, .status-badge.dcr-approve { background: theme(colors.warn.bg); color: theme(colors.warn.DEFAULT); }
   .status-badge.dcr-returned { background: theme(colors.danger.bg); color: theme(colors.danger.DEFAULT); }
   .status-badge.dcr-effective { background: theme(colors.ok.bg); color: theme(colors.ok.DEFAULT); }
   .status-badge.dcr-cancelled { background: #eef1f5; color: theme(colors.mut); }

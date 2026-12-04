@@ -68,6 +68,7 @@ export function fmtWhen(iso) {
 
 /** สถานะคำขอเปลี่ยนแปลงเอกสาร (DCR) */
 export const DCR_STATUS = {
+  review: 'รอทบทวน',
   approve: 'รออนุมัติ',
   returned: 'ถูกตีกลับ',
   effective: 'มีผลบังคับใช้',
@@ -79,7 +80,7 @@ export function dcrStepLabel(s) {
   if (s.action === 'submit') return 'ผู้จัดทำส่งคำขอ'
   if (s.action === 'resubmit') return 'ผู้จัดทำส่งใหม่'
   if (s.action === 'cancel') return 'ยกเลิกคำขอ'
-  const who = s.step === 'review' ? 'ผู้ตรวจสอบ' : 'ผู้อนุมัติ'
+  const who = s.step === 'review' ? 'ผู้ทบทวน' : 'ผู้อนุมัติ'
   if (s.action === 'return') return `${who}: ตีกลับ`
-  return s.step === 'review' ? 'ผู้ตรวจสอบ: ผ่าน' : 'ผู้อนุมัติ: อนุมัติ — มีผลบังคับใช้'
+  return s.step === 'review' ? 'ผู้ทบทวน: ทบทวนแล้ว' : 'ผู้อนุมัติ: อนุมัติ — มีผลบังคับใช้'
 }

@@ -52,6 +52,7 @@
   }
 
   const DECIDE = {
+    review_pass: { title: 'ผู้ทบทวน: ลงนามทบทวนฉบับร่าง', label: 'ลงนามผู้ทบทวน', comment: 'ความเห็นผู้ทบทวน' },
     approve_pass: { title: 'ผู้อนุมัติ: อนุมัติให้มีผลบังคับใช้', label: 'อนุมัติ — มีผลบังคับใช้', comment: 'ความเห็นผู้อนุมัติ' },
     return: { title: 'ตีกลับให้ผู้จัดทำแก้ไข', label: 'ตีกลับ', comment: 'เหตุผลที่ตีกลับ', required: true, danger: true },
     cancel: { title: 'ยกเลิกคำขอเปลี่ยนแปลง', label: 'ยกเลิกคำขอ', comment: 'เหตุผลการยกเลิกคำขอ', required: true, danger: true, noPin: true },
@@ -127,6 +128,10 @@
   {#if err}<div class="merr">{err}</div>{/if}
 
   <div class="dcr-actions">
+    {#if can.review}
+      <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => (deciding = 'review_pass')}><Icon name="pen-line" size={14} /> ลงนามผู้ทบทวน</button>
+      <button class="mbtn danger" on:click={() => (deciding = 'return')}>ตีกลับ</button>
+    {/if}
     {#if can.approve}
       <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => (deciding = 'approve_pass')}><Icon name="circle-check" size={14} /> อนุมัติให้มีผลบังคับใช้</button>
       <button class="mbtn danger" on:click={() => (deciding = 'return')}>ตีกลับ</button>
@@ -144,6 +149,9 @@
     {#if can.cancel}
       <button class="mbtn gh" on:click={() => (deciding = 'cancel')}>ยกเลิกคำขอ</button>
     {/if}
+    {#if !can.review && change.status === 'review'}
+      <span class="mnote">รอผู้ทบทวนลงนาม</span>
+    {/if}
     {#if !can.approve && change.status === 'approve'}
       <span class="mnote">
         รอผู้อนุมัติลงนาม
@@ -151,9 +159,9 @@
     {/if}
   </div>
 
-  {#if aiEnabled && ['approve', 'returned'].includes(change.status)}
-    <details class="dcr-ai" open={can.approve}>
-      <summary class="dcr-sub cursor-pointer">ผู้ช่วย AI สำหรับผู้อนุมัติ{#if aiAccepted.length} <span class="mut">— ทำตาม {aiAccepted.length} ข้อ (ใส่ในความเห็นตอนลงนาม)</span>{/if}</summary>
+  {#if aiEnabled && ['review', 'approve', 'returned'].includes(change.status)}
+    <details class="dcr-ai" open={can.approve || can.review}>
+      <summary class="dcr-sub cursor-pointer">ผู้ช่วย AI สำหรับผู้ทบทวน/ผู้อนุมัติ{#if aiAccepted.length} <span class="mut">— ทำตาม {aiAccepted.length} ข้อ (ใส่ในความเห็นตอนลงนาม)</span>{/if}</summary>
       {#key change.id}<AiPanel kind="dcr" subject={change.id} {me} bind:accepted={aiAccepted} />{/key}
     </details>
   {/if}

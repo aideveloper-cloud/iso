@@ -420,9 +420,9 @@ async fn run_tool(st: &S, cfg: &Cfg, u: &AuthUser, turn: &mut Turn, name: &str, 
                 sources.push(json!({ "source": "doc", "ref": code, "title": title }));
             }
             let mut out = aiassist::register_context(st, &code, "").await;
-            if let Ok(Some(r)) = c.query_opt("SELECT ref_no,status,new_rev,prepared_name FROM doc_changes WHERE doc_code=$1 AND status IN ('approve','returned') ORDER BY id DESC LIMIT 1", &[&code]).await {
+            if let Ok(Some(r)) = c.query_opt("SELECT ref_no,status,new_rev,prepared_name FROM doc_changes WHERE doc_code=$1 AND status IN ('review','approve','returned') ORDER BY id DESC LIMIT 1", &[&code]).await {
                 let status: String = r.get(1);
-                out.push_str(&format!("คำขอที่ค้าง: {} → {} ({}) โดย {}\n", r.get::<_, String>(0), r.get::<_, String>(2), if status == "approve" { "รออนุมัติ" } else { "ถูกตีกลับ" }, r.get::<_, String>(3)));
+                out.push_str(&format!("คำขอที่ค้าง: {} → {} ({}) โดย {}\n", r.get::<_, String>(0), r.get::<_, String>(2), if status == "approve" { "รออนุมัติ" } else if status == "review" { "รอทบทวน" } else { "ถูกตีกลับ" }, r.get::<_, String>(3)));
             }
             out.push_str(&doc_details(st, &c, u, &code).await);
             out
@@ -464,7 +464,7 @@ async fn run_tool(st: &S, cfg: &Cfg, u: &AuthUser, turn: &mut Turn, name: &str, 
             let open = args["only_open"].as_bool().unwrap_or(true);
             let items = match s(args, "module").as_str() {
                 "dcr" => rows_json(&c, &format!("SELECT ref_no,doc_code,status,from_rev,new_rev,prepared_name,reason,created_at FROM doc_changes {} ORDER BY id DESC LIMIT 40",
-                    if open { "WHERE status IN ('approve','returned')" } else { "" }), &["เลขที่", "เอกสาร", "สถานะ", "จากฉบับ", "เป็นฉบับ", "ผู้จัดทำ", "เหตุผล", "วันที่"]).await,
+                    if open { "WHERE status IN ('review','approve','returned')" } else { "" }), &["เลขที่", "เอกสาร", "สถานะ", "จากฉบับ", "เป็นฉบับ", "ผู้จัดทำ", "เหตุผล", "วันที่"]).await,
                 "capa" => rows_json(&c, &format!("SELECT ref_no,kind,title,status,assignee,due_date,dept FROM actions {} ORDER BY id DESC LIMIT 40",
                     if open { "WHERE status NOT IN ('closed','cancelled')" } else { "" }), &["เลขที่", "ชนิด", "เรื่อง", "สถานะ", "ผู้รับผิดชอบ", "กำหนด", "แผนก"]).await,
                 "internal_audit" => rows_json(&c, &format!("SELECT ref_no,title,status,planned_date,lead_name FROM ia_audits {} ORDER BY id DESC LIMIT 30",
@@ -492,7 +492,7 @@ async fn run_tool(st: &S, cfg: &Cfg, u: &AuthUser, turn: &mut Turn, name: &str, 
                     let admin = eform::is_admin(&u.role);
                     let sql = format!("SELECT ref_no, form_code, COALESCE(title,''), status, COALESCE(prepared_name,''), COALESCE(dept,''), LEFT(COALESCE(submitted_at, updated_at)::text,10)
                         FROM form_records WHERE status NOT IN ('draft','cancelled') {} AND ($4='' OR form_code=$4) AND {} ORDER BY id DESC LIMIT 40",
-                        if open { "AND status IN ('approve','returned')" } else { "" }, eform::VIEW_SCOPE);
+                        if open { "AND status IN ('review','approve','returned')" } else { "" }, eform::VIEW_SCOPE);
                     c.query(&sql, &[&admin, &u.emp_code, &u.dept, &fc]).await.map(|rows| rows.iter().map(|r| {
                         let stt = match r.get::<_, String>(3).as_str() { "approve" => "รออนุมัติ", "approved" => "อนุมัติแล้ว", "returned" => "ตีกลับแก้ไข", "superseded" => "ถูกแทนที่", "imported" => "ไฟล์เอกสารเดิมที่นำเข้า", x => x }.to_string();
                         json!({ "เลขที่": r.get::<_, String>(0), "แบบฟอร์ม": r.get::<_, String>(1), "เรื่อง": r.get::<_, String>(2), "สถานะ": stt,
@@ -582,7 +582,7 @@ async fn doc_details(st: &S, c: &impl deadpool_postgres::GenericClient, u: &Auth
     }
     if let Ok(rows) = c.query("SELECT ref_no, status, COALESCE(new_rev,''), COALESCE(prepared_name,''), COALESCE(reason,''), LEFT(created_at::text,10) FROM doc_changes WHERE doc_code=$1 ORDER BY id DESC LIMIT 3", &[&code]).await {
         let xs: Vec<String> = rows.iter().map(|r| {
-            let st_th = match r.get::<_, String>(1).as_str() { "approve" => "รออนุมัติ", "returned" => "ตีกลับ", "approved" | "effective" => "อนุมัติแล้ว", "cancelled" => "ยกเลิก", x => x }.to_string();
+            let st_th = match r.get::<_, String>(1).as_str() { "review" => "รอทบทวน", "approve" => "รออนุมัติ", "returned" => "ตีกลับ", "approved" | "effective" => "อนุมัติแล้ว", "cancelled" => "ยกเลิก", x => x }.to_string();
             format!("{} → {} ({st_th}) โดย {} {} เหตุผล: {}", r.get::<_, String>(0), r.get::<_, String>(2), r.get::<_, String>(3), r.get::<_, String>(5), cut(&r.get::<_, String>(4), 80))
         }).collect();
         if !xs.is_empty() { out.push_str(&format!("คำขอแก้ไข (DCR) ล่าสุด: {}\n", xs.join(" · "))); }

@@ -64,7 +64,7 @@ pub async fn items(st: &S, u: &AuthUser) -> Vec<Value> {
     for ch in crate::doccontrol::pending_items(st, u).await {
         let code = s(&ch, "docCode");
         let name = st.by_code.get(&code).and_then(|d| d["name"].as_str()).unwrap_or("").to_string();
-        out.push(item("dcr", "dcr", &s(&ch, "refNo"), &format!("รออนุมัติ: {code} {name}"), format!("ผู้ขอ {} · {}", s(&ch, "preparedName"), s(&ch, "reason")), "", "todo"));
+        out.push(item("dcr", "dcr", &s(&ch, "refNo"), &format!("{}: {code} {name}", if s(&ch, "status") == "review" { "รอทบทวน" } else { "รออนุมัติ" }), format!("ผู้ขอ {} · {}", s(&ch, "preparedName"), s(&ch, "reason")), "", "todo"));
     }
     // แบบฟอร์มที่รออนุมัติ
     for f in eform::pending_items(&c, u).await.unwrap_or_default() {

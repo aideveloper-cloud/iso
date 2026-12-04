@@ -48,9 +48,9 @@ CREATE TABLE IF NOT EXISTS doc_changes(
   updated_at TEXT NOT NULL,
   closed_at TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS idx_dc_doc ON doc_changes(doc_code);
--- ยกเลิกขั้นตรวจสอบ: คำขอที่ค้างรอตรวจสอบย้ายไปรออนุมัติ (index เดิมที่ยังมี 'review' ในเงื่อนไขให้ผลเท่ากัน)
-UPDATE doc_changes SET status='approve' WHERE status='review';
-CREATE UNIQUE INDEX IF NOT EXISTS uq_dc_open ON doc_changes(doc_code) WHERE status IN ('approve','returned');
+-- ขั้นผู้ทบทวน (ตรงตารางลงนาม ผู้จัดทำ/ผู้ทบทวน/ผู้อนุมัติ ใน QP/WI): คำขอค้างได้ครั้งละ 1 ใบ รวมสถานะรอทบทวน
+DROP INDEX IF EXISTS uq_dc_open;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_dc_open3 ON doc_changes(doc_code) WHERE status IN ('review','approve','returned');
 CREATE TABLE IF NOT EXISTS doc_change_steps(
   id BIGSERIAL PRIMARY KEY,
   change_id BIGINT NOT NULL,
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS doc_status(
 ";
 
 /// สถานะที่ยังไม่จบ — เอกสารหนึ่งฉบับมีคำขอค้างได้ครั้งละ 1 ใบ (บังคับด้วย uq_dc_open)
-const OPEN: [&str; 2] = ["approve", "returned"];
+const OPEN: [&str; 3] = ["review", "approve", "returned"];
 const DCOLS: &str = "id,ref_no,doc_code,status,reason,note,from_rev,new_rev,filename,ext,stored_name,size,sha256,source,base_version,prepared_by,prepared_name,prepared_position,version,created_at,updated_at,closed_at";
 
 fn db_err() -> Response { err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") }
@@ -93,11 +93,12 @@ fn change_json(r: &tokio_postgres::Row) -> Value {
     })
 }
 
-/// สิทธิ์ของผู้ใช้ต่อคำขอนี้ — ผู้มีสิทธิ์อนุมัติอนุมัติได้ทุกคำขอ รวมถึงของตนเอง (ส่งเองก็มีผลทันทีอยู่แล้ว)
+/// สิทธิ์ของผู้ใช้ต่อคำขอนี้ — ผู้มีสิทธิ์อนุมัติลงนามได้ทั้งขั้นทบทวนและอนุมัติ ทุกคำขอ รวมถึงของตนเอง (ส่งเองก็มีผลทันทีอยู่แล้ว)
 fn can_flags(u: &AuthUser, ch: &Value) -> Value {
     let status = ch["status"].as_str().unwrap_or("");
     let own = ch["preparedBy"].as_str() == Some(u.emp_code.as_str());
     json!({
+        "review": status == "review" && eform::can_approve(&u.role),
         "approve": status == "approve" && eform::can_approve(&u.role),
         "resubmit": status == "returned" && own,
         "cancel": is_open(status) && (own || eform::is_admin(&u.role)),
@@ -170,6 +171,12 @@ fn bump_rev(rev: &str) -> String {
     format!("{pre}{:0width$}", n, width = num.len())
 }
 
+/// เวลา ISO (UTC) → วันที่ YYYY-MM-DD ตามเวลาไทย
+fn bkk_date(at: &str) -> String {
+    let tz = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
+    chrono::DateTime::parse_from_rfc3339(at).map(|d| d.with_timezone(&tz).format("%Y-%m-%d").to_string()).unwrap_or_else(|_| at.chars().take(10).collect())
+}
+
 /// วันที่วันนี้ในรูปแบบทะเบียนเอกสาร: วว/ดด/พ.ศ. (เวลาไทย)
 pub(crate) fn today_th() -> String {
     let tz = chrono::FixedOffset::east_opt(7 * 3600).unwrap();
@@ -213,7 +220,7 @@ pub async fn control_map(st: &S) -> ControlMap {
             m.status.insert(r.get(0), json!({ "status": r.get::<_, String>(1), "reason": r.get::<_, String>(2), "by": r.get::<_, String>(3), "at": r.get::<_, String>(4) }));
         }
     }
-    if let Ok(rows) = client.query("SELECT id,ref_no,doc_code,status,new_rev,prepared_name FROM doc_changes WHERE status IN ('approve','returned')", &[]).await {
+    if let Ok(rows) = client.query("SELECT id,ref_no,doc_code,status,new_rev,prepared_name FROM doc_changes WHERE status IN ('review','approve','returned')", &[]).await {
         for r in rows {
             m.open.insert(r.get(2), json!({ "id": r.get::<_, i64>(0), "refNo": r.get::<_, String>(1), "status": r.get::<_, String>(3), "newRev": r.get::<_, String>(4), "preparedName": r.get::<_, String>(5) }));
         }
@@ -251,10 +258,10 @@ pub async fn pending_count(st: &S, u: &AuthUser) -> i64 {
 /// คำขอที่รอผู้ใช้นี้อนุมัติ (ใช้กับตัวนับเมนูและงานของฉัน)
 pub async fn pending_items(st: &S, u: &AuthUser) -> Vec<Value> {
     let Ok(c) = st.db.get().await else { return vec![] };
-    let Ok(rows) = c.query(&format!("SELECT {DCOLS} FROM doc_changes WHERE status='approve' ORDER BY updated_at"), &[]).await else { return vec![] };
+    let Ok(rows) = c.query(&format!("SELECT {DCOLS} FROM doc_changes WHERE status IN ('review','approve') ORDER BY updated_at"), &[]).await else { return vec![] };
     rows.iter().map(change_json).filter(|ch| {
         let f = can_flags(u, ch);
-        f["approve"] == json!(true)
+        f["review"] == json!(true) || f["approve"] == json!(true)
     }).collect()
 }
 
@@ -358,6 +365,9 @@ async fn make_effective(st: &S, client: &impl deadpool_postgres::GenericClient, 
         approved_by: &u.name,
         approved_at: now,
     };
+    // QP/WI: วางลายมือชื่อ ชื่อ ตำแหน่ง วันที่ ลงตาราง ผู้จัดทำ/ผู้ทบทวน/ผู้อนุมัติ ในไฟล์ฉบับที่มีผล
+    let signed = if nv.ext.eq_ignore_ascii_case("docx") { sign_table(client, id, ch, u, now, bytes).await } else { None };
+    let bytes = signed.as_deref().unwrap_or(bytes);
     let (version, _) = crate::save_new_version(st, &nv, bytes, origin.as_deref()).await?;
     let _ = client.execute("UPDATE doc_changes SET version=$2,closed_at=$3 WHERE id=$1", &[&id, &version, &now]).await;
     // แจกจ่าย Rev. ใหม่: ส่งคำขอรับทราบให้ทุกคนในรายชื่อ (7.5.3)
@@ -368,24 +378,60 @@ async fn make_effective(st: &S, client: &impl deadpool_postgres::GenericClient, 
     Ok(())
 }
 
+/// ผู้ลงนามในตารางของเอกสาร: ผู้จัดทำ (ส่งครั้งล่าสุด) · ผู้ทบทวน (ผ่านขั้นทบทวนหลังส่งครั้งล่าสุด) · ผู้อนุมัติ (ผู้ใช้นี้ ตอนนี้)
+///   ลายมือชื่อจากข้อมูลพนักงาน ณ เวลาอนุมัติ · ไม่พบตาราง/ไฟล์เสีย → None (ใช้ไฟล์ร่างเดิม)
+async fn sign_table(client: &impl deadpool_postgres::GenericClient, id: i64, ch: &Value, u: &AuthUser, now: &str, bytes: &[u8]) -> Option<Vec<u8>> {
+    use crate::formfill::{decode_sig, th_date, TableSigner};
+    let rows = client.query("SELECT step,action,actor_code,actor_name,actor_position,at FROM doc_change_steps WHERE change_id=$1 ORDER BY at,id", &[&id]).await.ok()?;
+    let last_submit = rows.iter().rposition(|r| r.get::<_, String>(1) == "submit" || r.get::<_, String>(1) == "resubmit");
+    let review = rows.iter().enumerate().rev()
+        .find(|(i, r)| last_submit.is_none_or(|ls| *i > ls) && r.get::<_, String>(0) == "review" && r.get::<_, String>(1) == "pass").map(|(_, r)| r);
+    let mut people: Vec<(String, String, String, String)> = vec![];
+    let sub = last_submit.map(|i| &rows[i]);
+    people.push((
+        ch["preparedBy"].as_str().unwrap_or("").to_string(), ch["preparedName"].as_str().unwrap_or("").to_string(),
+        sub.map(|r| r.get::<_, String>(4)).filter(|p| !p.is_empty()).unwrap_or_else(|| ch["preparedPosition"].as_str().unwrap_or("").to_string()),
+        sub.map(|r| r.get::<_, String>(5)).unwrap_or_else(|| ch["createdAt"].as_str().unwrap_or(now).to_string()),
+    ));
+    people.push(match review {
+        Some(r) => (r.get(2), r.get(3), r.get(4), r.get(5)),
+        None => (u.emp_code.clone(), u.name.clone(), u.position.clone(), now.to_string()),
+    });
+    people.push((u.emp_code.clone(), u.name.clone(), u.position.clone(), now.to_string()));
+    let mut signers: [Option<TableSigner>; 3] = Default::default();
+    for (k, (code, name, position, at)) in people.into_iter().enumerate() {
+        if name.trim().is_empty() { continue; }
+        let img = decode_sig(&eform::signature_of(client, &code).await);
+        signers[k] = Some(TableSigner { name, position, date: th_date(&bkk_date(&at), false), img });
+    }
+    match crate::formfill::sign_doc_table(bytes, &signers) {
+        Ok(v) => v,
+        Err(e) => { eprintln!("ลงนามตารางเอกสาร DCR {id} ไม่สำเร็จ: {e}"); None }
+    }
+}
+
 /// ผู้ส่งมีสิทธิ์อนุมัติ → มีผลทันทีโดยไม่ต้องรอคนอื่น (ลงนาม PIN ครั้งเดียวตอนส่ง, ยังเก็บประวัติ DCR ครบ)
 async fn self_approve(st: &S, client: &impl deadpool_postgres::GenericClient, u: &AuthUser, id: i64) -> Result<(), Response> {
     if !eform::can_approve(&u.role) { return Ok(()); }
     let Some((ch, stored)) = load_change(client, id).await else { return Ok(()) };
     let bytes = fs::read(changes_dir(st).join(&stored)).map_err(|_| err(StatusCode::INTERNAL_SERVER_ERROR, "ไม่พบไฟล์ฉบับร่างในระบบ"))?;
     let now = now_iso();
-    let n = client.execute("UPDATE doc_changes SET status='effective',updated_at=$2 WHERE id=$1 AND status='approve'", &[&id, &now]).await.unwrap_or(0);
+    let n = client.execute("UPDATE doc_changes SET status='effective',updated_at=$2 WHERE id=$1 AND status='review'", &[&id, &now]).await.unwrap_or(0);
     if n == 0 { return Ok(()); }
+    let sha = ch["sha256"].as_str().unwrap_or("");
+    // ผู้ส่งลงนามทั้งช่องผู้ทบทวนและผู้อนุมัติ (บันทึกขั้นทบทวนก่อน เพื่อให้ตารางลงนามในเอกสารเห็นผู้ทบทวน)
+    add_step(client, id, "review", "pass", u, "ทบทวนทันที (ผู้ส่งมีสิทธิ์อนุมัติ)", sha).await;
     if let Err(r) = make_effective(st, client, id, &ch, &bytes, u, &now).await {
-        let _ = client.execute("UPDATE doc_changes SET status='approve',updated_at=$2 WHERE id=$1", &[&id, &now]).await;
+        let _ = client.execute("UPDATE doc_changes SET status='review',updated_at=$2 WHERE id=$1", &[&id, &now]).await;
+        let _ = client.execute("DELETE FROM doc_change_steps WHERE change_id=$1 AND step='review' AND at=(SELECT MAX(at) FROM doc_change_steps WHERE change_id=$1)", &[&id]).await;
         return Err(r);
     }
-    add_step(client, id, "approve", "pass", u, "อนุมัติทันที (ผู้ส่งมีสิทธิ์อนุมัติ)", ch["sha256"].as_str().unwrap_or("")).await;
+    add_step(client, id, "approve", "pass", u, "อนุมัติทันที (ผู้ส่งมีสิทธิ์อนุมัติ)", sha).await;
     let _ = eform::audit(client, u, "dcr_self_approve", "doc_change", &id.to_string(), ch["refNo"].as_str().unwrap_or("")).await;
     Ok(())
 }
 
-/// ส่งคำขอเปลี่ยนแปลงเอกสาร (ผู้จัดทำลงนาม) → รออนุมัติ
+/// ส่งคำขอเปลี่ยนแปลงเอกสาร (ผู้จัดทำลงนาม) → รอทบทวน → รออนุมัติ
 pub async fn create(Path(code): Path<String>, State(st): State<S>, Extension(u): Extension<AuthUser>, Json(mut b): Json<ChangeReq>) -> Response {
     let Some(doc) = st.by_code.get(&code).cloned() else { return err(StatusCode::NOT_FOUND, "ไม่พบเอกสาร") };
     if u.role == "viewer" { return err(StatusCode::FORBIDDEN, "บัญชีผู้อ่านอย่างเดียวส่งคำขอแก้ไขไม่ได้"); }
@@ -393,7 +439,7 @@ pub async fn create(Path(code): Path<String>, State(st): State<S>, Extension(u):
     if reason.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุเหตุผลการเปลี่ยนแปลง"); }
     let Ok(client) = st.db.get().await else { return db_err() };
     if is_obsolete(&client, &code).await { return err(StatusCode::CONFLICT, "เอกสารนี้ถูกยกเลิกใช้แล้ว — ต้องนำกลับมาใช้ก่อนจึงจะแก้ไขได้"); }
-    if let Ok(Some(r)) = client.query_opt("SELECT ref_no FROM doc_changes WHERE doc_code=$1 AND status IN ('approve','returned')", &[&code]).await {
+    if let Ok(Some(r)) = client.query_opt("SELECT ref_no FROM doc_changes WHERE doc_code=$1 AND status IN ('review','approve','returned')", &[&code]).await {
         return err(StatusCode::CONFLICT, &format!("มีคำขอ {} ที่ยังไม่จบอยู่แล้ว — ดำเนินการให้เสร็จหรือยกเลิกก่อน", r.get::<_, String>(0)));
     }
     if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
@@ -420,7 +466,7 @@ pub async fn create(Path(code): Path<String>, State(st): State<S>, Extension(u):
     let now = now_iso();
     let row = client.query_one(
         &format!("INSERT INTO doc_changes(ref_no,doc_code,status,reason,note,from_rev,new_rev,filename,ext,stored_name,size,sha256,source,base_version,prepared_by,prepared_name,prepared_position,version,created_at,updated_at,closed_at)
-                  VALUES($1,$2,'approve',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,0,$17,$17,'') RETURNING {DCOLS}"),
+                  VALUES($1,$2,'review',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,0,$17,$17,'') RETURNING {DCOLS}"),
         &[&ref_no, &code, &reason, &note, &from_rev, &new_rev, &draft.filename, &draft.ext, &stored, &size, &sha, &draft.source, &base_version,
           &u.emp_code, &u.name, &u.position, &now],
     ).await;
@@ -446,7 +492,7 @@ pub async fn create(Path(code): Path<String>, State(st): State<S>, Extension(u):
 #[derive(Deserialize)]
 pub struct ActReq { action: String, comment: Option<String>, pin: Option<String> }
 
-/// ตรวจสอบ / อนุมัติ / ตีกลับ — อนุมัติขั้นสุดท้ายแล้วเอกสารมีผลบังคับใช้ทันที
+/// ทบทวน / อนุมัติ / ตีกลับ — อนุมัติขั้นสุดท้ายแล้วเอกสารมีผลบังคับใช้ทันที
 pub async fn act(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<ActReq>) -> Response {
     let pass = b.action == "pass";
     if !pass && b.action != "return" { return err(StatusCode::BAD_REQUEST, "การดำเนินการไม่ถูกต้อง"); }
@@ -457,9 +503,11 @@ pub async fn act(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extensi
     let status = ch["status"].as_str().unwrap_or("").to_string();
     let can = can_flags(&u, &ch);
     let step = match status.as_str() {
+        "review" if can["review"] == json!(true) => "review",
         "approve" if can["approve"] == json!(true) => "approve",
+        "review" => return err(StatusCode::FORBIDDEN, "ไม่มีสิทธิ์ทบทวน"),
         "approve" => return err(StatusCode::FORBIDDEN, "ไม่มีสิทธิ์อนุมัติ"),
-        _ => return err(StatusCode::BAD_REQUEST, "คำขอนี้ไม่ได้อยู่ในขั้นรออนุมัติ"),
+        _ => return err(StatusCode::BAD_REQUEST, "คำขอนี้ไม่ได้อยู่ในขั้นรอทบทวน/อนุมัติ"),
     };
     if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
 
@@ -474,14 +522,14 @@ pub async fn act(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extensi
     }
 
     let now = now_iso();
-    let next = if pass { "effective" } else { "returned" };
+    let next = if !pass { "returned" } else if step == "review" { "approve" } else { "effective" };
     // เปลี่ยนสถานะแบบมีเงื่อนไข กันกดซ้ำ/สองคนอนุมัติพร้อมกัน
     let n = client.execute("UPDATE doc_changes SET status=$2,updated_at=$3 WHERE id=$1 AND status=$4", &[&id, &next, &now, &status]).await.unwrap_or(0);
     if n == 0 { return err(StatusCode::CONFLICT, "คำขอนี้ถูกดำเนินการไปแล้ว — โหลดหน้าใหม่"); }
 
     if next == "effective" {
         if let Err(r) = make_effective(&st, &client, id, &ch, &bytes, &u, &now).await {
-            let _ = client.execute("UPDATE doc_changes SET status='approve',updated_at=$2 WHERE id=$1", &[&id, &now]).await;
+            let _ = client.execute("UPDATE doc_changes SET status=$3,updated_at=$2 WHERE id=$1", &[&id, &now, &status]).await;
             return r;
         }
     }
@@ -524,7 +572,7 @@ pub async fn resubmit(Path(id): Path<i64>, State(st): State<S>, Extension(u): Ex
     }
     let now = now_iso();
     let n = client.execute(
-        "UPDATE doc_changes SET status='approve',reason=$2,note=$3,new_rev=$4,filename=$5,ext=$6,stored_name=$7,size=$8,sha256=$9,source=$10,updated_at=$11
+        "UPDATE doc_changes SET status='review',reason=$2,note=$3,new_rev=$4,filename=$5,ext=$6,stored_name=$7,size=$8,sha256=$9,source=$10,updated_at=$11
          WHERE id=$1 AND status='returned'",
         &[&id, &reason, &note, &new_rev, &filename, &ext, &stored_name, &size, &sha, &source, &now],
     ).await.unwrap_or(0);
@@ -547,7 +595,7 @@ pub async fn cancel(Path(id): Path<i64>, State(st): State<S>, Extension(u): Exte
     if can_flags(&u, &ch)["cancel"] != json!(true) { return err(StatusCode::FORBIDDEN, "ยกเลิกได้เฉพาะผู้จัดทำหรือผู้ดูแลระบบ ขณะคำขอยังไม่จบ"); }
     let now = now_iso();
     let n = client.execute(
-        "UPDATE doc_changes SET status='cancelled',updated_at=$2,closed_at=$2 WHERE id=$1 AND status IN ('approve','returned')", &[&id, &now],
+        "UPDATE doc_changes SET status='cancelled',updated_at=$2,closed_at=$2 WHERE id=$1 AND status IN ('review','approve','returned')", &[&id, &now],
     ).await.unwrap_or(0);
     if n == 0 { return err(StatusCode::CONFLICT, "คำขอนี้ถูกดำเนินการไปแล้ว — โหลดหน้าใหม่"); }
     add_step(&client, id, "cancel", "cancel", &u, &reason, "").await;
@@ -637,7 +685,7 @@ pub async fn obsolete(Path(code): Path<String>, State(st): State<S>, Extension(u
     let reason = b.reason.unwrap_or_default().trim().to_string();
     if reason.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุเหตุผลการยกเลิกใช้"); }
     let Ok(client) = st.db.get().await else { return db_err() };
-    if let Ok(Some(r)) = client.query_opt("SELECT ref_no FROM doc_changes WHERE doc_code=$1 AND status IN ('approve','returned')", &[&code]).await {
+    if let Ok(Some(r)) = client.query_opt("SELECT ref_no FROM doc_changes WHERE doc_code=$1 AND status IN ('review','approve','returned')", &[&code]).await {
         return err(StatusCode::CONFLICT, &format!("มีคำขอ {} ที่ยังไม่จบ — ยกเลิกคำขอก่อน", r.get::<_, String>(0)));
     }
     if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }

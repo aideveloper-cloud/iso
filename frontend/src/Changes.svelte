@@ -1,6 +1,6 @@
 <script>
   // คำขอแก้ไขเอกสาร (DCR, ISO 9001:2015 ข้อ 7.5.2–7.5.3): ตาราง + แท็บสถานะ + แผงสรุปด้านขวา
-  //   ขั้นตอน: ผู้จัดทำส่งฉบับร่าง → ผู้อนุมัติลงนาม (PIN) → มีผลบังคับใช้เป็นฉบับใหม่
+  //   ขั้นตอน: ผู้จัดทำส่งฉบับร่าง → ผู้ทบทวนลงนาม → ผู้อนุมัติลงนาม (PIN) → มีผลบังคับใช้เป็นฉบับใหม่
   //   การอนุมัติ/ตีกลับ/ส่งใหม่/ยกเลิก ทำในหน้าเอกสาร (DocViewer) — แผงขวาบอกขั้นถัดไปและปุ่มเปิดเอกสารที่คำขอนั้น
   import { onMount, createEventDispatcher } from 'svelte'
   import { api } from './lib/api.js'
@@ -14,18 +14,18 @@
   const dispatch = createEventDispatcher()
 
   // สีป้ายสถานะ: ใช้ชุดสีกลางของ .stp
-  const PILL = { approve: 's-verify', returned: 's-overdue', effective: 's-closed', cancelled: 's-cancelled' }
-  const STEPS = ['ส่งฉบับร่าง', 'อนุมัติ (PIN)', 'มีผลบังคับใช้']
+  const PILL = { review: 's-verify', approve: 's-verify', returned: 's-overdue', effective: 's-closed', cancelled: 's-cancelled' }
+  const STEPS = ['ส่งฉบับร่าง', 'ทบทวน', 'อนุมัติ', 'มีผลบังคับใช้']
 
   let list = [], loading = true, err = '', q = '', dept = ''
   let tab = 'wait', firstLoad = true
   let d = null, steps = [], stepsLoading = false, stepsErr = ''
 
   $: approverRole = ['approver', 'admin'].includes(me?.role)
-  const isWait = (c) => !!(c.can?.approve || c.can?.resubmit)
-  const isOpen = (c) => ['approve', 'returned'].includes(c.status)
+  const isWait = (c) => !!(c.can?.review || c.can?.approve || c.can?.resubmit)
+  const isOpen = (c) => ['review', 'approve', 'returned'].includes(c.status)
   $: TABS = [
-    ['wait', approverRole ? 'รอฉันอนุมัติ' : 'รอฉันแก้ไข', isWait],
+    ['wait', approverRole ? 'รอฉันลงนาม' : 'รอฉันแก้ไข', isWait],
     ['own', 'ของฉัน', (c) => !!me && c.preparedBy === me.empCode],
     ['open', 'กำลังดำเนินการ', isOpen],
     ['done', 'เสร็จแล้ว', (c) => c.status === 'effective'],
@@ -59,6 +59,7 @@
   $: rows = base.filter(tabFn).slice().sort((a, b) => Number(isWait(b)) - Number(isWait(a)) || (b.updatedAt || '').localeCompare(a.updatedAt || ''))
 
   function rowHint(c) {
+    if (c.can?.review) return 'รอคุณทบทวน'
     if (c.can?.approve) return 'รอคุณอนุมัติ'
     if (c.can?.resubmit) return 'ถูกตีกลับ — รอคุณแก้ไขและส่งใหม่'
     return ''
@@ -81,13 +82,15 @@
   const fmtSize = (n) => (!n ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`)
   $: lastReturn = steps.filter((s) => s.action === 'return').pop()
   $: cancelStep = steps.filter((s) => s.action === 'cancel').pop()
-  $: stepIdx = !d ? -1 : d.status === 'effective' ? 3 : d.status === 'approve' ? 1 : d.status === 'returned' ? 0 : -1
+  $: stepIdx = !d ? -1 : d.status === 'effective' ? 4 : d.status === 'approve' ? 2 : d.status === 'review' ? 1 : d.status === 'returned' ? 0 : -1
   // ขั้นถัดไป: ข้อความเดียว + ปุ่มเดียวที่ต้องกด (ทำต่อในหน้าเอกสาร)
   $: next = !d ? null
     : d.status === 'effective' ? { tone: 'ok', label: 'เสร็จสิ้น', text: `มีผลบังคับใช้แล้วเป็นฉบับ ${d.newRev}${d.closedAt ? ' เมื่อ ' + fmtWhen(d.closedAt) : ''}`, btn: 'เปิดเอกสารฉบับนี้', pri: false }
     : d.status === 'cancelled' ? { tone: 'mut', label: 'สถานะ', text: `ยกเลิกคำขอแล้ว${cancelStep?.comment ? ': ' + cancelStep.comment : ''}`, btn: 'เปิดเอกสาร', pri: false }
+    : d.can?.review ? { tone: 'act', label: 'ขั้นถัดไปของคุณ', text: 'ตรวจฉบับร่าง แล้วลงนามผู้ทบทวน (PIN) หรือตีกลับให้ผู้จัดทำแก้', btn: 'เปิดฉบับร่างเพื่อทบทวน', icon: 'pen-line', pri: true }
     : d.can?.approve ? { tone: 'act', label: 'ขั้นถัดไปของคุณ', text: 'ตรวจฉบับร่าง แล้วอนุมัติ (ลงนามด้วย PIN) หรือตีกลับให้ผู้จัดทำแก้', btn: 'เปิดฉบับร่างเพื่ออนุมัติ', icon: 'pen-line', pri: true }
-    : d.can?.resubmit ? { tone: 'act', label: 'ขั้นถัดไปของคุณ', text: 'ผู้อนุมัติตีกลับคำขอ แก้ฉบับร่างตามความเห็นแล้วส่งใหม่', btn: 'เปิดเพื่อแก้ไขและส่งใหม่', icon: 'upload', pri: true }
+    : d.can?.resubmit ? { tone: 'act', label: 'ขั้นถัดไปของคุณ', text: 'คำขอถูกตีกลับ แก้ฉบับร่างตามความเห็นแล้วส่งใหม่', btn: 'เปิดเพื่อแก้ไขและส่งใหม่', icon: 'upload', pri: true }
+    : d.status === 'review' ? { tone: 'wait', label: 'สถานะ', text: 'รอผู้ทบทวนตรวจฉบับร่างและลงนาม', btn: 'เปิดดูฉบับร่าง', pri: false }
     : d.status === 'approve' ? { tone: 'wait', label: 'สถานะ', text: 'รอผู้อนุมัติตรวจฉบับร่างและลงนาม', btn: 'เปิดดูฉบับร่าง', pri: false }
     : { tone: 'wait', label: 'สถานะ', text: `ถูกตีกลับ รอ ${d.preparedName || 'ผู้จัดทำ'} แก้ไขและส่งใหม่`, btn: 'เปิดดูคำขอ', pri: false }
 
@@ -100,7 +103,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">คำขอแก้ไขเอกสาร (DCR)</h1>
-      <p class="pg-sub">ขอแก้เอกสารใหม่: เปิดเอกสาร แล้วกด “ขอแก้ไข” · ส่งฉบับร่าง → ผู้อนุมัติลงนาม PIN → มีผลเป็นฉบับใหม่</p>
+      <p class="pg-sub">ขอแก้เอกสารใหม่: เปิดเอกสาร แล้วกด “ขอแก้ไข” · ส่งฉบับร่าง → ผู้ทบทวน → ผู้อนุมัติ (ลงนาม PIN) → มีผลเป็นฉบับใหม่ · QP/WI ใส่ลายเซ็นในตารางลงนามให้อัตโนมัติ</p>
     </div>
   </div>
 
@@ -175,7 +178,7 @@
           <div class="nextbox t-{next.tone}">
             <div class="nb-l">{next.label}</div>
             <div class="nb-t">{next.text}</div>
-            {#if d.status === 'returned' && lastReturn}<div class="nb-warn">ความเห็นผู้อนุมัติ ({lastReturn.actorName}): {lastReturn.comment || '—'}</div>{/if}
+            {#if d.status === 'returned' && lastReturn}<div class="nb-warn">ความเห็นผู้ตีกลับ ({lastReturn.actorName}): {lastReturn.comment || '—'}</div>{/if}
             <button class={next.pri ? 'btn-pri' : 'btn-sec'} on:click={() => openInDoc(d)}><Icon name={next.icon || 'external-link'} size={15} /> {next.btn}</button>
           </div>
 
@@ -216,7 +219,7 @@
 {#if d}<div class="dp-shade" on:click={closePanel} aria-hidden="true"></div>{/if}
 
 <style>
-  .flow.f3 { grid-template-columns: repeat(3, 1fr); }
+  .flow.f3 { grid-template-columns: repeat(4, 1fr); }
   .row-hint { display: block; margin-top: 4px; font-size: 11.5px; color: var(--brand); font-weight: 500; }
   .empty-state .hint { font-size: 13px; color: var(--faint); }
   .kv { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 14px; }
