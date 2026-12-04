@@ -1697,7 +1697,9 @@ fn edit_cell(tr: &str, col: u32, f: impl FnOnce(&str) -> String) -> String {
 
 /// ย่อหน้าใหม่ใช้รูปแบบย่อหน้า/ตัวอักษรของย่อหน้าต้นแบบ
 fn para_like(model: &str, text: &str) -> String {
-    let ppr = next_elem(model, "w:pPr", 0).map(|(a, b, _)| model[a..b].to_string()).unwrap_or_default();
+    let mut ppr = next_elem(model, "w:pPr", 0).map(|(a, b, _)| model[a..b].to_string()).unwrap_or_default();
+    // ย่อหน้าต้นแบบบางช่องมีระยะเยื้องติดลบ (เกินขอบช่อง) — ชื่อยาวจะล้นออกนอกตาราง: ตัดระยะเยื้องออก
+    while let Some((a, b, _)) = next_elem(&ppr, "w:ind", 0) { ppr.replace_range(a..b, ""); }
     let rpr = next_elem(model, "w:r", 0).map(|(a, b, _)| first_rpr(&model[a..b])).unwrap_or_default();
     format!("<w:p>{ppr}{}</w:p>", run_xml(&rpr, text))
 }
