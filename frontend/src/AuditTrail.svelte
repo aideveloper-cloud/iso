@@ -56,14 +56,14 @@
     training_record: 'บันทึกการฝึกอบรม', training_req: 'กำหนดความต้องการฝึกอบรม', training_req_off: 'ยกเลิกความต้องการฝึกอบรม', training_req_edit: 'แก้ความต้องการฝึกอบรม',
     readiness_run: 'บันทึกผลความพร้อม', overview_save: 'แก้ไฟล์ภาพรวม', overview_add: 'เพิ่มไฟล์ภาพรวม', overview_remove: 'ลบไฟล์ภาพรวม', overview_rename: 'เปลี่ยนชื่อไฟล์ภาพรวม', overview_upload: 'อัปโหลดไฟล์ภาพรวม',
     store_add: 'เพิ่มไฟล์ในคลัง', store_remove: 'ลบไฟล์ในคลัง', store_rename: 'เปลี่ยนชื่อไฟล์ในคลัง',
-    employee_save: 'แก้ไขผู้ใช้/สิทธิ์', doc_scope: 'แก้สิทธิ์เห็นเอกสาร', pin_change: 'เปลี่ยน PIN', signature: 'ตั้ง/ลบลายเซ็น', notify_settings: 'ตั้งค่าการแจ้งเตือน', menu_vis: 'ตั้งค่าเมนู',
+    employee_save: 'แก้ไขผู้ใช้/สิทธิ์', doc_scope: 'แก้สิทธิ์เห็นเอกสาร', pin_change: 'เปลี่ยน PIN', signature: 'ตั้ง/ลบลายเซ็น', signature_use: 'ใช้ลายเซ็นใส่เอกสาร', notify_settings: 'ตั้งค่าการแจ้งเตือน', menu_vis: 'ตั้งค่าเมนู',
     links_save: 'แก้ลิงก์ภายนอก', mcp_connect: 'เชื่อมต่อผู้ช่วยภายนอก', mcp_revoke: 'ยกเลิกการเชื่อมต่อภายนอก',
   }
   const labelOf = (r) => LABEL[r.action] || r.action
 
   // แท็บ: แยกชนิดการกระทำฝั่งหน้าเว็บ
-  const ACCOUNT = /^(employee_save|doc_scope|pin_change|signature|ia_auditor|notify_settings|menu_vis|links_save|mcp_)/
-  const SIGN = /(approve|pass|return|verify|submit|close|cancel|retire|discard|obsolete|reinstate|ack_sign|unregister|fail)/
+  const ACCOUNT = /^(employee_save|doc_scope|pin_change|signature(?!_use)|ia_auditor|notify_settings|menu_vis|links_save|mcp_)/
+  const SIGN = /(signature_use|approve|pass|return|verify|submit|close|cancel|retire|discard|obsolete|reinstate|ack_sign|unregister|fail)/
   const kindOf = (r) => (r.action === 'login' ? 'login' : ACCOUNT.test(r.action) ? 'account' : SIGN.test(r.action) ? 'sign' : 'edit')
   const KIND_LABEL = { sign: 'ลงนาม/อนุมัติ', edit: 'สร้าง/แก้ไข', account: 'บัญชีและสิทธิ์', login: 'เข้าสู่ระบบ' }
   const TABS = [['all', 'ทั้งหมด'], ['sign', 'ลงนาม/อนุมัติ'], ['edit', 'สร้าง/แก้ไข'], ['account', 'บัญชีและสิทธิ์'], ['login', 'เข้าสู่ระบบ']]

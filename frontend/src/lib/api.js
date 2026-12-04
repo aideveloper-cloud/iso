@@ -193,6 +193,9 @@ export const api = {
   empSignatureGet: (code) => send(`/api/employees/${encodeURIComponent(code)}/signature`).then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) })),
   empSignatureSave: (code, image, pin) => postJson(`/api/employees/${encodeURIComponent(code)}/signature`, { image, pin }, 'PUT'),
   signatureSave: (image, pin) => postJson('/api/auth/signature', { image, pin }, 'PUT'),
+  // ลายเซ็นที่เลือกใช้ได้ (ผู้ดูแล/ผู้อนุมัติ = ทุกคนที่มีลายเซ็น · ทั่วไป = ของตนเอง) และขอรูปเพื่อใส่เอกสาร (บันทึก audit)
+  signatures: () => send('/api/signatures').then((r) => r.json()),
+  signatureUse: (code, pin, target) => postJson('/api/signatures/use', { code, pin, target }),
   employees: (q, dept, all) => {
     const p = new URLSearchParams()
     if (q) p.set('q', q)
@@ -212,8 +215,8 @@ export const api = {
   formCreate: (formCode) => postJson('/api/forms/records', { formCode }),
   formGet: (id) => send(`/api/forms/records/${id}?origin=${encodeURIComponent(location.origin)}`).then((r) => r.json()),
   formSave: (id, data) => postJson(`/api/forms/records/${id}`, { data }, 'PUT'),
-  formSubmit: (id) => postJson(`/api/forms/records/${id}/submit`, {}),
-  formAct: (id, action, comment, pin) => postJson(`/api/forms/records/${id}/act`, { action, comment, pin }),
+  formSubmit: (id, signAs, pin) => postJson(`/api/forms/records/${id}/submit`, signAs ? { signAs, pin } : {}),
+  formAct: (id, action, comment, pin, signAs) => postJson(`/api/forms/records/${id}/act`, { action, comment, pin, signAs: signAs || undefined }),
   formDiscard: (id) => postJson(`/api/forms/records/${id}`, {}, 'DELETE'),
   formCancel: (id, reason) => postJson(`/api/forms/records/${id}/cancel`, { reason }),
   formAmend: (id, reason) => postJson(`/api/forms/records/${id}/amend`, { reason }),

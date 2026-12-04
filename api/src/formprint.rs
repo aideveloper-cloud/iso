@@ -89,9 +89,12 @@ pub async fn record_original(Path(id): Path<i64>, Query(q): Query<HashMap<String
     let steps: Vec<Value> = c.query("SELECT step,action,actor_name,actor_position,at,signature FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default()
         .iter().map(|r| json!({ "step": r.get::<_, String>(0), "action": r.get::<_, String>(1), "actorName": r.get::<_, String>(2), "actorPosition": r.get::<_, String>(3), "at": r.get::<_, String>(4), "signature": r.get::<_, String>(5) })).collect();
     // ลายมือชื่อผู้จัดทำ = ของการส่งใบครั้งล่าสุด
-    let prepared_sig = steps.iter().rev().find(|s| s["action"] == "submit").map(|s| s["signature"].clone()).unwrap_or(json!(""));
+    let last_submit = steps.iter().rev().find(|s| s["action"] == "submit");
+    let prepared_sig = last_submit.map(|s| s["signature"].clone()).unwrap_or(json!(""));
+    // วันที่ผู้จัดทำ = วันที่ลงนามส่งครั้งล่าสุด (ส่งใหม่หลังตีกลับ → วันที่ใหม่)
+    let signed_at = last_submit.and_then(|s| s["at"].as_str()).filter(|s| !s.is_empty()).map(|s| json!(s)).unwrap_or(cur["submittedAt"].clone());
     let meta = json!({ "refNo": cur["refNo"], "formCode": code, "formRev": cur["formRev"], "preparedName": cur["preparedName"],
-        "preparedPosition": cur["preparedPosition"], "preparedSignature": prepared_sig, "submittedAt": cur["submittedAt"], "createdAt": cur["createdAt"], "steps": steps });
+        "preparedPosition": cur["preparedPosition"], "preparedSignature": prepared_sig, "submittedAt": signed_at, "createdAt": cur["createdAt"], "steps": steps });
     let src = match template_source(&st, &code, tpl).await { Ok(b) => b, Err(e) => return err(StatusCode::CONFLICT, &e) };
     let kind = tpl["file"].as_str().unwrap_or("xlsx").to_string();
     let filled = match formfill::render(tpl, &schema, &cur["data"], &meta, &src) { Ok(b) => b, Err(e) => return err(StatusCode::UNPROCESSABLE_ENTITY, &format!("เติมค่าลงต้นฉบับไม่ได้: {e}")) };

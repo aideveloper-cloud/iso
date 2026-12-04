@@ -5,6 +5,7 @@
   import { api, editPdfUrl } from './lib/api.js'
   import { fmtWhen } from './lib/changeNote.js'
   import Icon from './Icon.svelte'
+  import SignPad from './SignPad.svelte'
 
   export let code = ''
   /** แก้ฉบับร่างของ DCR ที่ถูกตีกลับ (0 = เริ่มจากฉบับใช้งานปัจจุบัน) */
@@ -25,6 +26,21 @@
   let busy = false
   let timer
   let root
+  // ใส่ลายเซ็น: ได้รูปจากระบบ (ตามสิทธิ์ + PIN ถ้าเป็นของผู้อื่น) → คัดลอกลงคลิปบอร์ด → วางในเอกสารด้วย Ctrl+V
+  let sigOpen = false, sigMsg = '', sigImg = '', sigName = ''
+  async function onSig({ code: c, pin }) {
+    const { ok, body } = await api.signatureUse(c, pin, `${code || ovPath} · ตัวแก้ไขเอกสาร`)
+    if (!ok) return body.error || 'ใช้ลายเซ็นไม่ได้'
+    sigOpen = false; sigImg = body.image; sigName = body.name || ''; sigMsg = ''
+    try {
+      const blob = await (await fetch(sigImg)).blob()
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      sigMsg = `คัดลอกลายเซ็นของ ${sigName} แล้ว — คลิกตำแหน่งในเอกสาร แล้วกด Ctrl+V (Mac: ⌘V)`
+    } catch (x) {
+      sigMsg = `เบราว์เซอร์ไม่ให้คัดลอกรูปอัตโนมัติ — ดาวน์โหลดรูปลายเซ็นของ ${sigName} แล้วแทรกรูปในเอกสาร`
+    }
+    return ''
+  }
   let full = false // เต็มจอ (Fullscreen API ถ้ามี ไม่งั้นขยายเต็มหน้าต่าง)
   let pdfSrc = '', pdfFor = '', pdfState = 'idle', pdfErr = ''
   let pdfTipOff = false // ซ่อนคำแนะนำการแก้ PDF
@@ -175,6 +191,7 @@
         on:click={submit}>
         <Icon name="circle-check" size={14} /> {submitLabel}
       </button>
+      <button class="mbtn gh inline-flex items-center gap-1.5" title="ใส่ลายเซ็นลงในเอกสาร" on:click={() => (sigOpen = true)}><Icon name="pen-line" size={14} /> ใส่ลายเซ็น</button>
       <button class="mbtn gh" disabled={busy} on:click={discard}>ทิ้งการแก้ไข</button>
       <button class="mbtn gh inline-flex items-center gap-1.5" title={full ? 'ย่อกลับ (Esc)' : 'ขยายตัวแก้ไขเต็มจอ'} on:click={toggleFull}>
         <Icon name={full ? 'minimize' : 'maximize'} size={14} /> {full ? 'ย่อ' : 'เต็มจอ'}
@@ -197,6 +214,9 @@
       <button class="oo-tip-x" title="ซ่อนคำแนะนำ" on:click={() => (pdfTipOff = true)}><Icon name="x" size={14} /></button>
     </div>
   {/if}
+  {#if sigMsg}<div class="oo-sig"><Icon name="pen-line" size={15} /><span>{sigMsg}</span>{#if sigImg}<a class="mbtn gh" href={sigImg} download="ลายเซ็น-{sigName}.png">ดาวน์โหลดรูป</a>{/if}<button class="ibtn" aria-label="ปิด" on:click={() => { sigMsg = ''; sigImg = '' }}><Icon name="x" size={14} /></button></div>{/if}
+  {#if sigOpen}<SignPad title="ใส่ลายเซ็นลงเอกสาร" subtitle="เลือกลายเซ็น → ระบบคัดลอกรูปให้ → คลิกตำแหน่งในเอกสาร แล้วกด Ctrl+V (Mac: ⌘V)"
+    confirmLabel="คัดลอกลายเซ็น" onConfirm={onSig} on:close={() => (sigOpen = false)} />{/if}
   {#if err}<div class="merr"><span>{err}</span>{#if state === 'error'}<button class="retry" on:click={open}>ลองใหม่</button>{/if}</div>{/if}
 
   {#if state === 'loading'}
@@ -221,6 +241,9 @@
 </div>
 
 <style>
+  .oo-sig { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #EEF6E2; border: 1px solid #CFE3AE; color: #3D5F0E; font-size: 13px; }
+  .oo-sig span { flex: 1; }
+  .oo-sig .mbtn { margin: 0; }
   .oo { display: flex; flex-direction: column; gap: 8px; }
   .oo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #e3e6ea; border-radius: 10px; background: #fff; }
   .oo-title { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }

@@ -5,6 +5,8 @@
   import { api, bytesToB64 } from './lib/api.js'
   import Icon from './Icon.svelte'
   import MyAccount from './MyAccount.svelte'
+  import SignPad from './SignPad.svelte'
+  import SignSlots from './SignSlots.svelte'
   import DecisionDialog from './DecisionDialog.svelte'
   import FormsPaper, { STATUS, blankFrom, tkey } from './FormsPaper.svelte'
 
@@ -54,11 +56,11 @@
 
   // ขั้นถัดไป: ข้อความเดียว + ปุ่มที่ต้องกด
   $: next = !rec ? null
-    : editable && rec.status === 'returned' ? { tone: 'act', text: `ถูกตีกลับโดย ${lastReturn?.actorName || 'ผู้อนุมัติ'} — แก้ตามเหตุผลนี้ แล้วกด “ส่งอนุมัติอีกครั้ง” ด้านล่าง`, warn: lastReturn?.comment }
-    : editable ? { tone: 'act', text: 'กรอกแบบฟอร์มด้านล่างให้ครบ แล้วกด “ส่งอนุมัติ” ที่แถบล่าง · ระบบบันทึกร่างให้อัตโนมัติ' }
+    : editable && rec.status === 'returned' ? { tone: 'act', text: `ถูกตีกลับโดย ${lastReturn?.actorName || 'ผู้อนุมัติ'} — แก้ตามเหตุผลนี้ แล้วกด “ลงนาม” ในช่องผู้จัดทำเพื่อส่งอีกครั้ง`, warn: lastReturn?.comment }
+    : editable ? { tone: 'act', text: 'กรอกแบบฟอร์มด้านล่างให้ครบ แล้วกด “ลงนาม” ในช่องผู้จัดทำ (หรือ “ลงนามและส่งอนุมัติ” ที่แถบล่าง) · ระบบบันทึกร่างให้อัตโนมัติ' }
     : rec.status === 'returned' ? { tone: 'wait', text: `ตีกลับให้ ${rec.preparedName} แก้ไข`, warn: lastReturn?.comment }
     : rec.status === 'draft' ? { tone: 'wait', text: `ร่างของ ${rec.preparedName} — ยังไม่ได้ส่งอนุมัติ` }
-    : canSign ? { tone: 'act', text: `ตรวจข้อมูลในใบ แล้วลงนามขั้น “${pstep.label || 'ผู้อนุมัติ'}” ด้วย PIN — ถ้าต้องแก้ ให้กด “ตีกลับ”`, sign: true }
+    : canSign ? { tone: 'act', text: `ตรวจข้อมูลในใบ แล้วกด “ลงนาม” ในช่อง “${pstep.label || 'ผู้อนุมัติ'}” ด้านล่าง — ถ้าต้องแก้ ให้กด “ตีกลับ”`, sign: true }
     : rec.status === 'approve' ? { tone: 'wait', text: `รอ ${pstep?.label || 'ผู้อนุมัติ'} ลงนาม` }
     : rec.status === 'approved' ? { tone: 'ok', text: 'อนุมัติครบแล้ว · กด “พิมพ์ / PDF” เพื่อพิมพ์ได้', amend: mineRec }
     : rec.status === 'cancelled' ? { tone: 'mut', text: `ยกเลิกแล้ว${lastOf('cancel')?.comment ? ': ' + lastOf('cancel').comment : ''}` }
@@ -117,21 +119,22 @@
 
   const changed = () => dispatch('changed')
 
-  async function submitRec() {
+  // ส่งอนุมัติ = ลงนามช่อง "ผู้จัดทำ" (ผู้ดูแล/ผู้อนุมัติเลือกลายเซ็นของผู้อื่นได้ — ต้องยืนยัน PIN)
+  async function submitRec(signAs = '', pin = '') {
     err = ''; msg = ''; busy = true
     await save(true)
-    const { ok, body: b } = await api.formSubmit(rec.id)
+    const { ok, body: b } = await api.formSubmit(rec.id, signAs, pin)
     busy = false
     if (!ok) {
       const m = b.error || 'ส่งไม่สำเร็จ'
       if (b.staleForm) await openId(rec.id) // แบบฟอร์มออก Rev. ใหม่ระหว่างกรอก — โหลดใหม่ให้เห็นแถบย้ายฉบับ
       err = m
-      scrollTop()
-      return
+      return m
     }
     openRec(b); changed()
-    msg = 'ส่งอนุมัติแล้ว · เลขที่ ' + b.refNo
+    msg = 'ลงนามผู้จัดทำและส่งอนุมัติแล้ว · เลขที่ ' + b.refNo
     scrollTop()
+    return ''
   }
   async function upgradeRec() {
     err = ''
@@ -149,21 +152,34 @@
     dispatch('close', { msg: 'ทิ้งใบร่างแล้ว' })
   }
 
-  // ---- ลงนามผ่านขั้น: แสดงลายเซ็นที่จะใช้ + ยืนยัน PIN ----
-  let signing = false, signPin = '', signNote = '', signErr = '', signBusy = false, mySig = null, showAccount = false
-  async function openSign() {
-    signing = true; signPin = ''; signErr = ''; mySig = null
-    const { ok, body: b } = await api.signatureGet()
-    mySig = ok ? b.image || '' : ''
-  }
-  async function confirmSign() {
-    if (!/^\d{6}$/.test(signPin.trim())) { signErr = 'กรอก PIN 6 หลักเพื่อยืนยันการลงนาม'; return }
-    signBusy = true
-    const { ok, body: b } = await api.formAct(rec.id, 'pass', signNote, signPin.trim())
-    signBusy = false
-    if (!ok) { signErr = b.error || 'ลงนามไม่สำเร็จ'; return }
-    signing = false; signNote = ''; openRec(b); changed()
-    msg = 'ลงนามแล้ว'
+  // ---- ช่องลงนามบนใบ: ผู้จัดทำ + ทุกขั้นใน approval_flow — กดช่อง → เลือกลายเซ็น (+PIN) → ลงนามทันที ----
+  $: cycle = (() => {
+    let passed = [], sub = null
+    for (const st of rec?.steps || []) {
+      if (st.action === 'submit') { passed = []; sub = st } else if (st.action === 'return') { passed = []; sub = null } else if (st.action === 'pass') passed.push(st)
+    }
+    return { sub, passed }
+  })()
+  const sigOf = (st) => st && { name: st.actorName, image: st.signature, at: st.at, byName: st.byName && st.byCode !== st.actorCode ? st.byName : '' }
+  $: slots = !rec ? [] : [
+    { key: 'submit', label: 'ผู้จัดทำ', signed: ['draft', 'returned'].includes(rec.status) ? null : sigOf(cycle.sub), action: editable && !rec.staleForm, wait: editable ? '' : 'รอผู้จัดทำส่ง' },
+    ...flow.map((f) => {
+      const done = cycle.passed.find((p) => p.step === f.step)
+      return { key: f.step, label: f.label || 'ผู้อนุมัติ', signed: sigOf(done), action: !done && canSign && pstep?.step === f.step,
+        wait: rec.status === 'approve' ? (pstep?.step === f.step ? `รอ${f.label || 'ผู้อนุมัติ'}` : 'รอขั้นก่อนหน้า') : 'ยังไม่ถึงขั้นนี้' }
+    }),
+  ]
+  $: showSlots = !!rec && ['draft', 'returned', 'approve', 'approved'].includes(rec.status)
+  let pad = null, showAccount = false // pad = slot ที่กำลังลงนาม
+  function openPad(key) { pad = slots.find((s) => s.key === key) || null }
+  const openSign = () => openPad(pstep?.step)
+  async function padConfirm({ signAs, pin, comment }) {
+    if (pad.key === 'submit') { const e = await submitRec(signAs, pin); if (!e) pad = null; return e }
+    const { ok, body: b } = await api.formAct(rec.id, 'pass', comment, pin, signAs)
+    if (!ok) return b.error || 'ลงนามไม่สำเร็จ'
+    pad = null; openRec(b); changed()
+    msg = 'ลงนามแล้ว — ลายเซ็นอยู่ในช่องลงนามและบนเอกสาร'
+    return ''
   }
 
   // ---- ตีกลับ / ยกเลิก / ขอแก้ไข (ระบุเหตุผล) ----
@@ -229,7 +245,7 @@
   $: showQr = hasPeople && ((rec?.checkinUrl && editable) || ['approve', 'approved'].includes(rec?.status))
 
   function onKey(k) {
-    if (k.key !== 'Escape' || signing || dd || showAccount || document.querySelector('.sgbg')) return
+    if (k.key !== 'Escape' || pad || dd || showAccount || document.querySelector('.sgbg')) return
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(k.target?.tagName)) { k.target.blur(); return }
     dispatch('close')
   }
@@ -279,6 +295,8 @@
           <button class="btn-sec" on:click={() => (deciding = 'amend')}><Icon name="pencil" size={15} /> ขอแก้ไขบันทึก</button>
         {/if}
       </div>
+
+      {#if showSlots}<SignSlots {slots} title="ลงนาม" on:sign={(e) => openPad(e.detail)} />{/if}
 
       {#if schema && hasTemplate && orig && !orig.usable}
         <div class="rv-orig warn">
@@ -333,7 +351,7 @@
         {#if (rec.steps || []).length}
           <ul class="hist">
             {#each rec.steps as s}
-              <li class="h-{s.action}"><span class="h-when">{s.at?.slice(0, 16).replace('T', ' ')}</span><span><b>{stepLabel(s)}</b> · {s.actorName}</span>
+              <li class="h-{s.action}"><span class="h-when">{s.at?.slice(0, 16).replace('T', ' ')}</span><span><b>{stepLabel(s)}</b> · {s.actorName}{#if s.byName} <span class="text-mut">(ลงนามแทนโดย {s.byName})</span>{/if}</span>
                 {#if s.signature}<img class="rv-sig" src={s.signature} alt="ลายเซ็น {s.actorName}" />{/if}{#if s.comment}<span class="text-mut">“{s.comment}”</span>{/if}</li>
             {/each}
           </ul>
@@ -356,37 +374,27 @@
     <div class="rv-bar">
       <span class="rv-state" class:dirty>{dirty ? 'มีการแก้ไขที่ยังไม่บันทึก' : fresh ? 'ใบใหม่ — ออกโดยไม่กรอก ระบบจะไม่เก็บไว้' : 'บันทึกร่างแล้ว'}</span>
       <button class="btn-sec" disabled={busy} on:click={() => save(false)}><Icon name="save" size={15} /> บันทึกร่าง</button>
-      <button class="btn-pri" disabled={busy || rec.staleForm} on:click={submitRec}><Icon name="send" size={15} /> {busy ? 'กำลังส่ง…' : rec.status === 'returned' ? 'ส่งอนุมัติอีกครั้ง' : 'ส่งอนุมัติ'}</button>
+      <button class="btn-pri" disabled={busy || rec.staleForm} on:click={() => openPad('submit')}><Icon name="pen-line" size={15} /> {busy ? 'กำลังส่ง…' : rec.status === 'returned' ? 'ลงนามและส่งอีกครั้ง' : 'ลงนามและส่งอนุมัติ'}</button>
     </div>
   {/if}
 </div>
 {/if}
 
-{#if signing}
-  <div class="sgbg" role="presentation" on:mousedown|self={() => (signing = false)}>
-    <div class="sgbox" style="max-width:460px">
-      <h3>{pstep?.label ? pstep.label + ' — ลงนามผ่าน' : 'ลงนามอนุมัติ'}</h3>
-      <div class="sgs">{rec.refNo} · {rec.title || schema?.title || rec.formCode}</div>
-      <div class="sg-sec">ลายเซ็นที่จะใช้</div>
-      {#if mySig === null}<div class="text-mut text-[13px]">กำลังโหลด…</div>
-      {:else if mySig}<div class="rv-sigbox"><img src={mySig} alt="ลายเซ็นของฉัน" /></div>
-      {:else}
-        <div class="text-mut text-[13px]">ยังไม่มีลายเซ็น — ใบนี้จะพิมพ์เฉพาะชื่อ <button class="btn-sec ml-1 !h-8" on:click={() => (showAccount = true)}>ตั้งลายเซ็นก่อน</button></div>
-      {/if}
-      <div class="sgf mt-3"><label for="fs-note">ความเห็น (ถ้ามี)</label><input id="fs-note" bind:value={signNote} /></div>
-      <div class="sgf"><label for="fs-pin">PIN ยืนยันการลงนาม <em>*</em></label>
-        <!-- svelte-ignore a11y-autofocus -->
-        <input id="fs-pin" bind:value={signPin} type="password" maxlength="6" inputmode="numeric" autocomplete="current-password" placeholder="PIN 6 หลัก" autofocus on:keydown={(e) => e.key === 'Enter' && confirmSign()} /></div>
-      {#if signErr}<div class="merr">{signErr}</div>{/if}
-      <div class="sgact">
-        <button class="btn-sec" on:click={() => (signing = false)}>ยกเลิก</button>
-        <button class="btn-pri" disabled={signBusy} on:click={confirmSign}>{signBusy ? 'กำลังลงนาม…' : 'ลงนาม'}</button>
-      </div>
-    </div>
-  </div>
+{#if pad}
+  <SignPad
+    title={pad.key === 'submit' ? 'ลงนามผู้จัดทำและส่งอนุมัติ' : `ลงนามช่อง “${pad.label}”`}
+    subtitle="{rec.refNo} · {rec.title || schema?.title || rec.formCode}"
+    slotLabel={pad.label}
+    confirmLabel={pad.key === 'submit' ? 'ลงนามและส่ง' : 'ลงนาม'}
+    pinAlways={pad.key !== 'submit'}
+    withComment={pad.key !== 'submit'}
+    allowNoImage
+    onConfirm={padConfirm}
+    on:setup={() => { const k = pad.key; pad = null; showAccount = k }}
+    on:close={() => (pad = null)} />
 {/if}
 {#if showAccount}
-  <MyAccount {me} focusSign on:close={() => { showAccount = false; openSign() }} on:signature={(e) => { if (e.detail.has) { showAccount = false; openSign() } }} />
+  <MyAccount {me} focusSign on:close={() => { const k = showAccount; showAccount = false; openPad(k) }} on:signature={(e) => { if (e.detail.has) { const k = showAccount; showAccount = false; openPad(k) } }} />
 {/if}
 {#if dd}
   <DecisionDialog title={dd.title} message="{rec.refNo} · {rec.title || schema?.title || rec.formCode}" {me} commentLabel={dd.comment} commentRequired
@@ -423,8 +431,6 @@
   .rv-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding: 12px 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 -6px 20px rgba(16, 24, 40, .08); }
   .rv-state { margin-right: auto; font-size: 13px; color: var(--mut); }
   .rv-state.dirty { color: var(--warn); }
-  .rv-sigbox { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 8px; display: flex; justify-content: center; }
-  .rv-sigbox img { max-height: 70px; max-width: 100%; }
   .stp.s-draft { background: #EEF1F5; color: var(--mut); }
   .stp.s-verify { background: #FDF3E1; color: var(--warn); }
   .stp.s-mut { background: var(--canvas); color: var(--faint); }

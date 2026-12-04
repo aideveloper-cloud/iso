@@ -71,6 +71,8 @@ CREATE TABLE IF NOT EXISTS form_steps(
   comment TEXT NOT NULL DEFAULT '',
   at TEXT NOT NULL);
 ALTER TABLE IF EXISTS form_steps ADD COLUMN IF NOT EXISTS signature TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS form_steps ADD COLUMN IF NOT EXISTS by_code TEXT NOT NULL DEFAULT '';
+ALTER TABLE IF EXISTS form_steps ADD COLUMN IF NOT EXISTS by_name TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS form_files(
   id BIGSERIAL PRIMARY KEY,
   record_id BIGINT NOT NULL,
@@ -391,6 +393,61 @@ pub(crate) fn check_signature(img: &str) -> Result<(), &'static str> {
 pub async fn signature_get(State(st): State<S>, Extension(u): Extension<AuthUser>) -> Response {
     let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
     Json(json!({ "image": signature_of(&c, &u.emp_code).await })).into_response()
+}
+
+
+// ---- ใช้ลายเซ็นของผู้อื่น: ผู้ดูแล + ผู้อนุมัติเลือกลายเซ็นของใครก็ได้ที่มีในระบบ · ผู้ใช้ทั่วไปใช้ได้เฉพาะของตนเอง ----
+//   ทุกครั้งที่ใช้ลายเซ็นของผู้อื่นต้องยืนยัน PIN ของผู้กด และบันทึกใน audit ว่าใครใส่ลายเซ็นของใคร ลงที่ไหน
+pub(crate) fn can_sign_for_others(role: &str) -> bool { can_approve(role) }
+
+pub(crate) struct Signer { pub code: String, pub name: String, pub position: String, pub image: String }
+
+/// ผู้ลงนามที่ขอ (signAs) — None/ว่าง/ตนเอง = ใช้ของตนเอง (คืน None) · ผู้อื่น = ตรวจสิทธิ์ + PIN + ต้องมีลายเซ็นในระบบ
+pub(crate) async fn resolve_signer(st: &S, c: &impl deadpool_postgres::GenericClient, u: &AuthUser, sign_as: Option<&str>, pin: &str) -> Result<Option<Signer>, Response> {
+    let code = sign_as.unwrap_or("").trim();
+    if code.is_empty() || code == u.emp_code { return Ok(None); }
+    if !can_sign_for_others(&u.role) { return Err(err(StatusCode::FORBIDDEN, "ใช้ได้เฉพาะลายเซ็นของตนเอง")); }
+    let row = c.query_opt("SELECT name_th,position,signature FROM employees WHERE emp_code=$1 AND status='active'", &[&code]).await.ok().flatten();
+    let Some(row) = row else { return Err(err(StatusCode::BAD_REQUEST, "ไม่พบพนักงานที่เลือก")) };
+    let (name, position, image): (String, String, String) = (row.get(0), row.get(1), row.get(2));
+    if image.is_empty() { return Err(err(StatusCode::BAD_REQUEST, &format!("{name} ยังไม่มีลายเซ็นในระบบ"))); }
+    verify_pin(st, c, u, pin).await?;
+    Ok(Some(Signer { code: code.to_string(), name, position, image }))
+}
+
+/// GET /api/signatures — ลายเซ็นที่ผู้ใช้เลือกใช้ได้ พร้อมรูป (ผู้ใช้ทั่วไป = ของตนเองเท่านั้น)
+pub async fn signatures_list(State(st): State<S>, Extension(u): Extension<AuthUser>) -> Response {
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let others = can_sign_for_others(&u.role);
+    // รูปลายเซ็นแสดงเฉพาะคนที่ผู้ใช้มีสิทธิ์ใช้อยู่แล้ว (ให้เลือกจากรูปได้) — การใช้จริงบันทึก audit ตอนลงนาม/ใส่เอกสาร
+    let rows = c.query("SELECT emp_code,name_th,position,dept,signature FROM employees WHERE signature<>'' AND status='active' AND ($1 OR emp_code=$2) ORDER BY (emp_code=$2) DESC,dept,name_th", &[&others, &u.emp_code]).await.unwrap_or_default();
+    let people: Vec<Value> = rows.iter().map(|r| {
+        let code: String = r.get(0);
+        json!({ "code": code, "name": r.get::<_, String>(1), "position": r.get::<_, String>(2), "dept": r.get::<_, String>(3), "image": r.get::<_, String>(4), "mine": code == u.emp_code })
+    }).collect();
+    Json(json!({ "canPickOthers": others, "people": people, "mySignature": signature_of(&c, &u.emp_code).await })).into_response()
+}
+
+#[derive(Deserialize)]
+#[allow(non_snake_case)]
+pub struct SigUseReq { code: String, pin: Option<String>, target: Option<String> }
+
+/// POST /api/signatures/use — ขอรูปลายเซ็นเพื่อใส่ในเอกสาร (เช่น วางในตัวแก้ไขเอกสาร) · ของผู้อื่นต้องมีสิทธิ์ + PIN · บันทึก audit ทุกครั้ง
+pub async fn signature_use(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<SigUseReq>) -> Response {
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let target = b.target.unwrap_or_default().chars().take(120).collect::<String>();
+    let (code, name, position, image) = match resolve_signer(&st, &c, &u, Some(&b.code), b.pin.as_deref().unwrap_or("")).await {
+        Err(r) => return r,
+        Ok(Some(s)) => (s.code, s.name, s.position, s.image),
+        Ok(None) => {
+            let img = signature_of(&c, &u.emp_code).await;
+            if img.is_empty() { return err(StatusCode::BAD_REQUEST, "คุณยังไม่มีลายเซ็นในระบบ — ตั้งได้ที่ บัญชีของฉัน"); }
+            (u.emp_code.clone(), u.name.clone(), u.position.clone(), img)
+        }
+    };
+    let detail = if code == u.emp_code { format!("ใช้ลายเซ็นของตนเอง · {target}") } else { format!("ใช้ลายเซ็นของ {name} ({code}) · {target}") };
+    let _ = audit(&c, &u, "signature_use", "employee", &code, &detail).await;
+    Json(json!({ "code": code, "name": name, "position": position, "image": image })).into_response()
 }
 
 #[derive(Deserialize)]
@@ -876,6 +933,7 @@ pub async fn records_browse(State(st): State<S>, Extension(u): Extension<AuthUse
 #[allow(non_snake_case)]
 pub struct CreateReq { formCode: String }
 
+
 pub async fn record_create(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<CreateReq>) -> Response {
     if u.role == "viewer" { return err(StatusCode::FORBIDDEN, "สิทธิ์นี้ดูได้อย่างเดียว"); }
     let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
@@ -922,11 +980,11 @@ async fn record_detail_resp(st: &S, id: i64, _u: &AuthUser, origin: &str) -> Res
     let checkin = format!("{}/#checkin={token}", origin.trim_end_matches('/'));
     item["checkinUrl"] = json!(checkin);
     item["checkinQr"] = json!(qr_svg(&checkin));
-    let steps = client.query("SELECT step,action,actor_code,actor_name,actor_position,comment,at,signature FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default();
+    let steps = client.query("SELECT step,action,actor_code,actor_name,actor_position,comment,at,signature,by_code,by_name FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default();
     item["steps"] = Value::Array(steps.iter().map(|s| json!({
         "step": s.get::<_, String>(0), "action": s.get::<_, String>(1), "actorCode": s.get::<_, String>(2),
         "actorName": s.get::<_, String>(3), "actorPosition": s.get::<_, String>(4), "comment": s.get::<_, String>(5), "at": s.get::<_, String>(6),
-        "signature": s.get::<_, String>(7),
+        "signature": s.get::<_, String>(7), "byCode": s.get::<_, String>(8), "byName": s.get::<_, String>(9),
     })).collect());
     let files = client.query("SELECT id,filename,created_at FROM form_files WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default();
     item["files"] = Value::Array(files.iter().map(|f| json!({ "id": f.get::<_, i64>(0), "filename": f.get::<_, String>(1), "createdAt": f.get::<_, String>(2) })).collect());
@@ -951,6 +1009,18 @@ pub async fn record_save(State(st): State<S>, Extension(u): Extension<AuthUser>,
     let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
     let cur = match load_row(&client, id).await { Some(v) => v, None => return err(StatusCode::NOT_FOUND, "ไม่พบบันทึก") };
     if !can_edit(&u, &cur) { return err(StatusCode::FORBIDDEN, "บันทึกนี้แก้ไม่ได้"); }
+    // ลายเซ็นในตารางผู้เข้าร่วม: ผู้ใช้ทั่วไปใส่ลายเซ็นที่เก็บในระบบของผู้อื่นไม่ได้ (เซ็นสดบนจอได้ตามเดิม)
+    if !can_sign_for_others(&u.role) {
+        let own = signature_of(&client, &u.emp_code).await;
+        let old: HashSet<String> = cur["data"]["participants"].as_array().cloned().unwrap_or_default().iter()
+            .filter_map(|r| r["signature"].as_str().map(String::from)).collect();
+        for r in b.data["participants"].as_array().cloned().unwrap_or_default() {
+            let sig = r["signature"].as_str().unwrap_or("");
+            if !sig.starts_with("data:image/") || old.contains(sig) || sig == own { continue; }
+            let other = client.query_opt("SELECT name_th FROM employees WHERE signature=$1 AND emp_code<>$2 LIMIT 1", &[&sig, &u.emp_code]).await.ok().flatten();
+            if let Some(o) = other { return err(StatusCode::FORBIDDEN, &format!("ใช้ได้เฉพาะลายเซ็นของตนเอง — ลายเซ็นของ {} ใส่ได้โดยผู้ดูแล/ผู้อนุมัติ", o.get::<_, String>(0))); }
+        }
+    }
     let title = b.data["topic"].as_str().unwrap_or("").to_string();
     let now = now_iso();
     let body = b.data.to_string();
@@ -1050,11 +1120,21 @@ fn validate_data(schema: &Value, data: &Value) -> Result<(), String> {
 }
 
 async fn add_step(c: &impl deadpool_postgres::GenericClient, id: i64, step: &str, action: &str, u: &AuthUser, comment: &str) -> Result<(), String> {
+    add_step_as(c, id, step, action, u, comment, None).await
+}
+/// signer = ลงนามด้วยลายเซ็นของผู้อื่น (ผู้ดูแล/ผู้อนุมัติเลือก) — ชื่อ/ตำแหน่ง/ลายเซ็นบนใบเป็นของผู้นั้น · by_* = ผู้ที่กดจริง
+async fn add_step_as(c: &impl deadpool_postgres::GenericClient, id: i64, step: &str, action: &str, u: &AuthUser, comment: &str, signer: Option<&Signer>) -> Result<(), String> {
     // ลายเซ็นประจำตัว ณ ขณะลงนาม (ส่งกลับไม่ใช่การลงนาม) — เปลี่ยนรูปภายหลังไม่กระทบใบเดิม
-    let sig = if action == "return" { String::new() } else { signature_of(c, &u.emp_code).await };
+    let (code, name, position, sig, by_code, by_name) = match signer {
+        Some(s) => (s.code.clone(), s.name.clone(), s.position.clone(), s.image.clone(), u.emp_code.clone(), u.name.clone()),
+        None => {
+            let sig = if action == "return" { String::new() } else { signature_of(c, &u.emp_code).await };
+            (u.emp_code.clone(), u.name.clone(), u.position.clone(), sig, String::new(), String::new())
+        }
+    };
     c.execute(
-        "INSERT INTO form_steps(record_id,step,action,actor_code,actor_name,actor_position,comment,at,signature) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",
-        &[&id, &step.to_string(), &action.to_string(), &u.emp_code, &u.name, &u.position, &comment.to_string(), &now_iso(), &sig],
+        "INSERT INTO form_steps(record_id,step,action,actor_code,actor_name,actor_position,comment,at,signature,by_code,by_name) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
+        &[&id, &step.to_string(), &action.to_string(), &code, &name, &position, &comment.to_string(), &now_iso(), &sig, &by_code, &by_name],
     ).await.map(|_| ()).map_err(|e| e.to_string())
 }
 
@@ -1082,10 +1162,16 @@ async fn write_training(c: &impl deadpool_postgres::GenericClient, cur: &Value) 
     Ok(())
 }
 
-pub async fn record_submit(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>) -> Response {
+#[derive(Deserialize, Default)]
+#[allow(non_snake_case)]
+pub struct SubmitReq { #[serde(default)] signAs: Option<String>, #[serde(default)] pin: Option<String> }
+
+pub async fn record_submit(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>, body: Option<Json<SubmitReq>>) -> Response {
+    let b = body.map(|Json(b)| b).unwrap_or_default();
     let mut client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
     let cur = match load_row(&client, id).await { Some(v) => v, None => return err(StatusCode::NOT_FOUND, "ไม่พบบันทึก") };
     if !can_edit(&u, &cur) { return err(StatusCode::FORBIDDEN, "ส่งได้เฉพาะร่างของตนเอง"); }
+    let signer = match resolve_signer(&st, &client, &u, b.signAs.as_deref(), b.pin.as_deref().unwrap_or("")).await { Ok(s) => s, Err(r) => return r };
     let schema = match load_schema(&client, cur["formCode"].as_str().unwrap_or("")).await { Ok(s) => s, Err(e) => return err(StatusCode::BAD_REQUEST, &e) };
     let current_rev = schema["form_rev"].as_str().unwrap_or("");
     if cur["formRev"].as_str().unwrap_or("") != current_rev {
@@ -1113,7 +1199,7 @@ pub async fn record_submit(State(st): State<S>, Extension(u): Extension<AuthUser
         return err(StatusCode::INTERNAL_SERVER_ERROR, "ส่งอนุมัติไม่สำเร็จ");
     }
     let step_name = if next_status == "approved" { "approve" } else { "submit" };
-    if add_step(&tx, id, step_name, "submit", &u, "").await.is_err() { return err(StatusCode::INTERNAL_SERVER_ERROR, "บันทึกขั้นตอนไม่ได้"); }
+    if add_step_as(&tx, id, step_name, "submit", &u, "", signer.as_ref()).await.is_err() { return err(StatusCode::INTERNAL_SERVER_ERROR, "บันทึกขั้นตอนไม่ได้"); }
     if next_status == "approved" {
         let mut approved = cur.clone();
         approved["refNo"] = json!(ref_no);
@@ -1121,6 +1207,7 @@ pub async fn record_submit(State(st): State<S>, Extension(u): Extension<AuthUser
     }
     if tx.commit().await.is_err() { return err(StatusCode::INTERNAL_SERVER_ERROR, "ยืนยันรายการไม่ได้"); }
     let _ = audit_user(&st, &u, "submit", &id.to_string(), &ref_no).await;
+    if let Some(sg) = &signer { let _ = audit(&client, &u, "signature_use", "employee", &sg.code, &format!("ใช้ลายเซ็นของ {} ({}) · ผู้จัดทำ {ref_no}", sg.name, sg.code)).await; }
     record_detail_resp(&st, id, &u, "").await
 }
 
@@ -1146,7 +1233,8 @@ async fn audit_user(st: &S, u: &AuthUser, action: &str, id: &str, detail: &str) 
 }
 
 #[derive(Deserialize)]
-pub struct ActReq { action: String, comment: Option<String>, pin: Option<String> }
+#[allow(non_snake_case)]
+pub struct ActReq { action: String, comment: Option<String>, pin: Option<String>, #[serde(default)] signAs: Option<String> }
 
 /// ขั้นอนุมัติของแบบฟอร์ม (ไม่รวม submit) — ไม่มี approval_flow = ขั้นเดียว "approve"
 pub(crate) fn flow_steps(schema: &Value) -> Vec<String> {
@@ -1181,13 +1269,19 @@ pub async fn record_act(State(st): State<S>, Extension(u): Extension<AuthUser>, 
     if status != "approve" || !can_approve(&u.role) { return err(StatusCode::FORBIDDEN, "ไม่มีสิทธิ์ในขั้นนี้"); }
     // ผ่านขั้น = ลงนามอิเล็กทรอนิกส์ ต้องยืนยัน PIN (ส่งกลับไม่ต้อง)
     if pass { if let Err(r) = verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; } }
+    // ลงนามด้วยลายเซ็นของผู้อื่น (ผู้ดูแล/ผู้อนุมัติ) — PIN ผ่านแล้วด้านบน
+    let signer = if pass && b.signAs.as_deref().map(|x| !x.trim().is_empty() && x.trim() != u.emp_code).unwrap_or(false) {
+        match resolve_signer(&st, &client, &u, b.signAs.as_deref(), b.pin.as_deref().unwrap_or("")).await { Ok(s) => s, Err(r) => return r }
+    } else { None };
+    let signer_code = signer.as_ref().map(|s| s.code.clone()).unwrap_or_else(|| u.emp_code.clone());
+    if !is_admin(&u.role) && signer_code == owner { return err(StatusCode::FORBIDDEN, "ใช้ลายเซ็นของผู้จัดทำในขั้นตรวจ/อนุมัติไม่ได้"); }
     // ขั้นอนุมัติตาม approval_flow ของแบบฟอร์ม (เช่น ผู้ตรวจสอบ → ผู้อนุมัติ) — ทำทีละขั้น คนละคนกัน
     let schema = load_schema_rev(&client, cur["formCode"].as_str().unwrap_or(""), cur["formRev"].as_str().unwrap_or("")).await.unwrap_or(json!({}));
     let flow = flow_steps(&schema);
     let rows: Vec<(String, String, String)> = client.query("SELECT step,action,actor_code FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default()
         .iter().map(|r| (r.get(0), r.get(1), r.get(2))).collect();
     let (step, prev_actor) = current_step(&flow, &rows);
-    if !is_admin(&u.role) && prev_actor.as_deref() == Some(u.emp_code.as_str()) {
+    if !is_admin(&u.role) && prev_actor.as_deref() == Some(signer_code.as_str()) {
         return err(StatusCode::FORBIDDEN, "ผ่านขั้นก่อนหน้าแล้ว — ขั้นนี้ต้องเป็นผู้ตรวจ/ผู้อนุมัติอีกคน");
     }
     let last = flow.last().map(|x| x == &step).unwrap_or(true);
@@ -1197,9 +1291,10 @@ pub async fn record_act(State(st): State<S>, Extension(u): Extension<AuthUser>, 
         return err(StatusCode::INTERNAL_SERVER_ERROR, "อัปเดตสถานะไม่ได้");
     }
     let action = if pass { "pass" } else { "return" };
-    let _ = add_step(&client, id, &step, action, &u, &comment).await;
+    let _ = add_step_as(&client, id, &step, action, &u, &comment, signer.as_ref()).await;
     if next == "approved" { let _ = write_training(&client, &cur).await; }
     let _ = audit(&client, &u, action, "form_record", &id.to_string(), &comment).await;
+    if let Some(sg) = &signer { let _ = audit(&client, &u, "signature_use", "employee", &sg.code, &format!("ใช้ลายเซ็นของ {} ({}) · ขั้น {step} {}", sg.name, sg.code, cur["refNo"].as_str().unwrap_or(""))).await; }
     record_detail_resp(&st, id, &u, "").await
 }
 
@@ -1833,12 +1928,15 @@ pub async fn print_with_steps(st: &S, id: i64, origin: &str) -> Result<String, S
     let token = cur["checkinToken"].as_str().unwrap_or("").to_string();
     let mut payload = print_payload(&cur, &schema, origin, &token);
     let steps = client.query("SELECT step,action,actor_name,actor_position,comment,at,signature FROM form_steps WHERE record_id=$1 ORDER BY id", &[&id]).await.unwrap_or_default();
-    let prep_sig = steps.iter().rev().find(|s| s.get::<_, String>(1) == "submit").map(|s| s.get::<_, String>(6)).unwrap_or_default();
+    let last_submit = steps.iter().rev().find(|s| s.get::<_, String>(1) == "submit");
+    let prep_sig = last_submit.map(|s| s.get::<_, String>(6)).unwrap_or_default();
+    let prep_at = last_submit.map(|s| s.get::<_, String>(5)).filter(|s| !s.is_empty())
+        .unwrap_or_else(|| cur["submittedAt"].as_str().filter(|s| !s.is_empty()).unwrap_or(cur["createdAt"].as_str().unwrap_or("")).to_string());
     let mut approvals = vec![json!({
         "label": "ผู้จัดทำ",
         "signature": prep_sig,
         "name": cur["preparedName"],
-        "at": th_when(cur["submittedAt"].as_str().unwrap_or(cur["createdAt"].as_str().unwrap_or(""))),
+        "at": th_when(&prep_at),
         "comment": cur["preparedPosition"],
     })];
     for s in &steps {

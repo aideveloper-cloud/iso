@@ -32,6 +32,7 @@
   import { api } from './lib/api.js'
   import { DEPTS, DEPTNAME } from './lib/const.js'
   import Icon from './Icon.svelte'
+  import SignPad from './SignPad.svelte'
 
   export let schema
   export let rec
@@ -86,25 +87,20 @@
     data = data; touch()
   }
 
-  // ---- ลายมือชื่อผู้เข้าอบรม (วาดบนจอ) ----
-  let sigRow = -1, canvas
-  function startSign(i) {
-    sigRow = i
-    setTimeout(() => {
-      if (!canvas) return
-      const ctx = canvas.getContext('2d')
-      ctx.fillStyle = '#fff'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-      let draw = false
-      canvas.onpointerdown = (ev) => { draw = true; ctx.beginPath(); ctx.moveTo(ev.offsetX, ev.offsetY) }
-      canvas.onpointermove = (ev) => { if (!draw) return; ctx.lineTo(ev.offsetX, ev.offsetY); ctx.stroke() }
-      canvas.onpointerup = () => { draw = false }
-    }, 30)
-  }
-  function keepSign() {
-    if (sigRow < 0 || !canvas) return
-    data.participants[sigRow].signature = canvas.toDataURL('image/png')
+  // ---- ลายมือชื่อผู้เข้าอบรม: เลือกรูปลายเซ็นในระบบ (ตามสิทธิ์) หรือเซ็นสดบนจอ ----
+  let sigRow = -1
+  const startSign = (i) => (sigRow = i)
+  async function placeSign({ image, drawn, code, pin }) {
+    if (sigRow < 0) return ''
+    if (!drawn) {
+      const row = data.participants[sigRow]
+      const { ok, body } = await api.signatureUse(code, pin, `${rec?.refNo || schema.form_code} · ผู้เข้าร่วมแถวที่ ${sigRow + 1}${row?.name ? ' ' + row.name : ''}`)
+      if (!ok) return body.error || 'ใช้ลายเซ็นไม่ได้'
+      image = body.image || image
+    }
+    data.participants[sigRow].signature = image
     data = data; touch(); sigRow = -1
+    return ''
   }
 
   // ---- ตัวเลือกจากรายการในระบบ ----
@@ -335,16 +331,9 @@
 </div>
 
 {#if sigRow >= 0}
-  <div class="sgbg" role="presentation" on:mousedown|self={() => (sigRow = -1)}>
-    <div class="sgbox" style="max-width:520px">
-      <h3>เซ็นชื่อผู้เข้าอบรม</h3>
-      <canvas bind:this={canvas} width="440" height="160" class="border border-line w-full touch-none"></canvas>
-      <div class="sgact">
-        <button class="btn-sec" on:click={() => (sigRow = -1)}>ปิด</button>
-        <button class="btn-pri" on:click={keepSign}>ใช้ลายเซ็นนี้</button>
-      </div>
-    </div>
-  </div>
+  <SignPad title="ลายมือชื่อผู้เข้าอบรม — แถวที่ {sigRow + 1}" subtitle={data.participants[sigRow]?.name || ''}
+    slotLabel={data.participants[sigRow]?.name || `แถวที่ ${sigRow + 1}`} confirmLabel="ใส่ลายเซ็นในช่องนี้"
+    preferCode={data.participants[sigRow]?.empCode || ''} allowDraw onConfirm={placeSign} on:close={() => (sigRow = -1)} />
 {/if}
 
 <style>

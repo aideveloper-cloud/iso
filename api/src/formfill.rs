@@ -609,8 +609,8 @@ fn after_in_para(para: &str, anchor: &str, text: &str) -> Option<String> {
             if !text.is_empty() && text.chars().all(|c| (0xE000..0xE100).contains(&(c as u32))) {
                 return Some(format!("{}{}{}", &para[..re], run_xml("", text), &para[re..]));
             }
+            // ค่าที่กรอกใช้ตัวอักษรเดียวกับคำนำ (ไม่ขีดเส้นประใต้ — เส้นประนำของแบบฟอร์มถูกตัดออกเมื่อมีค่า)
             let rpr = first_rpr(run);
-            let rpr = if rpr.is_empty() { "<w:rPr><w:u w:val=\"dotted\"/></w:rPr>".to_string() } else { rpr.replace("</w:rPr>", "<w:u w:val=\"dotted\"/></w:rPr>") };
             return Some(format!("{}{}{}", &para[..re], run_xml(&rpr, &format!(" {text} ")), &para[re..]));
         }
         p = re;
@@ -738,7 +738,9 @@ pub fn patch_document(xml: &str, ops: &[DocOp]) -> Result<String, String> {
                     if plain(&para).contains(anchor.as_str()) {
                         if seen == *nth {
                             if let Some(np) = after_in_para(&para, anchor, text) {
-                                let np = if *trim_dots { strip_leaders(&np) } else { np };
+                                // มีค่าจริง (ไม่ใช่จุดแทนค่าว่าง) → ตัดเส้นประนำ "......" ในย่อหน้านั้นออก
+                                let filled = text.chars().any(|c| !matches!(c, '.' | '…' | ' ') && !(0xE000..0xE100).contains(&(c as u32)));
+                                let np = if *trim_dots && filled { strip_leaders(&np) } else { np };
                                 x.replace_range(s..e, &np); ok = true;
                             }
                             break;
@@ -1203,6 +1205,47 @@ fn find_cell_style(sheet: &str, a1: &str) -> Option<usize> {
     None
 }
 
+/// ระยะเว้นเหนือบรรทัดชื่อ (twip) เมื่อชื่ออยู่บรรทัดแรกของช่องตาราง — พอสำหรับรูปสูง SIG_BOX
+const SIG_ROOM_TWIP: i64 = 640;
+
+/// ย่อหน้าที่ตำแหน่ง k เป็นย่อหน้าแรกที่มีข้อความในช่องตาราง → ตั้ง spacing before ให้มีที่วางลายมือชื่อ
+fn make_room_above(x: &mut String, k: usize) {
+    let before = &x[..k];
+    let p_at = [before.rfind("<w:p>"), before.rfind("<w:p ")].into_iter().flatten().max();
+    let tc_at = [before.rfind("<w:tc>"), before.rfind("<w:tc ")].into_iter().flatten().max();
+    let (Some(p), Some(tc)) = (p_at, tc_at) else { return };
+    if tc > p || before[tc..].contains("</w:tc>") { return; }
+    // มีข้อความในย่อหน้าก่อนหน้าในช่องเดียวกันแล้ว = มีที่ว่าง/บรรทัดลงชื่ออยู่เหนือชื่อ
+    let prior = &x[tc..p];
+    let txt = |r: &str| !r.split("</w:t>").next().unwrap_or("").trim().is_empty();
+    if prior.split("<w:t>").skip(1).any(txt) || prior.split("<w:t ").skip(1).any(|t| t.split_once('>').map(|(_, r)| txt(r)).unwrap_or(false)) { return; }
+    let body_end = x[p..].find("<w:r").map(|r| p + r).unwrap_or(k);
+    let want = format!("w:before=\"{SIG_ROOM_TWIP}\"");
+    if let Some(pp) = x[p..body_end].find("<w:pPr").map(|o| p + o) {
+        let pp_end = x[pp..].find("</w:pPr>").map(|o| pp + o).unwrap_or(body_end);
+        if let Some(sp) = x[pp..pp_end].find("<w:spacing").map(|o| pp + o) {
+            let se = x[sp..].find('>').map(|o| sp + o).unwrap_or(sp);
+            let mut tag = x[sp..se].to_string();
+            for attr in ["w:before=", "w:beforeLines=", "w:beforeAutospacing="] {
+                if let Some(a) = tag.find(attr) {
+                    let q = a + attr.len() + 1;
+                    if let Some(qe) = tag[q..].find('"') { tag.replace_range(a..q + qe + 1, ""); }
+                }
+            }
+            tag = tag.trim_end_matches('/').trim_end().to_string();
+            let close = if x[sp..=se].ends_with("/>") { "/" } else { "" };
+            x.replace_range(sp..=se, &format!("{tag} {want}{close}>"));
+        } else {
+            let after = ["<w:ind", "<w:contextualSpacing", "<w:jc", "<w:textDirection", "<w:textAlignment", "<w:outlineLvl", "<w:rPr", "<w:sectPr", "</w:pPr>"]
+                .iter().filter_map(|t| x[pp..=pp_end.min(x.len() - 1)].find(t).map(|o| pp + o)).min().unwrap_or(pp_end);
+            x.insert_str(after, &format!("<w:spacing {want}/>"));
+        }
+    } else {
+        let gt = x[p..].find('>').map(|o| p + o + 1).unwrap_or(p);
+        x.insert_str(gt, &format!("<w:pPr><w:spacing {want}/></w:pPr>"));
+    }
+}
+
 /// แทนตัวกำกับในเอกสารด้วยรูปลอย (wp:anchor) วางเหนือบรรทัดชื่อ — คืนเอกสารใหม่ + ลำดับรูปที่วางจริง
 fn embed_doc_sigs(xml: &str, sigs: &[DSig]) -> (String, Vec<usize>) {
     let mut x = xml.to_string();
@@ -1210,6 +1253,9 @@ fn embed_doc_sigs(xml: &str, sigs: &[DSig]) -> (String, Vec<usize>) {
     let base_id = max_id(xml, "docPr").max(max_id(xml, "cNvPr"));
     for (i, s) in sigs.iter().enumerate() {
         let m = sig_marker(i);
+        let Some(k0) = x.find(m) else { continue };
+        // ชื่อเป็นบรรทัดแรกที่มีข้อความในช่องตาราง (ติดหัวตาราง) → ไม่มีที่ว่างเหนือชื่อ รูปจะทับหัวช่อง: เว้นที่เหนือบรรทัดชื่อให้พอวางลายมือชื่อ
+        make_room_above(&mut x, k0);
         let Some(k) = x.find(m) else { continue };
         let before = &x[..k];
         let t_open = [before.rfind("<w:t>"), before.rfind("<w:t ")].into_iter().flatten().max();
@@ -1346,7 +1392,7 @@ fn put(kind: &str, t: &Value, text: String, xs: &mut Vec<(String, String, String
     } else if let Some(a) = t["para"].as_str() {
         ds.push(DocOp::Para { anchor: a.to_string(), nth: t["nth"].as_u64().unwrap_or(0) as usize, text });
     } else if let Some(a) = t["after"].as_str() {
-        ds.push(DocOp::After { anchor: a.to_string(), text, nth: t["nth"].as_u64().unwrap_or(0) as usize, trim_dots: t["trimDots"].as_bool().unwrap_or(false) });
+        ds.push(DocOp::After { anchor: a.to_string(), text, nth: t["nth"].as_u64().unwrap_or(0) as usize, trim_dots: t["trimDots"].as_bool().unwrap_or(true) });
     } else {
         let n = |k: &str| t[k].as_u64().map(|x| x as usize).ok_or_else(|| format!("ต้องระบุ {k}"));
         ds.push(DocOp::Cell { table: n("docTable")?, row: n("row")?, col: n("col")?, text, replace: t["append"].as_bool() != Some(true) });
@@ -1919,5 +1965,20 @@ mod tests {
         assert!(!z["word/document.xml"].contains("wp:anchor") && !z.keys().any(|k| k.contains("media")));
         let z = unzip(&render(&tpl, &serde_json::json!({}), &serde_json::json!({}), &sig_meta(true, false), &docx_pkg(&body)).unwrap());
         assert!(!z["word/document.xml"].contains("wp:anchor") && !z["[Content_Types].xml"].contains("png"));
+    }
+}
+
+#[cfg(test)]
+mod room_tests {
+    #[test]
+    fn room_above_first_line_in_cell() {
+        let m = super::sig_marker(0);
+        let mut x = format!(r#"<w:tbl><w:tr><w:tc><w:tcPr><w:tcW w:w="1"/></w:tcPr><w:p w14:paraId="1"><w:pPr><w:snapToGrid w:val="0"/><w:rPr><w:color w:val="000000"/></w:rPr></w:pPr><w:r><w:rPr/><w:t xml:space="preserve">     ( {m}ผู้ดูแล )</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"#);
+        let k = x.find(m).unwrap();
+        super::make_room_above(&mut x, k);
+        assert!(x.contains(r#"<w:snapToGrid w:val="0"/><w:spacing w:before="640"/><w:rPr>"#), "{x}");
+        // มีข้อความก่อนหน้าในช่องเดียวกัน → ไม่เปลี่ยน
+        let mut y = format!(r#"<w:tc><w:p><w:r><w:t>ลงชื่อ......</w:t></w:r></w:p><w:p><w:r><w:t>( {m}ก )</w:t></w:r></w:p></w:tc>"#);
+        let y0 = y.clone(); let k = y.find(m).unwrap(); super::make_room_above(&mut y, k); assert_eq!(y, y0);
     }
 }
