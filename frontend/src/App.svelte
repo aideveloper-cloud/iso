@@ -38,7 +38,8 @@
   import DocViewer from './DocViewer.svelte'
   import FilePreview from './FilePreview.svelte'
   import Icon from './Icon.svelte'
-  import { MODULE_FORMS, deptsOf, deptLabel } from './lib/const.js'
+  import { MODULE_FORMS, deptsOf, deptLabel, DEPTS, DEPTNAME } from './lib/const.js'
+  import { visibleDepts } from './lib/deptFiles.js'
 
   const TABS = ['home', 'dash', 'stat', 'recs', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'store', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup', 'qc']
   let tab = 'home'
@@ -73,7 +74,7 @@
     { key: 'me', icon: 'home', label: 'หน้าหลัก', pages: [['home', 'งานของฉัน']] },
     { key: 'form', icon: 'clipboard-list', label: 'แบบฟอร์มและบันทึก', pages: [['forms', 'กรอกแบบฟอร์ม'], ['recs', 'บันทึกที่กรอกแล้ว']] },
     { key: 'docs', icon: 'book-open', label: 'เอกสาร', pages: [
-      ['reg', 'ทะเบียนเอกสาร'], ['stat', 'สถานะแต่ละแผนก'], ['proc', 'ตามกระบวนการ'], ['ov', 'ข้อมูลองค์กร'], ['store', 'คลังไฟล์'],
+      ['reg', 'ทะเบียนเอกสาร'], ['stat', 'สถานะแต่ละแผนก'], ['proc', 'ตามกระบวนการ'], ['ov', 'ข้อมูลองค์กร'], ['store', 'ไฟล์ของแผนก'],
       ['ack', 'รับทราบ'], ['dcr', 'คำขอแก้ไข'], ['rev', 'ควบคุมฉบับ/สำเนา'],
     ] },
     { key: 'car', icon: 'flag', label: 'CAR / PAR', pages: [['act', 'CAR / PAR']] },
@@ -109,6 +110,17 @@
   $: sl = slim && vw > 860 // มือถือใช้เมนูเต็มเสมอ
   $: openSec = curSec.key
   $: if (tab !== 'proc') procOpen = false
+  // "ไฟล์ของแผนก" กางรายชื่อแผนกที่เห็นได้ (ส่วนกลาง + แผนกตนเอง · DCC/ผู้ดูแลเห็นทุกแผนก)
+  let storeOpen = false, storeDept = null, storeInfo = { items: [], all: false }
+  $: if (tab !== 'store') storeOpen = false
+  $: storeDepts = [
+    ...(storeInfo.all ? [['*', 'ทุกแผนก', storeInfo.items.length]] : []),
+    ...visibleDepts(me, storeInfo.all, [...DEPTS, ...new Set(storeInfo.items.map((f) => f.dept).filter((d) => d && !DEPTS.includes(d)))])
+      .map((d) => [d, d ? DEPTNAME[d] || d : 'ส่วนกลาง', storeInfo.items.filter((f) => (f.dept || '') === d).length]),
+  ]
+  $: storeCur = storeDept ?? (me?.dept && storeDepts.some(([d]) => d === me.dept) ? me.dept : '')
+  function pickStoreDept(d) { flySec = ''; storeDept = d; pickPage('store'); drawer = false }
+  const loadStore = () => api.store().then((r) => (storeInfo = { items: r.items || [], all: !!r.all })).catch(() => {})
   $: procDepts = deptsOf(docs || []).filter((dp) => (docs || []).some((d) => d.dept === dp)).map((dp) => [dp, deptLabel(dp, docs), docs.filter((d) => d.dept === dp).length])
   $: navPages = (s) => (s.key === curSec.key ? subTabs : s.pages)
   function toggleSec(s) {
@@ -121,6 +133,11 @@
     if (k === 'proc') {
       procOpen = tab === 'proc' ? !procOpen : true
       if (tab !== 'proc') { setJump({}); pickPage('proc'); if (vw <= 860) drawer = true } // มือถือ: ค้างเมนูไว้ให้เลือกแผนกต่อ
+      return
+    }
+    if (k === 'store') {
+      storeOpen = tab === 'store' ? !storeOpen : true
+      if (tab !== 'store') { storeDept = null; pickPage('store'); if (vw <= 860) drawer = true }
       return
     }
     pickPage(k)
@@ -159,6 +176,7 @@
       await Promise.all([loadDocs(), api.overview().then((o) => (overview = o))])
       api.aiStatus().then((a) => (aiEnabled = !!a?.enabled)).catch(() => {})
       api.links().then((l) => (links = l?.items || [])).catch(() => {})
+      loadStore()
       loaded = true
     } catch (e) { loadErr = 'โหลดข้อมูลไม่สำเร็จ: ' + e.message }
   }
@@ -362,15 +380,23 @@
               {#if sl}<li class="sg-fh">{s.label}</li>{/if}
               {#each navPages(s) as [k, label]}
                 <li>
-                  <button class="ss {tab === k && !(k === 'proc' && procOpen) ? 'on' : ''} {tab === k ? 'cur' : ''}" aria-current={tab === k ? 'page' : undefined} aria-expanded={k === 'proc' && !sl ? procOpen : undefined} on:click={() => pickSub(k)}>
+                  <button class="ss {tab === k && !(k === 'proc' && procOpen) && !(k === 'store' && storeOpen) ? 'on' : ''} {tab === k ? 'cur' : ''}" aria-current={tab === k ? 'page' : undefined} aria-expanded={k === 'proc' && !sl ? procOpen : k === 'store' && !sl ? storeOpen : undefined} on:click={() => pickSub(k)}>
                     <span class="ss-tx">{label}</span>{#if badgeOf[k]}<i class="sn-n">{badgeOf[k]}</i>{/if}
                     {#if k === 'proc' && !sl && procDepts.length}<span class="sg-chev {procOpen ? 'up' : ''}"><Icon name="chevron-down" size={14} /></span>{/if}
+                    {#if k === 'store' && !sl && storeDepts.length > 1}<span class="sg-chev {storeOpen ? 'up' : ''}"><Icon name="chevron-down" size={14} /></span>{/if}
                   </button>
                   {#if k === 'proc' && procOpen && !sl}
                     <ul class="sg-sub3" aria-label="แผนก">
                       <li><button class="s3 {tab === 'proc' && !jump.dept ? 'on' : ''}" on:click={() => pickDept('')}><span class="ss-tx">ทุกแผนก</span><small>{(docs || []).length}</small></button></li>
                       {#each procDepts as [dp, name, n]}
                         <li><button class="s3 {tab === 'proc' && jump.dept === dp ? 'on' : ''}" on:click={() => pickDept(dp)}><span class="ss-tx">{name}</span><small>{n}</small></button></li>
+                      {/each}
+                    </ul>
+                  {/if}
+                  {#if k === 'store' && storeOpen && !sl && storeDepts.length > 1}
+                    <ul class="sg-sub3" aria-label="แผนก">
+                      {#each storeDepts as [dp, name, n]}
+                        <li><button class="s3 {tab === 'store' && storeCur === dp ? 'on' : ''}" on:click={() => pickStoreDept(dp)}><span class="ss-tx">{name}</span><small>{n}</small></button></li>
                       {/each}
                     </ul>
                   {/if}
@@ -483,7 +509,7 @@
     {:else if tab === 'ov'}
       <Overview {overview} {jump} {me} refresh={ovRefresh} on:preview={(e) => openOvFile(e.detail)} on:changed={() => api.overview().then((o) => (overview = o))} />
     {:else if tab === 'store'}
-      <DocStore {me} />
+      <DocStore {me} dept={storeCur} on:dept={(e) => (storeDept = e.detail)} on:loaded={(e) => (storeInfo = e.detail)} on:open={open} on:registered={() => loadDocs()} />
     {:else if tab === 'proc'}
       <Procedures {docs} {jump} on:open={open} />
     {:else if tab === 'reg'}
