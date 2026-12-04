@@ -1,35 +1,39 @@
 <script>
-  // QC — แดชบอร์ดงานตรวจสอบคุณภาพ (แท็บ ภาพรวม | QC)
-  //   QC: ใบตรวจต่อ Lot สุ่ม 2 ตัวอย่าง → ส่งตรวจทาน (ออกเลข FM-QC-xxx-ปี-ลำดับ) → อนุมัติ/ส่งกลับ · ไม่ผ่าน → ตรวจซ้ำ (ใบใหม่เชื่อมใบเดิม)
+  // QC — ใบตรวจสอบคุณภาพต่อ Lot (ISO 9001:2015 ข้อ 8.6 / 8.7 · QP-QC-001, QP-QC-002)
+  //   รายการแบบตาราง + แท็บสถานะ + แผงขวา (ดู/บันทึกผล/สร้างใบใหม่/ตั้งค่า) ตามแบบหน้า CAR/PAR
+  //   ขั้นตอน: บันทึกผล (สุ่ม 2 ตัวอย่าง) → ส่งตรวจทาน (ออกเลข FM-QC-xxx-ปี-ลำดับ) → อนุมัติ/ส่งกลับ · ไม่ผ่าน → ตรวจซ้ำ (ใบใหม่เชื่อมใบเดิม)
   //   ผลบนหน้านี้เป็นการคำนวณล่วงหน้าเพื่อแสดงทันที — server ตัดสินผลจริงทุกครั้งที่บันทึก (api/src/qc.rs)
-  //   NCR ยังไม่มีโมดูล — ใช้แบบฟอร์ม FM-QC-004 ในเมนูบันทึกแบบฟอร์ม (ซ่อนส่วน Phase 2 ออกแล้ว)
-  import { onMount, createEventDispatcher } from 'svelte'
+  import { onMount, tick, createEventDispatcher } from 'svelte'
   import { api, qcFileUrl, bytesToB64 } from './lib/api.js'
   import { fmtWhen } from './lib/changeNote.js'
+  import DecisionDialog from './DecisionDialog.svelte'
+  import QcSettings from './QcSettings.svelte'
   import Icon from './Icon.svelte'
   export let me = null
-  export let focus = '' // เลขที่ใบตรวจที่ต้องการเปิด (จากกระดิ่งแจ้งเตือน)
-  const dispatch = createEventDispatcher()
+  export let focus = '' // เลขที่ใบตรวจที่ต้องเปิดทันที (จากงานของฉัน/กระดิ่ง)
+  const dispatch = createEventDispatcher() // eslint-disable-line no-unused-vars — คงไว้ตามที่ App ฟัง on:goto
 
   const STATUS = { draft: 'ร่าง', review: 'รอตรวจทาน', returned: 'ส่งกลับแก้ไข', approved: 'อนุมัติแล้ว', cancelled: 'ยกเลิก' }
-  const STATUS_CLS = { draft: 's-open', review: 's-verify', returned: 's-warning', approved: 's-closed', cancelled: 's-cancelled' }
   const RESULT = { pass: 'ผ่าน', fail: 'ไม่ผ่าน', incomplete: 'ยังตรวจไม่ครบ', '': 'ยังไม่ได้ตรวจ' }
   const EVENT = { create: 'สร้างใบตรวจ', save: 'บันทึกผล', submit: 'ส่งตรวจทาน', approve: 'อนุมัติ', return: 'ส่งกลับแก้ไข', cancel: 'ยกเลิก',
     retest: 'เปิดใบตรวจซ้ำ', retest_of: 'ตรวจซ้ำจาก', file_add: 'แนบไฟล์', file_delete: 'ลบไฟล์' }
+  const STEPS = ['บันทึกผล', 'ตรวจทาน', 'อนุมัติ']
   const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
 
-  let view = 'overview'
-  try { const v = localStorage.getItem('qcView'); if (['overview', 'qc'].includes(v)) view = v } catch (e) {}
-  function setView(v) { view = v; try { localStorage.setItem('qcView', v) } catch (e) {} }
-
   let meta = null, list = [], summary = null, loading = true, err = ''
+  let tab = '', q = '', fProduct = ''
   async function load() {
-    loading = true; err = ''
+    loading = !meta; err = ''
     try {
       const [m, l, s] = await Promise.all([meta ? Promise.resolve(meta) : api.qcMeta(), api.qcList(), api.qcSummary()])
       if (m.error || l.error || s.error) throw new Error(m.error || l.error || s.error)
       meta = m; list = l; summary = s
-      if (focus) { const x = list.find((y) => y.refNo === focus); if (x) { setView('qc'); openDetail(x.id) } focus = '' }
+      if (!tab) tab = s.tasks?.length ? 'mine' : 'open'
+      if (focus) {
+        const x = list.find((y) => y.refNo === focus || String(y.id) === String(focus))
+        focus = ''
+        if (x) { tab = 'all'; openDetail(x.id) }
+      }
     } catch (e) { err = 'โหลดข้อมูลไม่สำเร็จ: ' + e.message }
     loading = false
   }
@@ -38,30 +42,25 @@
   $: products = meta?.products || []
   $: prodByKey = Object.fromEntries(products.map((p) => [p.key, p]))
   $: activeSources = (meta?.sources || []).filter((x) => x.active)
-  $: live = list.filter((x) => x.status !== 'cancelled')
-  $: byProduct = products.map((p) => {
-    const xs = live.filter((x) => x.product === p.key)
-    return { ...p, n: xs.length, pass: xs.filter((x) => x.status === 'approved' && x.result === 'pass').length,
-      fail: xs.filter((x) => ['review', 'approved'].includes(x.status) && x.result === 'fail').length,
-      wait: xs.filter((x) => ['draft', 'returned', 'review'].includes(x.status)).length }
-  })
-  $: recentNg = live.filter((x) => ['review', 'approved'].includes(x.status) && x.result === 'fail').slice(0, 6)
+  $: taskIds = new Set((summary?.tasks || []).map((t) => t.id))
+  $: taskKind = Object.fromEntries((summary?.tasks || []).map((t) => [t.id, t.kind]))
 
-  // ---- แท็บ QC: ตัวกรองของแท็บนี้เท่านั้น ----
-  let q = '', fStatus = 'open', fProduct = ''
-  const FILTERS = [
-    ['open', 'ยังไม่เสร็จ', (x) => ['draft', 'returned', 'review'].includes(x.status)],
+  // ---- แท็บสถานะ (ใช้สถานะจริงของใบตรวจ) ----
+  const isFail = (x) => ['review', 'approved'].includes(x.status) && x.result === 'fail'
+  $: TABS = [
+    ['mine', 'งานของฉัน', (x) => taskIds.has(x.id)],
+    ['open', 'ร่าง/ส่งกลับ', (x) => ['draft', 'returned'].includes(x.status)],
     ['review', 'รอตรวจทาน', (x) => x.status === 'review'],
-    ['fail', 'ไม่ผ่าน', (x) => ['review', 'approved'].includes(x.status) && x.result === 'fail'],
-    ['mine', 'ของฉัน', (x) => x.inspectorCode === me?.empCode && x.status !== 'cancelled'],
+    ['fail', 'ไม่ผ่าน', isFail],
     ['approved', 'อนุมัติแล้ว', (x) => x.status === 'approved'],
-    ['all', 'ทั้งหมด', (x) => x.status !== 'cancelled'],
-    ['cancelled', 'ยกเลิก', (x) => x.status === 'cancelled'],
+    ['all', 'ทั้งหมด', () => true],
   ]
-  $: counts = Object.fromEntries(FILTERS.map(([k, , fn]) => [k, list.filter((x) => (!fProduct || x.product === fProduct) && fn(x)).length]))
   $: needle = q.trim().toLowerCase()
-  $: shown = list.filter(FILTERS.find(([k]) => k === fStatus)[2]).filter((x) => !fProduct || x.product === fProduct)
-    .filter((x) => !needle || [x.refNo, x.lot, x.poNo, x.sourceName, x.inspectorName, x.productName].some((y) => (y || '').toLowerCase().includes(needle)))
+  $: base = list.filter((x) => (!fProduct || x.product === fProduct)
+    && (!needle || [x.refNo, x.lot, x.poNo, x.sourceName, x.inspectorName, x.productName].some((y) => (y || '').toLowerCase().includes(needle))))
+  $: counts = Object.fromEntries(TABS.map(([k, , fn]) => [k, base.filter(fn).length]))
+  $: rows = tab ? base.filter((TABS.find(([k]) => k === tab) || TABS[5])[2]).sort((a, b) => Number(a.status === 'cancelled') - Number(b.status === 'cancelled')) : []
+  $: prodCount = Object.fromEntries(products.map((p) => [p.key, list.filter((x) => x.product === p.key && x.status !== 'cancelled').length]))
 
   // ---- ตัดสินผลล่วงหน้า (เหมือน server) ----
   const milli = (t) => { const s = String(t ?? '').trim(); if (!/^\d+(\.\d+)?$/.test(s)) return null; return Math.round(Number(s) * 1000) }
@@ -88,48 +87,52 @@
   const itemRes = (rs) => rs.includes('fail') ? 'fail' : rs.length === (meta?.samples || 2) && rs.every((x) => x === 'pass') ? 'pass' : ''
   const manualKind = (it) => it.kind === 'judge' || it.kind === 'zinc' || (it.kind === 'choice' && !it.passOpt)
 
-  // ---- รายละเอียดใบตรวจ ----
-  let d = null, rows = {}, dirty = false, busy = false, msg = '', dErr = ''
+  // ---- แผงขวา: mode = view | create | settings ----
+  let mode = '', d = null, sm = {}, hdr = {}, dirty = false, busy = false, msg = '', dErr = ''
+  let ask = '' // ยืนยันในกล่องขั้นถัดไป: submit | approve | retest
+  let deciding = '' // return | cancel → DecisionDialog (ต้องระบุเหตุผล)
   const rk = (key, n) => key + '|' + n
   const SAMPLES = () => Array.from({ length: meta?.samples || 2 }, (_, i) => i + 1)
-  function blankRow() { return { spec: '', value: '', choice: '', text: '', manual: '', note: '' } }
+  const blankRow = () => ({ spec: '', value: '', choice: '', text: '', manual: '', note: '' })
   function setDetail(x, keepRows = false) {
-    d = x
+    d = x; mode = 'view'; ask = ''
     if (!keepRows) {
       const m = {}
       for (const it of prodByKey[x.product]?.items || []) for (const n of SAMPLES()) m[rk(it.key, n)] = blankRow()
       for (const r of x.rows || []) m[rk(r.itemKey, r.sample)] = { spec: r.spec, value: r.value, choice: r.choice, text: r.text, manual: r.manual, note: r.note }
-      rows = m; dirty = false
+      sm = m; dirty = false
       hdr = { sourceId: x.sourceId, lot: x.lot, poNo: x.poNo, qty: x.qty, inspectDate: x.inspectDate, note: x.note }
     }
   }
-  let hdr = {}
   async function openDetail(id) {
+    if (mode === 'view' && dirty && d?.id !== id && !confirm('ยังไม่ได้บันทึกผลที่แก้ไข — ทิ้งการแก้ไขแล้วเปิดใบอื่น?')) return
     msg = ''; dErr = ''
     const r = await api.qcGet(id)
     if (r.error) { err = r.error; return }
     setDetail(r.inspection)
   }
-  function closeDetail() {
-    if (dirty && !confirm('ยังไม่ได้บันทึกการแก้ไข — ปิดโดยไม่บันทึก?')) return
-    d = null
+  function closePanel() {
+    if (mode === 'view' && dirty && !confirm('ยังไม่ได้บันทึกผลที่แก้ไข — ปิดโดยไม่บันทึก?')) return
+    mode = ''; d = null; dirty = false; ask = ''
   }
   $: prod = d ? prodByKey[d.product] : null
-  $: live_ = d && prod ? Object.fromEntries(prod.items.map((it) => {
-    const rs = SAMPLES().map((n) => judge(it, rows[rk(it.key, n)]))
+  $: liveRes = d && prod ? Object.fromEntries(prod.items.map((it) => {
+    const rs = SAMPLES().map((n) => judge(it, sm[rk(it.key, n)]))
     return [it.key, { per: rs, item: rs.includes('error') ? 'error' : itemRes(rs) }]
   })) : {}
-  $: editable = !!d?.can?.edit
-  function touch() { dirty = true; rows = rows }
-  function setSpecAll(key, v) { for (const n of SAMPLES()) rows[rk(key, n)].spec = v; touch() }
-  function setManual(key, n, v) { const r = rows[rk(key, n)]; r.manual = r.manual === v ? '' : v; touch() }
-  function setChoice(key, n, v) { const r = rows[rk(key, n)]; r.choice = r.choice === v ? '' : v; touch() }
-  function filesOf(key, n) { return (d?.files || []).filter((f) => f.itemKey === key && f.sample === n) }
+  $: doneN = prod ? prod.items.filter((it) => ['pass', 'fail'].includes(liveRes[it.key]?.item)).length : 0
+  $: editable = mode === 'view' && !!d?.can?.edit
+  function touch() { dirty = true; sm = sm }
+  function setSpecAll(key, v) { for (const n of SAMPLES()) sm[rk(key, n)].spec = v; touch() }
+  function setManual(key, n, v) { const r = sm[rk(key, n)]; r.manual = r.manual === v ? '' : v; touch() }
+  function setChoice(key, n, v) { const r = sm[rk(key, n)]; r.choice = r.choice === v ? '' : v; touch() }
+  const filesOf = (key, n) => (d?.files || []).filter((f) => f.itemKey === key && f.sample === n)
   const isImg = (f) => /\.(jpe?g|png|webp|gif)$/i.test(f.filename)
+  function jump(key) { document.getElementById('qi-' + key)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
 
   function payloadRows() {
     const out = []
-    for (const [k, r] of Object.entries(rows)) {
+    for (const [k, r] of Object.entries(sm)) {
       if (!Object.values(r).some((v) => String(v || '').trim())) continue
       const [itemKey, n] = k.split('|')
       out.push({ itemKey, sample: Number(n), ...r })
@@ -146,38 +149,30 @@
     busy = false
     return done(r, silent ? '' : 'บันทึกแล้ว · ผล ' + RESULT[r.body?.inspection?.result || 'incomplete'])
   }
-  async function submit() {
+  async function askSubmit() {
     if (dirty && !(await save(true))) return
-    if (d.gaps?.length) { dErr = 'ยังส่งไม่ได้: ' + d.gaps.join(' · '); return }
-    if (!confirm(`ส่งใบตรวจ Lot ${d.lot} ให้หัวหน้า QC ตรวจทาน? (ระบบออกเลขที่ ${d.formCode} ให้ตอนส่งครั้งแรก)`)) return
-    busy = true
-    const r = await api.qcSubmit(d.id, d.version)
-    busy = false
-    done(r, r.ok ? `ส่งตรวจทานแล้ว · เลขที่ ${r.body.inspection.refNo}` : '')
+    if (d.gaps?.length) { dErr = 'ยังส่งไม่ได้ — กรอกรายการที่ขาดตามกรอบ “ขั้นถัดไปของคุณ” ก่อน'; return }
+    ask = 'submit'
   }
-  async function review(action) {
-    let comment = ''
-    if (action === 'return') { comment = prompt('เหตุผลที่ส่งกลับ / สิ่งที่ต้องแก้ไข') || ''; if (!comment.trim()) return }
-    else if (!confirm(`อนุมัติใบตรวจ ${d.refNo} · ผล ${RESULT[d.result]}?`)) return
-    busy = true
-    const r = await api.qcReview(d.id, d.version, action, comment)
+  async function doAsk() {
+    const what = ask
+    ask = ''; busy = true
+    let r
+    if (what === 'submit') r = await api.qcSubmit(d.id, d.version)
+    else if (what === 'approve') r = await api.qcReview(d.id, d.version, 'approve', '')
+    else if (what === 'retest') r = await api.qcRetest(d.id)
     busy = false
-    done(r, action === 'approve' ? 'อนุมัติแล้ว' : 'ส่งกลับให้ผู้ตรวจแก้ไขแล้ว')
+    if (!r) return
+    done(r, !r.ok ? '' : what === 'submit' ? `ส่งตรวจทานแล้ว · เลขที่ ${r.body.inspection.refNo}`
+      : what === 'approve' ? 'อนุมัติแล้ว' : `เปิดใบตรวจซ้ำ ${r.body.inspection.refNo} แล้ว — บันทึกผลตัวอย่างใหม่ได้เลย`)
   }
-  async function cancelIt() {
-    const reason = prompt('เหตุผลที่ยกเลิกใบตรวจนี้ (ใบที่มีเลขแล้วจะยังอยู่ในระบบ)')
-    if (!reason || !reason.trim()) return
-    busy = true
-    const r = await api.qcCancel(d.id, d.version, reason)
-    busy = false
-    done(r, 'ยกเลิกใบตรวจแล้ว')
-  }
-  async function retest() {
-    if (!confirm(`เปิดใบตรวจซ้ำสำหรับ Lot ${d.lot}? (สุ่มตัวอย่างใหม่ · ผลของ ${d.refNo} คงเดิม)`)) return
-    busy = true
-    const r = await api.qcRetest(d.id)
-    busy = false
-    done(r, r.ok ? `เปิดใบตรวจซ้ำ ${r.body.inspection.refNo} แล้ว` : '')
+  async function onDecide(ev) {
+    const { comment, fail } = ev.detail
+    const r = deciding === 'return' ? await api.qcReview(d.id, d.version, 'return', comment) : await api.qcCancel(d.id, d.version, comment)
+    if (!r.ok) { fail(r.body.error || 'บันทึกไม่สำเร็จ'); return }
+    const was = deciding
+    deciding = ''
+    done(r, was === 'return' ? 'ส่งกลับให้ผู้ตรวจแก้ไขแล้ว' : 'ยกเลิกใบตรวจแล้ว')
   }
   async function upload(e, key, n) {
     const files = [...(e.target.files || [])]
@@ -200,381 +195,396 @@
     done(r, 'ลบไฟล์แล้ว', true)
   }
 
-  // ---- สร้างใบตรวจ ----
-  let c = null, cErr = ''
-  function openCreate() { c = { product: products[0]?.key || '', sourceId: activeSources[0]?.id || 0, lot: '', poNo: '', qty: '', inspectDate: today(), note: '' }; cErr = '' }
+  $: stepIdx = !d ? -1 : d.status === 'approved' ? 3 : d.status === 'review' ? 1 : 0
+  $: mine = d && d.inspectorCode === me?.empCode
+  $: next = !d ? null
+    : d.status === 'cancelled' ? { tone: 'mut', text: `ยกเลิกแล้ว: ${d.cancelReason || '—'}` }
+    : d.status === 'approved' && d.result === 'pass' ? { tone: 'ok', text: `ผ่าน · อนุมัติโดย ${d.reviewerName || '—'}${d.reviewedAt ? ' เมื่อ ' + fmtWhen(d.reviewedAt) : ''}` }
+    : d.status === 'approved' && d.can?.retest ? { tone: 'act', text: `ไม่ผ่าน: ${d.failItems || '—'} · สุ่มตัวอย่างใหม่แล้วเปิดใบตรวจซ้ำ (ผลของใบนี้คงเดิม)${d.children?.length ? ` · มีใบตรวจซ้ำแล้ว ${d.children.length} ใบ` : ''}`, retest: true }
+    : d.status === 'approved' ? { tone: 'mut', text: `ไม่ผ่าน: ${d.failItems || '—'} · อนุมัติโดย ${d.reviewerName || '—'}` }
+    : d.can?.review ? { tone: 'act', text: `ตรวจทานผล: ${RESULT[d.result]}${d.result === 'fail' ? ' (' + d.failItems + ')' : ''} — ถูกต้องให้อนุมัติ ถ้าต้องแก้ให้ส่งกลับ`, review: true }
+    : d.status === 'review' ? { tone: 'wait', text: mine ? 'รอหัวหน้า QC (ผู้อนุมัติ) ตรวจทาน — ผู้ตรวจอนุมัติใบของตนเองไม่ได้' : 'รอผู้อนุมัติตรวจทาน' }
+    : d.can?.submit && d.gaps?.length ? { tone: 'act', text: `บันทึกผลให้ครบ: ${d.gaps.join(' · ')} แล้วกด “ส่งตรวจทาน”`, submit: true }
+    : d.can?.submit ? { tone: 'act', text: `บันทึกผลครบแล้ว (${RESULT[d.result]}) ส่งให้หัวหน้า QC ตรวจทานได้เลย`, submit: true }
+    : { tone: 'wait', text: `รอ ${d.inspectorName || 'ผู้ตรวจ'} บันทึกผล` }
+  const ASK = {
+    submit: (x) => `ส่งใบตรวจ Lot ${x.lot} ให้หัวหน้า QC ตรวจทาน? ระบบออกเลขที่ ${x.formCode} ให้ตอนส่งครั้งแรก`,
+    approve: (x) => `อนุมัติใบตรวจ ${x.refNo} · ผล ${RESULT[x.result]}?`,
+    retest: (x) => `เปิดใบตรวจซ้ำสำหรับ Lot ${x.lot}? (สุ่มตัวอย่างใหม่ · ผลของ ${x.refNo} คงเดิม)`,
+  }
+
+  // ---- สร้างใบตรวจ (แผงขวา) ----
+  let c = null, cErr = '', lotErr = '', srcErr = '', cMore = false, lotEl
+  function openCreate() {
+    if (mode === 'view' && dirty && !confirm('ยังไม่ได้บันทึกผลที่แก้ไข — ทิ้งการแก้ไข?')) return
+    d = null; dirty = false
+    c = { product: fProduct || products[0]?.key || '', sourceId: activeSources[0]?.id || 0, lot: '', poNo: '', qty: '', inspectDate: today(), note: '' }
+    cErr = ''; lotErr = ''; srcErr = ''; cMore = false; mode = 'create'
+    tick().then(() => lotEl?.focus())
+  }
   async function create() {
-    if (!c.product || !c.sourceId || !c.lot.trim()) { cErr = 'กรุณาเลือกประเภทสินค้า แหล่งที่มา และระบุ Lot'; return }
+    srcErr = c.sourceId ? '' : 'กรุณาเลือกแหล่งที่มา'
+    lotErr = c.lot.trim() ? '' : 'กรุณาระบุเลข Lot'
+    if (!c.product) { cErr = 'กรุณาเลือกสินค้า'; return }
+    if (lotErr) { lotEl?.focus(); return }
+    if (srcErr) return
     busy = true
     const r = await api.qcCreate({ ...c, sourceId: Number(c.sourceId) })
     busy = false
     if (!r.ok) { cErr = r.body.error || 'สร้างไม่สำเร็จ'; return }
-    c = null; setView('qc'); setDetail(r.body.inspection); msg = `สร้างใบตรวจ ${r.body.inspection.refNo} แล้ว — บันทึกผลทีละหัวข้อ`; load()
+    c = null; setDetail(r.body.inspection); msg = `สร้างใบตรวจ ${r.body.inspection.refNo} แล้ว — กรอกผลทีละหัวข้อด้านล่าง`; tab = 'open'; load()
   }
 
-  // ---- ตั้งค่า (ผู้ดูแลระบบ) ----
-  let showSet = false, setErr = '', forms = {}, newSrc = { name: '', supplierId: 0 }
-  function openSettings() { showSet = true; setErr = ''; forms = Object.fromEntries(products.map((p) => [p.key, p.formCode])); newSrc = { name: '', supplierId: 0 } }
-  $: srcMatch = newSrc.name.trim() && (meta?.suppliers || []).find((x) => x.name.toLowerCase().replace(/\W/g, '') === newSrc.name.toLowerCase().replace(/\W/g, ''))
-  async function saveForms() {
-    const r = await api.qcSettings(forms)
-    if (!r.ok) { setErr = r.body.error || 'บันทึกไม่สำเร็จ'; return }
-    meta = r.body; setErr = ''; showSet = false
-  }
-  async function addSource() {
-    const r = await api.qcSourceCreate({ name: newSrc.name, supplierId: Number(newSrc.supplierId) || 0 })
-    if (!r.ok) { setErr = r.body.error || 'เพิ่มไม่สำเร็จ'; return }
-    meta = { ...meta, sources: r.body.sources }; newSrc = { name: '', supplierId: 0 }; setErr = ''
-  }
-  async function updSource(x, patch) {
-    const r = await api.qcSourceUpdate(x.id, patch)
-    if (!r.ok) { setErr = r.body.error || 'บันทึกไม่สำเร็จ'; return }
-    meta = { ...meta, sources: r.body.sources }
-  }
+  function onKey(k) { if (k.key === 'Escape' && !deciding && mode) closePanel() }
 </script>
 
-<div class="cat-head has-act">
-  <div class="min-w-0">
-    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="badge-check" size={20} /> QC — ตรวจสอบคุณภาพ</h2>
-    <p class="cat-desc">ISO 9001:2015 ข้อ 8.6 การปล่อยผลิตภัณฑ์ · 8.7 ผลิตภัณฑ์ที่ไม่เป็นไปตามข้อกำหนด — ตามระเบียบ QP-QC-001 และ QP-QC-002</p>
-  </div>
-  <div class="cat-act">{#if meta?.canAdmin}<button class="mbtn gh inline-flex items-center gap-1.5" on:click={openSettings}><Icon name="wrench" size={14} /> ตั้งค่า</button>{/if}{#if meta?.canCreate}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={openCreate}><Icon name="plus" size={15} /> สร้างใบตรวจ QC</button>{/if}</div>
-</div>
+<svelte:window on:keydown={onKey} />
 
-<div class="qtabs">
-  <button class={view === 'overview' ? 'on' : ''} on:click={() => setView('overview')}>ภาพรวม</button>
-  <button class={view === 'qc' ? 'on' : ''} on:click={() => setView('qc')}>QC{#if summary?.qc.review} <span class="qn">{summary.qc.review}</span>{/if}</button>
-  <span class="flex-1"></span>
-</div>
-
-{#if err}<div class="merr"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
-
-{#if loading && !meta}
-  <div class="loadwrap"><span class="spin"></span><p class="note m-0">กำลังโหลด…</p></div>
-{:else if view === 'overview'}
-  <div class="qcards">
-    <button class="qcard" on:click={() => setView('qc')}>
-      <div class="qc-h"><Icon name="clipboard-check" size={18} /> ตรวจสอบคุณภาพ (QC)<span class="flex-1"></span><Icon name="arrow-right" size={16} /></div>
-      <div class="qc-nums">
-        <div><b>{summary?.qc.total ?? 0}</b><span>ใบตรวจทั้งหมด</span></div>
-        <div><b class={summary?.qc.review ? 'text-warn' : ''}>{summary?.qc.review ?? 0}</b><span>รอตรวจทาน</span></div>
-        <div><b class={summary?.qc.fail ? 'text-danger' : ''}>{summary?.qc.fail ?? 0}</b><span>ไม่ผ่าน</span></div>
-      </div>
-      <div class="mut text-[12px]">เดือนนี้ {summary?.qc.thisMonth ?? 0} ใบ · ร่าง/ส่งกลับค้าง {summary?.qc.open ?? 0} ใบ</div>
-    </button>
+<div class="pg">
+  <div class="pg-head">
+    <div class="min-w-0">
+      <h1 class="pg-title">ตรวจสอบคุณภาพ (QC)</h1>
+      <p class="pg-sub">เลือก Lot → กรอกผล 2 ตัวอย่าง → ส่งตรวจทาน → อนุมัติ</p>
+    </div>
+    <div class="pg-act">
+      {#if meta?.canAdmin}<button class="btn-sec" on:click={() => { if (mode !== 'view' || !dirty || confirm('ทิ้งการแก้ไขที่ยังไม่บันทึก?')) { d = null; dirty = false; mode = 'settings' } }}><Icon name="settings" size={16} /> ตั้งค่า</button>{/if}
+      {#if meta?.canCreate}<button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> บันทึกผลตรวจ</button>{/if}
+    </div>
   </div>
 
-  <div class="capa-grid">
-    <section class="sec">
-      <h2 class="!mb-2">งานของฉัน</h2>
-      {#if summary?.tasks?.length}
-        <ul class="qtask">
-          {#each summary.tasks as t}
-            <li><button on:click={() => { setView('qc'); openDetail(t.id) }}>
-              <span class="status-badge {t.kind === 'review' ? 's-verify' : t.kind === 'returned' ? 's-warning' : t.kind === 'ng' ? 's-overdue' : 's-open'}">{{ review: 'ตรวจทาน', returned: 'ส่งกลับ', draft: 'ร่าง', ng: 'ไม่ผ่าน' }[t.kind]}</span>
-              <span class="font-semibold">{t.refNo}</span> {t.title.split(': ').slice(1).join(': ')}
-              <div class="mut text-[12px]">{t.detail}</div>
-            </button></li>
-          {/each}
-        </ul>
-      {:else}<p class="mnote">ไม่มีงาน QC ที่รอคุณ</p>{/if}
-    </section>
-    <section class="sec">
-      <h2 class="!mb-2">แยกตามประเภทสินค้า</h2>
-      <table class="chg-table">
-        <thead><tr><th>สินค้า</th><th>แบบฟอร์ม</th><th class="text-right">ใบตรวจ</th><th class="text-right">ผ่าน</th><th class="text-right">ไม่ผ่าน</th><th class="text-right">ค้าง</th></tr></thead>
-        <tbody>
-          {#each byProduct as p}
-            <tr class="cursor-pointer hover:bg-brand-light/40" on:click={() => { fProduct = p.key; fStatus = 'all'; setView('qc') }}>
-              <td class="font-semibold">{p.name}</td><td class="nowrap text-[12.5px]">{p.formCode}</td>
-              <td class="text-right">{p.n}</td><td class="text-right">{p.pass}</td>
-              <td class="text-right {p.fail ? 'text-danger font-bold' : ''}">{p.fail}</td><td class="text-right">{p.wait}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </section>
-  </div>
-
-  <h3 class="rd-sub">ไม่ผ่าน (NG) ล่าสุด</h3>
-  {#if recentNg.length}
-    <div class="overflow-x-auto"><table class="chg-table">
-      <thead><tr><th>เลขที่</th><th>สินค้า · Lot</th><th>แหล่งที่มา</th><th>หัวข้อที่ไม่ผ่าน</th><th>สถานะ</th></tr></thead>
-      <tbody>{#each recentNg as x (x.id)}
-        <tr class="cursor-pointer hover:bg-brand-light/40" on:click={() => { setView('qc'); openDetail(x.id) }}>
-          <td class="nowrap font-semibold">{x.refNo}</td><td>{x.productName}<div class="mut text-[12px]">Lot {x.lot}</div></td><td>{x.sourceName}</td>
-          <td class="text-danger text-[12.5px]">{x.failItems}</td><td class="nowrap"><span class="status-badge {STATUS_CLS[x.status]}">{STATUS[x.status]}</span>{#if x.retests}<div class="mut text-[11.5px]">ตรวจซ้ำแล้ว</div>{/if}</td>
-        </tr>{/each}</tbody>
-    </table></div>
-  {:else}<p class="mnote">ยังไม่มีผลตรวจไม่ผ่าน</p>{/if}
-
-{:else if view === 'qc'}
-  <div class="type-tabs">
-    <div class="relative flex-1 max-w-[420px]"><span class="search-ic"><Icon name="search" size={16} /></span><input class="cat-search !mb-0 pl-[38px]" placeholder="ค้นหาเลขที่ Lot ใบสั่งซื้อ แหล่งที่มา ผู้ตรวจ…" bind:value={q} /></div>
-    <select class="qsel" bind:value={fProduct}><option value="">ทุกประเภทสินค้า</option>{#each products as p}<option value={p.key}>{p.name}</option>{/each}</select>
-  </div>
-  <div class="dept-chips">
-    {#each FILTERS as [k, label]}<button class="dept-chip {fStatus === k ? 'active' : ''}" on:click={() => (fStatus = k)}>{label} <span class="dc-n">{counts[k]}</span></button>{/each}
-  </div>
-  {#if !shown.length}
-    <div class="empty-state"><Icon name="clipboard-check" size={38} stroke={1.5} /><p>{list.length ? 'ไม่มีใบตรวจในหมวดนี้' : 'ยังไม่มีใบตรวจ QC — กด "สร้างใบตรวจ QC" เพื่อเริ่มบันทึกผลตรวจ Lot แรก'}</p></div>
-  {:else}
-    <div class="overflow-x-auto">
-      <table class="chg-table">
-        <thead><tr><th>เลขที่</th><th>สินค้า · Lot</th><th>แหล่งที่มา</th><th>วันที่ตรวจ</th><th>ผู้ตรวจ</th><th>ผล</th><th>สถานะ</th></tr></thead>
-        <tbody>
-          {#each shown as x (x.id)}
-            <tr class="cursor-pointer hover:bg-brand-light/40" on:click={() => openDetail(x.id)}>
-              <td class="nowrap font-semibold">{x.refNo}{#if x.parentRef}<div class="mut text-[11.5px] font-normal">ตรวจซ้ำจาก {x.parentRef}</div>{/if}</td>
-              <td>{x.productName}<div class="mut text-[12px]">Lot {x.lot}{x.poNo ? ' · PO ' + x.poNo : ''}</div></td>
-              <td>{x.sourceName}</td>
-              <td class="nowrap">{x.inspectDate}</td>
-              <td>{x.inspectorName}</td>
-              <td class="nowrap">{#if x.result === 'incomplete'}<span class="mut">ยังตรวจไม่ครบ</span>{:else}<span class="res-badge r-{x.result}">{RESULT[x.result]}</span>{/if}
-                {#if x.result === 'fail'}<div class="text-danger text-[11.5px] max-w-[220px]">{x.failItems}</div>{/if}</td>
-              <td class="nowrap"><span class="status-badge {STATUS_CLS[x.status]}">{STATUS[x.status]}</span>{#if x.retests}<div class="mut text-[11.5px]">ตรวจซ้ำ {x.retests} ครั้ง</div>{/if}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+  {#if summary}
+    <div class="kcards">
+      <button class="kcard" class:on={tab === 'all'} on:click={() => (tab = 'all')}><span class="kc-ic"><Icon name="clipboard-check" size={19} /></span><b>{summary.qc.total}</b><span>ใบตรวจทั้งหมด · เดือนนี้ {summary.qc.thisMonth}</span></button>
+      <button class="kcard" class:on={tab === 'open'} on:click={() => (tab = 'open')}><span class="kc-ic"><Icon name="pencil" size={19} /></span><b>{summary.qc.open}</b><span>ร่าง/ส่งกลับ ค้างบันทึก</span></button>
+      <button class="kcard {summary.qc.review ? 'k-amber' : ''}" class:on={tab === 'review'} on:click={() => (tab = 'review')}><span class="kc-ic"><Icon name="clock" size={19} /></span><b>{summary.qc.review}</b><span>รอตรวจทาน</span></button>
+      <button class="kcard {summary.qc.fail ? 'k-red' : ''}" class:on={tab === 'fail'} on:click={() => (tab = 'fail')}><span class="kc-ic"><Icon name="alert-triangle" size={19} /></span><b>{summary.qc.fail}</b><span>ไม่ผ่าน (NG)</span></button>
     </div>
   {/if}
 
-{/if}
+  <div class="split qc-split {mode ? 'has-panel' : ''}">
+    <section class="bx list-bx">
+      <div class="ltabs" role="tablist">
+        {#each TABS as [k, label]}
+          <button role="tab" aria-selected={tab === k} class:on={tab === k} on:click={() => (tab = k)}>{label} <span class="lt-n">{counts[k]}</span></button>
+        {/each}
+      </div>
+      <div class="ltools">
+        <label class="lsearch"><Icon name="search" size={16} /><input bind:value={q} placeholder="ค้นหาเลขที่ Lot ใบสั่งซื้อ แหล่งที่มา ผู้ตรวจ" aria-label="ค้นหาใบตรวจ QC" /></label>
+        <select class="lsel" bind:value={fProduct} aria-label="ประเภทสินค้า">
+          <option value="">ทุกสินค้า</option>
+          {#each products as p}<option value={p.key}>{p.name} ({prodCount[p.key] || 0})</option>{/each}
+        </select>
+      </div>
 
-{#if d}
-  <div class="mbg" on:mousedown|self={closeDetail}>
-    <div class="mbox wide">
-      <header class="mhead">
-        <div class="mt"><b>{d.refNo}</b> {d.productName} · Lot {d.lot}
-          <div class="msub">{d.formCode} {d.formRev} · ผู้ตรวจ {d.inspectorName} · สร้าง {fmtWhen(d.createdAt)}</div>
-        </div>
-        <button class="mx inline-flex items-center justify-center" on:click={closeDetail}><Icon name="x" size={16} /></button>
-      </header>
-      <div class="mbody">
-        {#if msg}<div class="save-ok">{msg}</div>{/if}
-        {#if dErr}<div class="merr">{dErr}</div>{/if}
-        {#if d.status === 'returned' && d.reviewComment}<div class="merr">ส่งกลับโดย {d.reviewerName}: {d.reviewComment}</div>{/if}
-        {#if d.status === 'cancelled'}<div class="merr">ยกเลิกแล้ว: {d.cancelReason}</div>{/if}
-        <div class="mr-bar">
-          {#if editable}<button class="mbtn accent inline-flex items-center gap-1.5" disabled={busy || !dirty} on:click={() => save()}><Icon name="save" size={14} /> {dirty ? 'บันทึก' : 'บันทึกแล้ว'}</button>{/if}
-          {#if d.can.submit}<button class="mbtn accent inline-flex items-center gap-1.5" disabled={busy} on:click={submit}><Icon name="send" size={14} /> ส่งตรวจทาน</button>{/if}
-          {#if d.can.review}
-            <button class="mbtn accent" disabled={busy} on:click={() => review('approve')}>อนุมัติ</button>
-            <button class="mbtn gh" disabled={busy} on:click={() => review('return')}>ส่งกลับแก้ไข</button>
-          {/if}
-          {#if d.can.retest}<button class="mbtn gh inline-flex items-center gap-1.5" disabled={busy} on:click={retest}><Icon name="rotate-ccw" size={14} /> ตรวจซ้ำ</button>{/if}
-          {#if d.can.cancel}<button class="mbtn gh" disabled={busy} on:click={cancelIt}>ยกเลิกใบ</button>{/if}
-          <span class="mnote">สถานะ <span class="status-badge {STATUS_CLS[d.status]}">{STATUS[d.status]}</span> · ผล
-            {#if d.result === 'incomplete'}<b>ยังตรวจไม่ครบ</b>{:else}<span class="res-badge r-{d.result}">{RESULT[d.result]}</span>{/if}
-            {#if dirty}<span class="text-warn"> · มีการแก้ไขที่ยังไม่บันทึก</span>{/if}</span>
-        </div>
-        {#if editable && d.gaps?.length}<div class="qgaps">ก่อนส่งตรวจทาน: {d.gaps.join(' · ')}</div>{/if}
-        {#if d.status === 'review' && !d.can.review && d.inspectorCode === me?.empCode}<p class="mnote">รอหัวหน้า QC (ผู้อนุมัติ) ตรวจทาน — ผู้ตรวจอนุมัติใบของตนเองไม่ได้</p>{/if}
+      {#if err}<div class="merr m-4"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
+      {#if loading}
+        <div class="loadwrap !py-10"><span class="spin"></span></div>
+      {:else if !rows.length}
+        <div class="empty-state !py-12"><Icon name="clipboard-check" size={38} stroke={1.5} />
+          <p>{needle || fProduct ? 'ไม่พบใบตรวจที่ตรงกับคำค้น' : !list.length ? 'ยังไม่มีใบตรวจ — กด “บันทึกผลตรวจ” เพื่อเริ่ม Lot แรก' : tab === 'mine' ? 'ไม่มีงาน QC ที่รอคุณ' : 'ไม่มีใบตรวจในแท็บนี้'}</p></div>
+      {:else}
+        <table class="dtable">
+          <thead><tr><th>เลขที่</th><th>สินค้า · Lot</th><th class="c-who">ผู้ตรวจ</th><th class="c-due">วันที่ตรวจ</th><th>ผล</th><th>สถานะ</th></tr></thead>
+          <tbody>
+            {#each rows as x (x.id)}
+              <tr class:sel={d?.id === x.id} tabindex="0" on:click={() => openDetail(x.id)} on:keydown={(k) => k.key === 'Enter' && openDetail(x.id)}>
+                <td class="c-ref"><span class="ref">{x.refNo}</span>{#if x.parentRef}<span class="sub">ตรวจซ้ำจาก {x.parentRef}</span>{/if}</td>
+                <td class="c-title"><span class="t">{x.productName} · Lot {x.lot}</span><span class="s">{x.sourceName}{x.poNo ? ' · PO ' + x.poNo : ''}</span></td>
+                <td class="c-who">{x.inspectorName}</td>
+                <td class="c-due">{x.inspectDate}</td>
+                <td class="c-res">{#if x.result === 'pass' || x.result === 'fail'}<span class="rp r-{x.result}">{RESULT[x.result]}</span>{#if x.result === 'fail' && x.failItems}<span class="fi">{x.failItems}</span>{/if}{:else}<span class="mutx">ยังตรวจไม่ครบ</span>{/if}</td>
+                <td class="c-st"><span class="stp s-{x.status}">{STATUS[x.status]}</span>{#if taskKind[x.id]}<span class="me-dot" title="รอคุณดำเนินการ"></span>{/if}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+    </section>
 
-        <section class="sec">
-          <h2 class="!mb-2">ข้อมูลใบตรวจ</h2>
-          {#if editable}
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-              <div class="sgf"><label>สายการผลิต / แหล่งที่มา <em>*</em></label>
-                <select bind:value={hdr.sourceId} on:change={() => (dirty = true)}>
-                  {#each meta.sources.filter((x) => x.active || x.id === d.sourceId) as x}<option value={x.id}>{x.name}</option>{/each}
-                </select></div>
-              <div class="sgf"><label>Lot <em>*</em></label><input bind:value={hdr.lot} on:input={() => (dirty = true)} /></div>
-              <div class="sgf"><label>วันที่ตรวจ</label><input type="date" max={today()} bind:value={hdr.inspectDate} on:change={() => (dirty = true)} /></div>
-              <div class="sgf"><label>เลขที่ใบสั่งซื้อ / สั่งผลิต</label><input bind:value={hdr.poNo} on:input={() => (dirty = true)} /></div>
-              <div class="sgf"><label>จำนวนที่รับ/ตรวจ</label><input bind:value={hdr.qty} on:input={() => (dirty = true)} placeholder="เช่น 20 ขด" /></div>
-              <div class="sgf"><label>หมายเหตุ</label><input bind:value={hdr.note} on:input={() => (dirty = true)} /></div>
-            </div>
-          {:else}
-            <div class="det-info">
-              <div><b>แหล่งที่มา:</b> {d.sourceName}</div><div><b>วันที่ตรวจ:</b> {d.inspectDate}</div>
-              <div><b>ใบสั่งซื้อ/สั่งผลิต:</b> {d.poNo || '—'}</div><div><b>จำนวน:</b> {d.qty || '—'}</div>
-              {#if d.reviewerName}<div><b>ตรวจทาน:</b> {d.reviewerName} · {fmtWhen(d.reviewedAt)}</div>{/if}
-              {#if d.note}<div class="col-span-2"><b>หมายเหตุ:</b> {d.note}</div>{/if}
-            </div>
-          {/if}
-          {#if d.parentId}<p class="mnote">ตรวจซ้ำจาก <button class="lnk" on:click={() => openDetail(d.parentId)}>{d.parentRef}</button> — ผลของใบเดิมคงอยู่ครบ</p>{/if}
-          {#if d.children?.length}<p class="mnote">ใบตรวจซ้ำ: {#each d.children as ch, i}{i ? ', ' : ''}<button class="lnk" on:click={() => openDetail(ch.id)}>{ch.refNo}</button> ({STATUS[ch.status]}{ch.result !== 'incomplete' ? ' · ' + RESULT[ch.result] : ''}){/each}</p>{/if}
-        </section>
-
-        <h3 class="rd-sub">หัวข้อตรวจ — สุ่ม {meta.samples} ตัวอย่าง บันทึกแยกตามตัวอย่าง</h3>
-        {#each prod?.items || [] as it (it.key)}
-          {@const lv = live_[it.key] || { per: [], item: '' }}
-          <section class="qitem {lv.item === 'fail' ? 'is-fail' : lv.item === 'pass' ? 'is-pass' : ''}">
-            <div class="qi-h">
-              <b>{it.label}</b>
-              <span class="mut text-[12px]">เกณฑ์: {it.criteria || '—'}</span>
-              {#if it.pending}<span class="qpend">รอยืนยันเกณฑ์ก่อนใช้งานจริง</span>{/if}
-              <span class="flex-1"></span>
-              {#if lv.item === 'error'}<span class="status-badge s-overdue">ค่าไม่ถูกต้อง</span>
-              {:else if lv.item}<span class="res-badge r-{lv.item}">{RESULT[lv.item]}</span>
-              {:else}<span class="mut text-[12px]">ยังไม่ได้ตรวจ</span>{/if}
-            </div>
-            {#if it.kind === 'diameter'}
-              <div class="sgf !mb-1.5"><label>ขนาดที่กำหนด (มม.)</label>
-                <div class="seg flex-wrap">{#each it.sizes as z}<button disabled={!editable} class={rows[rk(it.key, 1)]?.spec === z ? 'on' : ''} on:click={() => setSpecAll(it.key, z)}>{z}</button>{/each}</div>
-              </div>
-            {/if}
-            <div class="qsamples">
-              {#each SAMPLES() as n}
-                {@const r = rows[rk(it.key, n)]}
-                {@const res = lv.per[n - 1]}
-                <div class="qs">
-                  <div class="qs-h">ตัวอย่างที่ {n}
-                    {#if res === 'error'}<span class="text-danger text-[12px]">ค่าไม่ถูกต้อง</span>{:else if res}<span class="res-badge r-{res}">{RESULT[res]}</span>{:else}<span class="mut text-[12px]">ยังไม่ได้ตรวจ</span>{/if}
-                  </div>
-                  {#if r}
-                    {#if it.kind === 'diameter'}
-                      <div class="sgf"><label>ค่าที่วัดจริง (มม.)</label><input inputmode="decimal" disabled={!editable} bind:value={rows[rk(it.key, n)].value} on:input={touch} placeholder={r.spec ? `${r.spec} ± ${it.tol}` : 'เลือกขนาดก่อน'} /></div>
-                    {:else if it.kind === 'weight'}
-                      <div class="grid grid-cols-2 gap-2">
-                        <div class="sgf"><label>น้ำหนักที่กำหนด (กก.)</label><input inputmode="decimal" disabled={!editable} bind:value={rows[rk(it.key, n)].spec} on:input={touch} /></div>
-                        <div class="sgf"><label>น้ำหนักจริง (กก.)</label><input inputmode="decimal" disabled={!editable} bind:value={rows[rk(it.key, n)].value} on:input={touch} /></div>
-                      </div>
-                      {#if res === 'pass' || res === 'fail'}<div class="mut text-[12px] -mt-1 mb-1">{res === 'pass' ? 'ครบ' : 'ไม่ครบ'} (± {it.tol} กก.)</div>{/if}
-                    {:else if it.kind === 'choice'}
-                      <div class="seg flex-wrap mb-1.5">{#each it.options as o}<button disabled={!editable} class={r.choice === o ? 'on' : ''} on:click={() => setChoice(it.key, n, o)}>{o}</button>{/each}</div>
-                    {:else if it.kind === 'zinc'}
-                      <div class="grid grid-cols-2 gap-2">
-                        <div class="sgf"><label>ค่าที่วัด</label><input inputmode="decimal" disabled={!editable} bind:value={rows[rk(it.key, n)].value} on:input={touch} /></div>
-                        <div class="sgf"><label>หน่วย</label><select disabled={!editable} bind:value={rows[rk(it.key, n)].choice} on:change={touch}><option value="">—</option>{#each it.options as o}<option value={o}>{o}</option>{/each}</select></div>
-                      </div>
-                    {/if}
-                    {#if it.textLabel}<div class="sgf"><label>{it.textLabel}</label><input disabled={!editable} bind:value={rows[rk(it.key, n)].text} on:input={touch} /></div>{/if}
-                    {#if manualKind(it)}
-                      <div class="sgf"><label>ผู้ตรวจตัดสิน</label>
-                        <div class="seg">{#each [['pass', 'ผ่าน'], ['fail', 'ไม่ผ่าน']] as [k, l]}<button disabled={!editable} class={r.manual === k ? 'on r-' + k : ''} on:click={() => setManual(it.key, n, k)}>{l}</button>{/each}</div>
-                      </div>
-                    {/if}
-                    <div class="sgf"><label>หมายเหตุ{res === 'fail' ? ' *' : ''}</label><input disabled={!editable} bind:value={rows[rk(it.key, n)].note} on:input={touch} placeholder={res === 'fail' ? 'ไม่ผ่านต้องระบุหมายเหตุ' : ''} /></div>
-                  {/if}
-                  <div class="qfiles">
-                    {#each filesOf(it.key, n) as f (f.id)}
-                      <div class="qf">
-                        <a href={qcFileUrl(f.id)} target="_blank" rel="noopener" title={f.filename}>
-                          {#if isImg(f)}<img src={qcFileUrl(f.id)} alt={f.filename} />{:else}<span class="qf-doc"><Icon name="file-text" size={20} /></span>{/if}
-                        </a>
-                        {#if editable}<button class="qf-x" title="ลบ" on:click={() => removeFile(f)}><Icon name="x" size={12} /></button>{/if}
-                      </div>
-                    {/each}
-                    {#if editable}
-                      <label class="qf-add" title="แนบรูปหลักฐาน"><Icon name="image" size={18} /><input type="file" accept="image/*,.pdf" capture="environment" multiple hidden on:change={(e) => upload(e, it.key, n)} /></label>
-                    {/if}
-                  </div>
-                </div>
+    {#if mode === 'settings' && meta}
+      <QcSettings {meta} on:meta={(e) => (meta = e.detail)} on:close={closePanel} />
+    {:else if mode === 'create' && c}
+      <aside class="dpanel" aria-label="บันทึกผลตรวจใหม่">
+        <header class="dp-h">
+          <div class="min-w-0 flex-1"><h2>บันทึกผลตรวจ Lot ใหม่</h2><p>ผู้ตรวจ: {me?.name} · เลขที่ใบออกให้ตอนส่งตรวจทาน</p></div>
+          <button class="ibtn" aria-label="ปิด" on:click={closePanel}><Icon name="x" size={18} /></button>
+        </header>
+        <div class="dp-body">
+          <div class="fld"><span class="fl">สินค้า <em>*</em></span>
+            <div class="pick">
+              {#each products as p}
+                <button class:on={c.product === p.key} on:click={() => (c.product = p.key)}><b>{p.name}</b><span>{p.formCode} · {p.items.length} หัวข้อ</span></button>
               {/each}
             </div>
-          </section>
-        {/each}
+          </div>
+          <label class="fld"><span class="fl">เลข Lot <em>*</em></span><input bind:this={lotEl} bind:value={c.lot} on:input={() => (lotErr = '')} aria-invalid={!!lotErr} placeholder="เช่น W2611-01" />{#if lotErr}<span class="ferr">{lotErr}</span>{/if}</label>
+          <div class="fgrid">
+            <label class="fld"><span class="fl">สายการผลิต / แหล่งที่มา <em>*</em></span>
+              <select bind:value={c.sourceId} on:change={() => (srcErr = '')} aria-invalid={!!srcErr}>
+                {#if !activeSources.length}<option value={0}>— ยังไม่มี (ตั้งค่า) —</option>{/if}
+                {#each activeSources as x}<option value={x.id}>{x.name}</option>{/each}
+              </select>{#if srcErr}<span class="ferr">{srcErr}</span>{/if}</label>
+            <label class="fld"><span class="fl">วันที่ตรวจ</span><input type="date" max={today()} bind:value={c.inspectDate} /></label>
+          </div>
+          <button class="more-tg" on:click={() => (cMore = !cMore)}><Icon name={cMore ? 'chevron-up' : 'chevron-down'} size={15} /> {cMore ? 'ซ่อนข้อมูลเพิ่มเติม' : 'ข้อมูลเพิ่มเติม (ใบสั่งซื้อ จำนวน หมายเหตุ)'}</button>
+          {#if cMore}
+            <div class="fgrid">
+              <label class="fld"><span class="fl">เลขที่ใบสั่งซื้อ / สั่งผลิต</span><input bind:value={c.poNo} /></label>
+              <label class="fld"><span class="fl">จำนวนที่รับ/ตรวจ</span><input bind:value={c.qty} placeholder="เช่น 20 ขด" /></label>
+            </div>
+            <label class="fld"><span class="fl">หมายเหตุ</span><input bind:value={c.note} /></label>
+          {/if}
+          <p class="fh">สร้างแล้วกรอกผลตรวจ {meta?.samples || 2} ตัวอย่างต่อหัวข้อได้ทันทีในแผงนี้</p>
+          {#if cErr}<div class="merr">{cErr}</div>{/if}
+        </div>
+        <footer class="dp-f">
+          <button class="btn-sec" on:click={closePanel}>ยกเลิก</button>
+          <button class="btn-pri" disabled={busy} on:click={create}>{busy ? 'กำลังสร้าง…' : 'สร้างและเริ่มกรอกผล'}</button>
+        </footer>
+      </aside>
+    {:else if mode === 'view' && d}
+      <aside class="dpanel" aria-label="ใบตรวจ {d.refNo}">
+        <header class="dp-h">
+          <div class="min-w-0 flex-1">
+            <div class="dp-ref">{d.refNo} <span class="stp s-{d.status}">{STATUS[d.status]}</span>{#if d.result === 'pass' || d.result === 'fail'}<span class="rp r-{d.result}">{RESULT[d.result]}</span>{/if}</div>
+            <h2>{d.productName} · Lot {d.lot}</h2>
+            <p>{d.formCode} {d.formRev} · ผู้ตรวจ {d.inspectorName} · {fmtWhen(d.createdAt)}</p>
+          </div>
+          <button class="ibtn" aria-label="ปิด" on:click={closePanel}><Icon name="x" size={18} /></button>
+        </header>
 
-        {#if d.history?.length}
-          <h3 class="rd-sub">ประวัติ</h3>
-          <table class="chg-table"><thead><tr><th>เมื่อ</th><th>ผู้ดำเนินการ</th><th>การดำเนินการ</th><th>รายละเอียด</th></tr></thead>
-            <tbody>{#each [...d.history].reverse() as h}<tr><td class="nowrap">{fmtWhen(h.at)}</td><td>{h.actorName}</td><td>{EVENT[h.event] || h.event}</td><td>{h.note || '—'}</td></tr>{/each}</tbody></table>
+        <div class="dp-body">
+          {#if d.status !== 'cancelled'}
+            <ol class="flow f3">
+              {#each STEPS as l, i}
+                <li class:done={stepIdx > i} class:cur={stepIdx === i}><span class="fn">{#if stepIdx > i}<Icon name="check" size={13} />{:else}{i + 1}{/if}</span>{l}</li>
+              {/each}
+            </ol>
+          {/if}
+
+          {#if msg}<div class="save-ok">{msg}</div>{/if}
+
+          <div class="nextbox t-{next.tone}">
+            <div class="nb-l">{next.tone === 'ok' ? 'เสร็จสิ้น' : next.tone === 'act' ? 'ขั้นถัดไปของคุณ' : 'สถานะ'}</div>
+            <div class="nb-t">{next.text}</div>
+            {#if d.status === 'returned' && d.reviewComment}<div class="nb-warn">ส่งกลับโดย {d.reviewerName}: {d.reviewComment}</div>{/if}
+            {#if ask}
+              <div class="nb-ask">{ASK[ask](d)}</div>
+              <div class="flex gap-2 flex-wrap">
+                <button class="btn-pri" disabled={busy} on:click={doAsk}><Icon name="check" size={15} /> ยืนยัน</button>
+                <button class="btn-sec" on:click={() => (ask = '')}>ไม่ใช่ตอนนี้</button>
+              </div>
+            {:else if next.submit}
+              <button class="btn-pri" disabled={busy} on:click={askSubmit}><Icon name="send" size={15} /> {dirty ? 'บันทึกและส่งตรวจทาน' : 'ส่งตรวจทาน'}</button>
+            {:else if next.review}
+              <div class="flex gap-2 flex-wrap">
+                <button class="btn-pri" disabled={busy} on:click={() => (ask = 'approve')}><Icon name="check" size={15} /> อนุมัติ</button>
+                <button class="btn-sec danger" disabled={busy} on:click={() => (deciding = 'return')}>ส่งกลับแก้ไข</button>
+              </div>
+            {:else if next.retest}
+              <button class="btn-pri" disabled={busy} on:click={() => (ask = 'retest')}><Icon name="rotate-ccw" size={15} /> เปิดใบตรวจซ้ำ</button>
+            {/if}
+          </div>
+          {#if dErr}<div class="merr">{dErr}</div>{/if}
+
+          <details class="dsec" open>
+            <summary>ผลตรวจ <span class="gap-n g-plain">{doneN}/{prod?.items.length || 0} หัวข้อ</span></summary>
+            <div class="chips">
+              {#each prod?.items || [] as it (it.key)}
+                {@const r = liveRes[it.key]?.item}
+                <button class="chip c-{r || 'none'}" on:click={() => jump(it.key)}>{it.label}</button>
+              {/each}
+            </div>
+            {#each prod?.items || [] as it (it.key)}
+              {@const lv = liveRes[it.key] || { per: [], item: '' }}
+              <div class="qi {lv.item === 'fail' ? 'is-fail' : lv.item === 'pass' ? 'is-pass' : ''}" id="qi-{it.key}">
+                <div class="qi-h">
+                  <div class="min-w-0 flex-1"><b>{it.label}</b><span class="crit">เกณฑ์: {it.criteria || '—'}</span>
+                    {#if it.pending}<span class="pend">รอยืนยันเกณฑ์ก่อนใช้งานจริง</span>{/if}</div>
+                  {#if lv.item === 'error'}<span class="rp r-fail">ค่าไม่ถูกต้อง</span>{:else if lv.item}<span class="rp r-{lv.item}">{RESULT[lv.item]}</span>{:else}<span class="mutx">ยังไม่ครบ</span>{/if}
+                </div>
+                {#if it.kind === 'diameter'}
+                  <div class="fld"><span class="fl">ขนาดที่กำหนด (มม.)</span>
+                    <div class="seg flex-wrap">{#each it.sizes as z}<button disabled={!editable} class:on={sm[rk(it.key, 1)]?.spec === z} on:click={() => setSpecAll(it.key, z)}>{z}</button>{/each}</div>
+                  </div>
+                {/if}
+                <div class="smp">
+                  {#each SAMPLES() as n}
+                    {@const r = sm[rk(it.key, n)]}
+                    {@const res = lv.per[n - 1]}
+                    <div class="sp">
+                      <div class="sp-h"><span>ตัวอย่าง {n}</span>
+                        {#if res === 'error'}<span class="rp r-fail">ค่าไม่ถูกต้อง</span>{:else if res}<span class="rp r-{res}">{RESULT[res]}</span>{/if}</div>
+                      {#if r}
+                        {#if it.kind === 'diameter'}
+                          <label class="fld"><span class="fl">ค่าที่วัดจริง (มม.)</span><input inputmode="decimal" disabled={!editable} bind:value={sm[rk(it.key, n)].value} on:input={touch} placeholder={r.spec ? `${r.spec} ± ${it.tol}` : 'เลือกขนาดก่อน'} /></label>
+                        {:else if it.kind === 'weight'}
+                          <label class="fld"><span class="fl">น้ำหนักที่กำหนด (กก.)</span><input inputmode="decimal" disabled={!editable} bind:value={sm[rk(it.key, n)].spec} on:input={touch} /></label>
+                          <label class="fld"><span class="fl">น้ำหนักจริง (กก.){#if res === 'pass' || res === 'fail'} · {res === 'pass' ? 'ครบ' : 'ไม่ครบ'} (± {it.tol}){/if}</span><input inputmode="decimal" disabled={!editable} bind:value={sm[rk(it.key, n)].value} on:input={touch} /></label>
+                        {:else if it.kind === 'choice'}
+                          <div class="seg flex-wrap">{#each it.options as o}<button disabled={!editable} class:on={r.choice === o} on:click={() => setChoice(it.key, n, o)}>{o}</button>{/each}</div>
+                        {:else if it.kind === 'zinc'}
+                          <div class="two">
+                            <label class="fld"><span class="fl">ค่าที่วัด</span><input inputmode="decimal" disabled={!editable} bind:value={sm[rk(it.key, n)].value} on:input={touch} /></label>
+                            <label class="fld"><span class="fl">หน่วย</span><select disabled={!editable} bind:value={sm[rk(it.key, n)].choice} on:change={touch}><option value="">—</option>{#each it.options as o}<option value={o}>{o}</option>{/each}</select></label>
+                          </div>
+                        {/if}
+                        {#if it.textLabel}<label class="fld"><span class="fl">{it.textLabel}</span><input disabled={!editable} bind:value={sm[rk(it.key, n)].text} on:input={touch} /></label>{/if}
+                        {#if manualKind(it)}
+                          <div class="fld"><span class="fl">ผู้ตรวจตัดสิน</span>
+                            <div class="pf">{#each [['pass', 'ผ่าน'], ['fail', 'ไม่ผ่าน']] as [k, l]}<button disabled={!editable} class="pf-{k}" class:on={r.manual === k} on:click={() => setManual(it.key, n, k)}>{l}</button>{/each}</div>
+                          </div>
+                        {/if}
+                        <label class="fld"><span class="fl">หมายเหตุ{#if res === 'fail'} <em>*</em>{/if}</span><input disabled={!editable} bind:value={sm[rk(it.key, n)].note} on:input={touch} placeholder={res === 'fail' ? 'ไม่ผ่านต้องระบุหมายเหตุ' : ''} /></label>
+                      {/if}
+                      {#if editable || filesOf(it.key, n).length}
+                        <div class="files">
+                          {#each filesOf(it.key, n) as f (f.id)}
+                            <div class="fthumb">
+                              <a href={qcFileUrl(f.id)} target="_blank" rel="noopener" title={f.filename}>
+                                {#if isImg(f)}<img src={qcFileUrl(f.id)} alt={f.filename} />{:else}<span class="fdoc"><Icon name="file-text" size={20} /></span>{/if}
+                              </a>
+                              {#if editable}<button class="fx" aria-label="ลบไฟล์ {f.filename}" on:click={() => removeFile(f)}><Icon name="x" size={12} /></button>{/if}
+                            </div>
+                          {/each}
+                          {#if editable}
+                            <label class="fadd" title="แนบรูปหลักฐาน"><Icon name="image" size={18} /><span>รูป</span><input type="file" accept="image/*,.pdf" capture="environment" multiple hidden on:change={(e) => upload(e, it.key, n)} /></label>
+                          {/if}
+                        </div>
+                      {/if}
+                    </div>
+                  {/each}
+                </div>
+              </div>
+            {/each}
+          </details>
+
+          <details class="dsec">
+            <summary>ข้อมูล Lot</summary>
+            {#if editable}
+              <div class="fgrid">
+                <label class="fld"><span class="fl">เลข Lot <em>*</em></span><input bind:value={hdr.lot} on:input={() => (dirty = true)} /></label>
+                <label class="fld"><span class="fl">วันที่ตรวจ</span><input type="date" max={today()} bind:value={hdr.inspectDate} on:change={() => (dirty = true)} /></label>
+              </div>
+              <label class="fld"><span class="fl">สายการผลิต / แหล่งที่มา <em>*</em></span>
+                <select bind:value={hdr.sourceId} on:change={() => (dirty = true)}>
+                  {#each meta.sources.filter((x) => x.active || x.id === d.sourceId) as x}<option value={x.id}>{x.name}</option>{/each}
+                </select></label>
+              <div class="fgrid">
+                <label class="fld"><span class="fl">ใบสั่งซื้อ / สั่งผลิต</span><input bind:value={hdr.poNo} on:input={() => (dirty = true)} /></label>
+                <label class="fld"><span class="fl">จำนวนที่รับ/ตรวจ</span><input bind:value={hdr.qty} on:input={() => (dirty = true)} placeholder="เช่น 20 ขด" /></label>
+              </div>
+              <label class="fld"><span class="fl">หมายเหตุ</span><input bind:value={hdr.note} on:input={() => (dirty = true)} /></label>
+            {:else}
+              <dl class="kv">
+                <dt>แหล่งที่มา</dt><dd>{d.sourceName}</dd>
+                <dt>วันที่ตรวจ</dt><dd>{d.inspectDate}</dd>
+                <dt>ใบสั่งซื้อ/สั่งผลิต</dt><dd>{d.poNo || '—'}</dd>
+                <dt>จำนวน</dt><dd>{d.qty || '—'}</dd>
+                {#if d.reviewerName}<dt>ตรวจทาน</dt><dd>{d.reviewerName} · {fmtWhen(d.reviewedAt)}</dd>{/if}
+                {#if d.note}<dt>หมายเหตุ</dt><dd>{d.note}</dd>{/if}
+              </dl>
+            {/if}
+            {#if d.parentId}<p class="fh mt-2">ตรวจซ้ำจาก <button class="lnk" on:click={() => openDetail(d.parentId)}>{d.parentRef}</button> — ผลของใบเดิมคงอยู่ครบ</p>{/if}
+            {#if d.children?.length}<p class="fh mt-2">ใบตรวจซ้ำ: {#each d.children as ch, i}{i ? ', ' : ''}<button class="lnk" on:click={() => openDetail(ch.id)}>{ch.refNo}</button> ({STATUS[ch.status]}{ch.result !== 'incomplete' ? ' · ' + RESULT[ch.result] : ''}){/each}</p>{/if}
+          </details>
+
+          {#if d.history?.length}
+            <details class="dsec">
+              <summary>ประวัติ ({d.history.length})</summary>
+              <ul class="hist">
+                {#each [...d.history].reverse() as h}<li><span class="h-when">{fmtWhen(h.at)}</span><span><b>{h.actorName}</b> {EVENT[h.event] || h.event}{#if h.note} · {h.note}{/if}</span></li>{/each}
+              </ul>
+            </details>
+          {/if}
+
+          {#if d.can?.cancel}<button class="link-danger" on:click={() => (deciding = 'cancel')}>ยกเลิกใบตรวจนี้</button>{/if}
+        </div>
+
+        {#if editable}
+          <footer class="dp-f">
+            {#if dirty}<span class="dp-dirty">มีผลที่ยังไม่บันทึก</span>{/if}
+            <button class="btn-sec" disabled={!dirty || busy} on:click={() => setDetail(d)}>ยกเลิกการแก้ไข</button>
+            <button class="btn-pri" disabled={!dirty || busy} on:click={() => save()}><Icon name="save" size={15} /> {busy ? 'กำลังบันทึก…' : 'บันทึกผล'}</button>
+          </footer>
         {/if}
-      </div>
-    </div>
+      </aside>
+    {/if}
   </div>
-{/if}
+</div>
+{#if mode}<div class="dp-shade" on:click={closePanel} aria-hidden="true"></div>{/if}
 
-{#if c}
-  <div class="sgbg" on:mousedown|self={() => (c = null)}>
-    <div class="sgbox wide">
-      <h3>สร้างใบตรวจ QC</h3>
-      <div class="sgf"><label>ประเภทสินค้า <em>*</em></label>
-        <div class="seg flex-wrap">{#each products as p}<button class={c.product === p.key ? 'on' : ''} on:click={() => (c.product = p.key)}>{p.name}</button>{/each}</div>
-        {#if prodByKey[c.product]}<div class="mut text-[12px] mt-1">ใช้แบบฟอร์ม {prodByKey[c.product].formCode} {prodByKey[c.product].formName} · {prodByKey[c.product].items.length} หัวข้อ × {meta.samples} ตัวอย่าง</div>{/if}
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div class="sgf"><label>สายการผลิต / แหล่งที่มา <em>*</em></label>
-          <select bind:value={c.sourceId}>{#each activeSources as x}<option value={x.id}>{x.name}</option>{/each}</select></div>
-        <div class="sgf"><label>Lot <em>*</em></label><input bind:value={c.lot} placeholder="เช่น W2611-01" /></div>
-        <div class="sgf"><label>วันที่ตรวจ</label><input type="date" max={today()} bind:value={c.inspectDate} /></div>
-        <div class="sgf"><label>เลขที่ใบสั่งซื้อ / สั่งผลิต</label><input bind:value={c.poNo} /></div>
-        <div class="sgf"><label>จำนวนที่รับ/ตรวจ</label><input bind:value={c.qty} placeholder="เช่น 20 ขด" /></div>
-        <div class="sgf"><label>หมายเหตุ</label><input bind:value={c.note} /></div>
-      </div>
-      {#if cErr}<div class="merr">{cErr}</div>{/if}
-      <div class="sgact"><button class="mbtn gh" on:click={() => (c = null)}>ยกเลิก</button><button class="mbtn accent" disabled={busy} on:click={create}>{busy ? 'กำลังสร้าง…' : 'สร้างและเริ่มบันทึกผล'}</button></div>
-    </div>
-  </div>
-{/if}
-
-{#if showSet}
-  <div class="sgbg" on:mousedown|self={() => (showSet = false)}>
-    <div class="sgbox wide">
-      <h3>ตั้งค่า QC</h3>
-      <section class="sec !mb-3">
-        <h2 class="!mb-1 !text-[13.5px]">แบบฟอร์มที่ใช้ต่อประเภทสินค้า</h2>
-        <p class="mnote !mt-0">รอยืนยันกับผู้ควบคุมเอกสาร — มีผลกับใบตรวจที่สร้างใหม่เท่านั้น (ใบเดิมเก็บรหัสและ Rev. ณ เวลาสร้าง)</p>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {#each products as p}
-            <div class="sgf"><label>{p.name}</label><select bind:value={forms[p.key]}>{#each meta.forms as f}<option value={f.code}>{f.code} {f.name}</option>{/each}</select></div>
-          {/each}
-        </div>
-        <div class="sgact !justify-start"><button class="mbtn accent" on:click={saveForms}>บันทึกแบบฟอร์ม</button></div>
-      </section>
-      <section class="sec !mb-2">
-        <h2 class="!mb-1 !text-[13.5px]">สายการผลิต / แหล่งที่มา</h2>
-        <p class="mnote !mt-0">ผูกกับทะเบียนผู้ขายเพื่อใช้ประเมินผู้ขายภายหลัง · ปิดใช้งานแทนการลบ เพื่อให้ใบตรวจเดิมอ้างถึงได้</p>
-        <table class="chg-table">
-          <thead><tr><th>ชื่อ</th><th>ผู้ขายในทะเบียน</th><th>ใช้งาน</th></tr></thead>
-          <tbody>{#each meta.sources as x (x.id)}
-            <tr class={x.active ? '' : 'opacity-60'}>
-              <td>{x.name}</td>
-              <td><select class="qsel" value={x.supplierId} on:change={(e) => updSource(x, { supplierId: Number(e.target.value) })}>
-                <option value={0}>— ไม่ผูก (ภายในบริษัท) —</option>{#each meta.suppliers as p}<option value={p.id}>{p.code} {p.name}</option>{/each}</select></td>
-              <td><input type="checkbox" checked={x.active} on:change={(e) => updSource(x, { active: e.target.checked })} /></td>
-            </tr>{/each}</tbody>
-        </table>
-        <div class="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-2 mt-2 items-end">
-          <div class="sgf !mb-0"><label>เพิ่มแหล่งที่มาใหม่</label><input bind:value={newSrc.name} placeholder="ชื่อโรงงาน/ผู้ขาย" /></div>
-          <div class="sgf !mb-0"><label>ผูกผู้ขาย</label><select bind:value={newSrc.supplierId}><option value={0}>{srcMatch ? `อัตโนมัติ: ${srcMatch.code} ${srcMatch.name}` : '— ไม่ผูก —'}</option>{#each meta.suppliers as p}<option value={p.id}>{p.code} {p.name}</option>{/each}</select></div>
-          <button class="mbtn accent" disabled={!newSrc.name.trim()} on:click={addSource}>เพิ่ม</button>
-        </div>
-        {#if srcMatch}<p class="mnote">พบผู้ขายชื่อเดียวกันในทะเบียน ({srcMatch.code}) — ระบบจะผูกให้อัตโนมัติ ไม่สร้างรายการซ้ำ</p>{/if}
-      </section>
-      {#if setErr}<div class="merr">{setErr}</div>{/if}
-      <div class="sgact"><button class="mbtn gh" on:click={() => (showSet = false)}>ปิด</button></div>
-    </div>
-  </div>
+{#if deciding && d}
+  <DecisionDialog title={deciding === 'return' ? 'ส่งกลับให้ผู้ตรวจแก้ไข' : 'ยกเลิกใบตรวจ'} message="{d.refNo} · {d.productName} Lot {d.lot}" {me}
+    commentLabel={deciding === 'return' ? 'เหตุผล / สิ่งที่ต้องแก้ไข' : 'เหตุผลที่ยกเลิก (ใบที่มีเลขแล้วจะยังอยู่ในระบบ)'} commentRequired withPin={false}
+    confirmLabel={deciding === 'return' ? 'ส่งกลับ' : 'ยกเลิกใบตรวจ'} danger on:confirm={onDecide} on:cancel={() => (deciding = '')} />
 {/if}
 
 <style>
-  .qtabs { display: flex; align-items: center; gap: 6px; margin: 4px 0 14px; border-bottom: 1px solid var(--line, #e5e7eb); flex-wrap: wrap; }
-  .qtabs > button:not(.mbtn) { padding: 8px 16px; font-weight: 600; font-size: 14px; color: var(--mut, #6b7280); border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; }
-  .qtabs > button.on { color: var(--brand, #1f3a68); border-bottom-color: var(--brand, #1f3a68); }
-  .qtabs .mbtn { margin-bottom: 6px; }
-  .qn { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #f59e0b; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
-  .qcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
-  .qcard { text-align: left; background: var(--card, #fff); border: 1px solid var(--line, #e5e7eb); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow .15s, border-color .15s; }
-  .qcard:hover { border-color: var(--brand, #1f3a68); box-shadow: 0 2px 10px rgba(0,0,0,.06); }
-  .qc-h { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-  .qc-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .qc-nums > div { display: flex; flex-direction: column; }
-  .qc-nums b { font-size: 26px; line-height: 1.1; }
-  .qc-nums span { font-size: 12px; color: var(--mut, #6b7280); }
-  .qtask { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  .qtask button { width: 100%; text-align: left; padding: 8px 10px; border: 1px solid var(--line, #e5e7eb); border-radius: 8px; background: none; font-size: 13.5px; }
-  .qtask button:hover { background: rgba(31,58,104,.05); }
-  .qsel { padding: 7px 10px; border: 1px solid var(--line, #e5e7eb); border-radius: 8px; font-size: 13.5px; background: var(--card, #fff); max-width: 100%; }
-  .qgaps { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 10px; }
-  .qitem { border: 1px solid var(--line, #e5e7eb); border-left-width: 4px; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
-  .qitem.is-pass { border-left-color: #16a34a; }
-  .qitem.is-fail { border-left-color: #dc2626; background: rgba(220,38,38,.03); }
-  .qi-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-  .qpend { font-size: 11.5px; padding: 1px 8px; border-radius: 10px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
-  .qsamples { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
-  .qs { border: 1px dashed var(--line, #e5e7eb); border-radius: 8px; padding: 8px 10px; }
-  .qs-h { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
-  .qfiles { display: flex; gap: 6px; flex-wrap: wrap; }
-  .qf { position: relative; width: 56px; height: 56px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line, #e5e7eb); }
-  .qf img { width: 100%; height: 100%; object-fit: cover; }
-  .qf-doc { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: var(--mut, #6b7280); }
-  .qf-x { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 9px; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; }
-  .qf-add { width: 56px; height: 56px; border-radius: 6px; border: 1px dashed var(--mut, #9ca3af); display: flex; align-items: center; justify-content: center; color: var(--mut, #6b7280); cursor: pointer; }
-  .qf-add:hover { border-color: var(--brand, #1f3a68); color: var(--brand, #1f3a68); }
-  .lnk { color: var(--brand, #1f3a68); text-decoration: underline; background: none; padding: 0; }
+  @media (min-width: 1200px) { .split.qc-split.has-panel { grid-template-columns: minmax(0, 1fr) 540px; } }
+  @media (max-width: 1199px) { .qc-split .dpanel { width: min(600px, 100%); } }
+  .flow.f3 { grid-template-columns: repeat(3, 1fr); }
+  .stp.s-draft { background: #E8EEF8; color: var(--brand); }
+  .stp.s-review { background: #EEE9FB; color: #5B3FB0; }
+  .stp.s-returned { background: #FDF3E1; color: var(--warn); }
+  .stp.s-approved { background: #E5F5EC; color: var(--ok); }
+  .stp.s-cancelled { background: var(--canvas); color: var(--faint); text-decoration: line-through; }
+  .rp { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .rp.r-pass { background: #E5F5EC; color: var(--ok); }
+  .rp.r-fail { background: #FDECEA; color: var(--danger); }
+  .mutx { font-size: 12.5px; color: var(--faint); white-space: nowrap; }
+  .dtable .sub { display: block; font-size: 12px; color: var(--mut); margin-top: 2px; }
+  .dtable .c-res .fi { display: block; font-size: 12px; color: var(--danger); margin-top: 3px; max-width: 200px; }
+  .dtable .c-st { white-space: nowrap; }
+  .me-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: 6px; vertical-align: middle; }
+  .split.has-panel .dtable .c-due { display: none; }
+  @media (max-width: 1199px) { .split.has-panel .dtable .c-due { display: table-cell; } }
+  @media (max-width: 760px) {
+    .dtable .c-res { grid-column: 1 / 3; }
+    .split.has-panel .dtable .c-due { display: block; }
+    .kc-ic { display: none; }
+  }
+
+  .nb-ask { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .g-plain { background: var(--canvas); color: var(--mut); }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
+  .kv dt { color: var(--mut); }
+  .kv dd { margin: 0; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+  .lnk { color: var(--brand); text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+
+  .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .pick button { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; cursor: pointer; min-width: 0; }
+  .pick button b { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .pick button span { font-size: 12px; color: var(--mut); }
+  .pick button.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-light); background: #F5F8FD; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chip { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 12.5px; color: var(--mut); cursor: pointer; }
+  .chip.c-pass { background: #E5F5EC; border-color: #C3E6D2; color: var(--ok); }
+  .chip.c-fail, .chip.c-error { background: #FDECEA; border-color: #F5C2BC; color: var(--danger); }
+  .qi { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 10px; padding: 10px 12px; scroll-margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .qi + .qi { margin-top: 10px; }
+  .qi.is-pass { border-left-color: var(--ok); }
+  .qi.is-fail { border-left-color: var(--danger); background: #FFFAFA; }
+  .qi-h { display: flex; gap: 10px; align-items: flex-start; }
+  .qi-h b { display: block; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  .crit { display: block; font-size: 12.5px; color: var(--mut); margin-top: 2px; }
+  .pend { display: inline-block; margin-top: 4px; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: #FDF3E1; color: var(--warn); }
+  .smp { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+  .sp { border: 1px dashed var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .sp-h { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .seg button:disabled { cursor: default; opacity: .85; }
+  .pf { display: flex; gap: 6px; }
+  .pf button { flex: 1; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 14px; color: var(--mut); cursor: pointer; }
+  .pf button:disabled { cursor: default; }
+  .pf .pf-pass.on { background: #E5F5EC; border-color: var(--ok); color: var(--ok); font-weight: 600; }
+  .pf .pf-fail.on { background: #FDECEA; border-color: var(--danger); color: var(--danger); font-weight: 600; }
+  .files { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fthumb { position: relative; width: 56px; height: 56px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .fthumb img { width: 100%; height: 100%; object-fit: cover; }
+  .fdoc { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; color: var(--mut); }
+  .fx { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 9px; border: 0; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .fadd { width: 56px; height: 56px; border-radius: 8px; border: 1px dashed var(--faint); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--mut); cursor: pointer; font-size: 11px; }
+  .fadd:hover { border-color: var(--brand); color: var(--brand); }
 </style>

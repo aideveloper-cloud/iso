@@ -99,36 +99,40 @@
   function openVersion(v) { tab = 'doc'; load(v === latestVer ? null : v) }
 </script>
 
-<div class="mbg" on:mousedown|self={close}>
-  <div class="mbox wide">
-    <header class="mhead">
+<div class="mbg dv-bg" on:mousedown|self={close}>
+  <div class="mbox wide dv" role="dialog" aria-label={file.name}>
+    <header class="mhead dv-h">
       <div class="mt">
-        <b>{file.name}</b>
-        {#if content?.version && isLatest}<span class="status-active">Active</span>{/if}
-        <div class="msub">
-          {fileKind(fileExt(file)).label}{#if file.size} · {(file.size / 1024).toFixed(0)} KB{/if}
+        <div class="dv-ref"><span class="dv-code">{fileKind(fileExt(file)).label}{#if file.size} · {(file.size / 1024).toFixed(0)} KB{/if}</span>
+          {#if content?.version && isLatest}<span class="dv-st ok">ใช้งาน</span>{/if}
           {#if shownVer}
-            {#if isLatest}<span class="ver-badge latest inline-flex items-center gap-1 ml-1"><Icon name="circle-check" size={12} /> เวอร์ชันล่าสุด #{shownVer}</span>
-            {:else}<span class="ver-badge old inline-flex items-center gap-1 ml-1"><Icon name="alert-triangle" size={12} /> เวอร์ชันเก่า #{shownVer} · ล่าสุด #{latestVer}</span>{/if}
+            {#if isLatest}<span class="dv-ver">ฉบับล่าสุด #{shownVer}</span>
+            {:else}<span class="dv-ver old"><Icon name="alert-triangle" size={12} /> ฉบับเก่า #{shownVer} · ล่าสุด #{latestVer}</span>{/if}
           {/if}
-          {#if versions[0] && versions[0].source !== 'original'}<span class="mut"> · อัปเดตล่าสุด {fmtWhen(versions[0].signedAt)} โดย {versions[0].signerName}</span>{/if}
         </div>
+        <h2 class="dv-title">{file.name}</h2>
+        {#if versions[0] && versions[0].source !== 'original'}<div class="msub">อัปเดตล่าสุด {fmtWhen(versions[0].signedAt)} โดย {versions[0].signerName}</div>{/if}
       </div>
-      <button class="mx inline-flex items-center justify-center" on:click={close}><Icon name="x" size={16} /></button>
+      {#if !loading && tab === 'doc' && content}
+        <div class="dv-act">
+          <a class="mbtn gh inline-flex items-center gap-1.5" href={dl(ver)} download><Icon name="download" size={15} /> ดาวน์โหลด{ver ? ` v${ver}` : ''}</a>
+          {#if manage}<button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => { manage = false; gEdit = false }}><Icon name="eye" size={15} /> กลับโหมดอ่าน</button>
+          {:else if writer && isLatest}
+            {#if canWebOffice}
+              <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (manage = true)}><Icon name="cloud-upload" size={15} /> อัปโหลดไฟล์ใหม่</button>
+              <button class="mbtn accent inline-flex items-center gap-1.5" on:click={openWebOffice}><Icon name="pencil" size={15} /> แก้ไขเอกสาร</button>
+            {:else}
+              <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => (manage = true)}><Icon name="pencil" size={15} /> แก้ไข / อัปโหลด</button>
+            {/if}
+          {/if}
+        </div>
+      {/if}
+      <button class="mx dv-x inline-flex items-center justify-center" aria-label="ปิด" title="ปิด" on:click={close}><Icon name="x" size={18} /></button>
     </header>
 
-    <nav class="mtabs">
+    <nav class="mtabs dv-tabs" aria-label="ส่วนของไฟล์">
       <button class={tab === 'doc' ? 'active' : ''} on:click={() => (tab = 'doc')}>เอกสาร</button>
       <button class={tab === 'hist' ? 'active' : ''} on:click={() => (tab = 'hist')}>ประวัติเวอร์ชัน ({versions.length})</button>
-      <span class="grow"></span>
-      {#if !loading && tab === 'doc' && content}
-        <a class="mbtn gh inline-flex items-center gap-1.5" href={dl(ver)} download><Icon name="download" size={14} /> ดาวน์โหลด{ver ? ` v${ver}` : ''}</a>
-        {#if manage}<button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => { manage = false; gEdit = false }}><Icon name="eye" size={14} /> กลับโหมดอ่าน</button>
-        {:else if writer && isLatest}
-          {#if canWebOffice}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={openWebOffice}><Icon name="pencil" size={14} /> แก้ไขเอกสาร</button>{/if}
-          <button class="mbtn {canWebOffice ? 'gh' : 'accent'} inline-flex items-center gap-1.5" on:click={() => (manage = true)}><Icon name={canWebOffice ? 'cloud-upload' : 'pencil'} size={14} /> {canWebOffice ? 'อัปโหลดไฟล์ใหม่' : 'แก้ไข / อัปโหลด'}</button>
-        {/if}
-      {/if}
     </nav>
     <input bind:this={uploadInput} type="file" class="hidden" on:change={onPickFile} />
 
@@ -165,8 +169,6 @@
           <div class="read-bar">
             <span class="read-mode inline-flex items-center gap-1.5"><Icon name="eye" size={14} /> โหมดอ่าน</span>
             <span class="mut">อ่านอย่างเดียว{#if writer && isLatest} — ต้องการแก้ไขให้กด “แก้ไข / อัปโหลด”{/if}</span>
-            <span class="grow"></span>
-            <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (tab = 'hist')}><Icon name="clock" size={14} /> ประวัติ ({versions.length})</button>
           </div>
         {:else if !gEdit}
         <div class="file-tools">

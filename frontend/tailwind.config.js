@@ -28,7 +28,7 @@ export default {
         danger: { DEFAULT: '#C0504D', bg: '#FBEAEA' },
       },
       fontFamily: {
-        sans: ['Prompt', 'Segoe UI', 'Tahoma', 'sans-serif'],
+        sans: ['IBM Plex Sans Thai', 'Segoe UI', 'Tahoma', 'sans-serif'],
       },
       borderRadius: {
         DEFAULT: '10px',

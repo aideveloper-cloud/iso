@@ -1,345 +1,427 @@
 <script>
   // ผู้ให้บริการภายนอก / ผู้ขาย (ISO 9001:2015 ข้อ 8.4)
-  //   ทะเบียนผู้ขายที่อนุมัติ SUP-xxx → ประเมินตามรอบ (คุณภาพ 40 · ส่งมอบ 30 · ราคา 15 · บริการ 15) → เกรด A–D → สถานะ + กำหนดประเมินซ้ำ
-  //   ผลประเมินต่ำ (เกรด C/D หรือมีหัวข้อได้ 1) → เปิด CAR แหล่งที่มา "ผู้ขาย"
+  //   รายการแบบตาราง + แท็บสถานะ + แผงขวา: ข้อมูลผู้ขาย · "ประเมินรอบนี้" (ให้คะแนน → คะแนนรวม/เกรดทันที) · ผลประเมินย้อนหลัง · เปลี่ยนสถานะ
+  //   เกณฑ์: คุณภาพ 40 · ส่งมอบ 30 · ราคา 15 · บริการ 15 → เกรด A–D → สถานะ + กำหนดประเมินซ้ำ · ผลต่ำ → เปิด CAR แหล่งที่มา "ผู้ขาย"
   import { onMount, createEventDispatcher } from 'svelte'
   import { api } from './lib/api.js'
   import { fmtWhen } from './lib/changeNote.js'
   import Icon from './Icon.svelte'
+  import SuppliersEval from './SuppliersEval.svelte'
   export let me = null
-  export let focus = '' // รหัสผู้ขายที่ต้องการเปิด (จากงานของฉัน/เตรียม Audit)
+  export let focus = '' // รหัสผู้ขาย (SUP-xxx) ที่ต้องเปิดทันที (จากงานของฉัน/เตรียม Audit)
   const dispatch = createEventDispatcher()
 
   const STATUS = { approved: 'อนุมัติ', conditional: 'มีเงื่อนไข', blocked: 'ระงับ' }
-  const STATUS_CLS = { approved: 's-closed', conditional: 's-in_progress', blocked: 's-overdue' }
+  const ST_CLS = { approved: 's-closed', conditional: 's-in_progress', blocked: 's-overdue' }
   const CATEGORY = { material: 'วัตถุดิบ / ชิ้นส่วน', outsource: 'จ้างผลิต / จ้างช่วงกระบวนการ', service: 'บริการ (ขนส่ง สอบเทียบ ซ่อม…)', other: 'อื่น ๆ' }
-  const CRITERIA = [
-    ['quality', 'คุณภาพ', 40, 'ของเสีย/การตีกลับ ตรงสเปก ใบรับรอง'],
-    ['delivery', 'การส่งมอบ', 30, 'ตรงเวลา ครบจำนวน'],
-    ['price', 'ราคา', 15, 'เหมาะสม แข่งขันได้ คงที่'],
-    ['service', 'บริการ', 15, 'การตอบสนอง แก้ปัญหา เอกสาร'],
-  ]
-  const SCORE_TEXT = ['', 'แย่มาก', 'ต้องปรับปรุง', 'พอใช้', 'ดี', 'ดีมาก']
-  const EVENT = { create: 'ขึ้นทะเบียน', edit: 'แก้ไข', evaluate: 'ประเมิน', status: 'เปลี่ยนสถานะ', car: 'เปิด CAR' }
-  // ต้องตรงกับ api/src/suppliers.rs (score/grade/recommended)
-  const calcScore = (x) => Math.round(CRITERIA.reduce((a, [k, , w]) => a + Number(x[k]) * w, 0) / 5)
-  const gradeOf = (sc) => (sc >= 85 ? 'A' : sc >= 70 ? 'B' : sc >= 50 ? 'C' : 'D')
-  const minOf = (x) => Math.min(...CRITERIA.map(([k]) => Number(x[k])))
-  const recommend = (g, mn) => (g === 'D' ? 'blocked' : g === 'C' || mn <= 1 ? 'conditional' : 'approved')
-  const isPoor = (g, mn) => g === 'C' || g === 'D' || mn <= 1
+  const CRIT = [['quality', 'คุณภาพ'], ['delivery', 'ส่งมอบ'], ['price', 'ราคา'], ['service', 'บริการ']]
+  const EVENT = { create: 'ขึ้นทะเบียน', edit: 'แก้ไขข้อมูล', evaluate: 'ประเมิน', status: 'เปลี่ยนสถานะ', car: 'เปิด CAR' }
   const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
-  function addMonths(d, n) {
-    if (!d || !n) return ''
-    const [y, m, dd] = d.split('-').map(Number)
-    const last = new Date(Date.UTC(y, m - 1 + Number(n) + 1, 0)).getUTCDate()
-    return new Date(Date.UTC(y, m - 1 + Number(n), Math.min(dd, last))).toISOString().slice(0, 10)
-  }
-  const dueText = (p) => p.daysLeft == null ? '' : p.daysLeft < 0 ? `เลย ${-p.daysLeft} วัน` : p.daysLeft === 0 ? 'วันนี้' : `อีก ${p.daysLeft} วัน`
+  const dueText = (p) => p.daysLeft == null || !p.nextEval ? '' : p.daysLeft < 0 ? `เลย ${-p.daysLeft} วัน` : p.daysLeft === 0 ? 'วันนี้' : `อีก ${p.daysLeft} วัน`
+  $: writer = !!me && me.role !== 'viewer'
   $: approver = ['approver', 'admin'].includes(me?.role)
 
-  let list = [], loading = true, err = '', q = ''
-  let filter = 'active'
+  let list = [], loading = true, err = '', q = '', cat = '', only = ''
+  let tab = 'due', tabPicked = false
   async function load() {
     loading = true; err = ''
     try {
       const r = await api.suppliers()
       if (r.error) throw new Error(r.error)
       list = r
-      if (focus) { const x = list.find((y) => y.code === focus); if (x) openDetail(x); focus = '' }
-    } catch (e) { err = 'โหลดทะเบียนไม่สำเร็จ: ' + e.message }
+      if (!tabPicked && !list.some(due)) tab = 'all'
+      if (focus) { const x = list.find((y) => y.code === focus); focus = ''; if (x) { tab = 'all'; openDetail(x) } }
+    } catch (x) { err = 'โหลดทะเบียนไม่สำเร็จ: ' + x.message }
     loading = false
   }
   onMount(load)
 
   const due = (p) => p.status !== 'blocked' && ['soon', 'overdue'].includes(p.dueState)
-  const FILTERS = [
-    ['active', 'ใช้งาน (อนุมัติ + มีเงื่อนไข)', (p) => p.status !== 'blocked'],
+  const TABS = [
+    ['due', 'ถึงรอบประเมิน', due],
     ['approved', 'อนุมัติ', (p) => p.status === 'approved'],
     ['conditional', 'มีเงื่อนไข', (p) => p.status === 'conditional'],
     ['blocked', 'ระงับ', (p) => p.status === 'blocked'],
-    ['due', 'ถึงกำหนดประเมิน', due],
-    ['poor', 'ผลต่ำ ยังไม่มี CAR', (p) => p.poorNoCar > 0],
-    ['mine', 'ที่ฉันรับผิดชอบ', (p) => p.ownerCode === me?.empCode],
     ['all', 'ทั้งหมด', () => true],
   ]
-  $: counts = Object.fromEntries(FILTERS.map(([k, , fn]) => [k, list.filter(fn).length]))
+  const ONLY = { mine: 'ที่ฉันรับผิดชอบประเมิน', poor: 'ผลต่ำ ยังไม่มี CAR', never: 'ยังไม่เคยประเมิน' }
+  const onlyFn = { mine: (p) => p.ownerCode === me?.empCode, poor: (p) => p.poorNoCar > 0, never: (p) => p.neverEvaluated }
+  function pickTab(k) { tab = k; tabPicked = true }
   $: needle = q.trim().toLowerCase()
-  $: shown = list.filter(FILTERS.find(([k]) => k === filter)[2])
-    .filter((p) => !needle || [p.code, p.name, p.vendorCode, p.products, p.contact, p.ownerName].some((x) => (x || '').toLowerCase().includes(needle)))
+  $: base = list.filter((p) => (!cat || p.category === cat) && (!only || onlyFn[only](p))
+    && (!needle || [p.code, p.name, p.vendorCode, p.products, p.contact, p.ownerName].some((x) => (x || '').toLowerCase().includes(needle))))
+  $: counts = Object.fromEntries(TABS.map(([k, , fn]) => [k, base.filter(fn).length]))
+  $: rows = base.filter(TABS.find(([k]) => k === tab)[2]).slice()
+    .sort((a, b) => Number(!!b.evalOverdue) - Number(!!a.evalOverdue) || (a.nextEval || '9').localeCompare(b.nextEval || '9') || a.code.localeCompare(b.code))
+  $: k = {
+    approved: list.filter((p) => p.status === 'approved').length,
+    conditional: list.filter((p) => p.status === 'conditional').length,
+    due: list.filter(due).length,
+    overdue: list.filter((p) => p.evalOverdue && p.status !== 'blocked').length,
+    blocked: list.filter((p) => p.status === 'blocked').length,
+    poor: list.filter((p) => p.poorNoCar > 0).length,
+  }
 
-  // ---- เลือกพนักงาน ----
+  // ---- เลือกพนักงาน (ผู้รับผิดชอบประเมิน) ----
   let people = [], pq = ''
   async function findPeople() {
     if (!pq.trim()) { people = []; return }
-    try { people = (await api.employees(pq.trim())).slice(0, 8) } catch (e) { people = [] }
+    try { people = (await api.employees(pq.trim())).slice(0, 8) } catch (x) { people = [] }
   }
-  function pickPerson(p) { f.ownerCode = p.empCode; f.ownerName = p.nameTh; pq = p.nameTh; people = [] }
+  function pickPerson(target, p) { target.ownerCode = p.empCode; target.ownerName = p.nameTh; pq = p.nameTh; people = []; if (target === f) { f = f; ownerErr = '' } else e = e }
 
-  // ---- ขึ้นทะเบียน/แก้ไข ----
-  const KEYS = ['name', 'vendorCode', 'category', 'products', 'contact', 'phone', 'email', 'ownerCode', 'evalMonths', 'nextEval']
+  // ---- ขึ้นทะเบียนผู้ขายใหม่ (ในแผงขวา) ----
   const blank = () => ({ name: '', vendorCode: '', category: 'material', products: '', contact: '', phone: '', email: '', ownerCode: '', ownerName: '', evalMonths: 12, nextEval: '', status: 'conditional', reason: '' })
-  let f = null, editing = null, saving = false, formErr = ''
-  function openCreate() { f = blank(); editing = null; formErr = ''; pq = ''; people = [] }
-  function openEdit() { f = { ...d }; editing = d; formErr = ''; pq = d.ownerName || ''; people = [] }
-  async function saveForm() {
-    if (!f.name.trim()) { formErr = 'กรุณาระบุชื่อผู้ขาย'; return }
-    saving = true; formErr = ''
-    const fields = Object.fromEntries(KEYS.map((k) => [k, k === 'evalMonths' ? Number(f[k]) : f[k]]))
-    const r = editing ? await api.supplierUpdate(editing.id, editing.version, fields) : await api.supplierCreate({ ...fields, status: f.status, reason: f.reason })
+  let creating = false, f = blank(), more = false, saving = false, formErr = ''
+  let nameErr = '', prodErr = '', ownerErr = '', reasonErr = '', nameEl, prodEl, ownerEl, reasonEl
+  function openCreate() { d = null; ev = false; f = blank(); more = false; formErr = nameErr = prodErr = ownerErr = reasonErr = ''; pq = ''; people = []; creating = true }
+  async function submitCreate() {
+    nameErr = prodErr = ownerErr = reasonErr = formErr = ''
+    if (!f.name.trim()) { nameErr = 'กรุณาระบุชื่อผู้ขาย'; nameEl?.focus(); return }
+    if (!f.products.trim()) { prodErr = 'กรุณาระบุสินค้า/บริการที่ซื้อ'; prodEl?.focus(); return }
+    if (!f.ownerCode) { ownerErr = 'เลือกผู้รับผิดชอบประเมินจากรายชื่อ'; ownerEl?.focus(); return }
+    if (f.status !== 'conditional' && !f.reason.trim()) { more = true; reasonErr = 'กรุณาระบุเหตุผล/หลักฐาน'; setTimeout(() => reasonEl?.focus(), 0); return }
+    saving = true
+    const fields = { name: f.name, vendorCode: f.vendorCode, category: f.category, products: f.products, contact: f.contact, phone: f.phone, email: f.email,
+      ownerCode: f.ownerCode, evalMonths: Number(f.evalMonths), nextEval: f.status === 'blocked' ? '' : f.nextEval }
+    const r = await api.supplierCreate({ ...fields, status: approver ? f.status : 'conditional', reason: f.reason })
     saving = false
     if (!r.ok) { formErr = r.body.error || 'บันทึกไม่สำเร็จ'; return }
-    f = null
-    d = r.body.supplier
-    msg = editing ? 'บันทึกการแก้ไขแล้ว' : `ขึ้นทะเบียน ${d.code} แล้ว`
+    creating = false
+    setDetail(r.body.supplier)
+    msg = `ขึ้นทะเบียน ${d.code} แล้ว`
     load()
   }
 
   // ---- รายละเอียด ----
-  let d = null, msg = '', busy = false
+  let d = null, e = null, msg = '', dErr = '', ev = false
   async function openDetail(x) {
-    msg = ''; ev = null
+    msg = ''; dErr = ''; creating = false
     const r = await api.supplier(x.id)
-    if (r.error) { err = r.error; return }
-    d = r.supplier
+    if (r.error || !r.supplier) { err = 'เปิดข้อมูลไม่สำเร็จ: ' + (r.error || ''); return }
+    setDetail(r.supplier)
+    // ถึงรอบ/ยังไม่เคยประเมิน → เปิดฟอร์มประเมินให้เลย
+    ev = !!d.can?.evaluate && d.status !== 'blocked' && (due(d) || d.neverEvaluated)
   }
-
-  // ---- ประเมิน ----
-  let ev = null, evErr = ''
-  function startEval() {
-    const y = Number(today().slice(0, 4)) + 543
-    ev = { period: `ปี ${y}`, evalDate: today(), quality: 4, delivery: 4, price: 4, service: 4, status: '', nextEval: '', note: '' }
-    evErr = ''
+  function setDetail(s) { d = s; e = JSON.parse(JSON.stringify(s)); pq = s.ownerName || ''; people = []; stTo = ''; stReason = ''; stErr = ''; carAsk = null }
+  function closePanel() { d = null; creating = false; ev = false }
+  const EDIT_KEYS = ['name', 'vendorCode', 'category', 'products', 'contact', 'phone', 'email', 'ownerCode', 'evalMonths', 'nextEval']
+  $: editable = !!d?.can?.edit
+  $: dirty = d && e && EDIT_KEYS.some((x) => String(e[x] ?? '') !== String(d[x] ?? ''))
+  async function saveDetail() {
+    saving = true; dErr = ''
+    const fields = Object.fromEntries(EDIT_KEYS.filter((x) => String(e[x] ?? '') !== String(d[x] ?? '')).map((x) => [x, x === 'evalMonths' ? Number(e[x]) : e[x]]))
+    const r = await api.supplierUpdate(d.id, d.version, fields)
+    saving = false
+    if (!r.ok) { dErr = r.body.error || 'บันทึกไม่สำเร็จ'; return }
+    setDetail(r.body.supplier); msg = 'บันทึกการแก้ไขแล้ว'; load()
   }
-  $: evScore = ev ? calcScore(ev) : 0
-  $: evGrade = gradeOf(evScore)
-  $: evMin = ev ? minOf(ev) : 5
-  $: evRec = recommend(evGrade, evMin)
-  $: evStatus = ev?.status || evRec
-  $: evNext = ev ? (evStatus === 'blocked' ? '' : ev.nextEval || addMonths(ev.evalDate, evStatus === 'approved' ? d?.evalMonths : 3)) : ''
-  async function saveEval() {
-    if (!ev.period.trim()) { evErr = 'กรุณาระบุรอบที่ประเมิน'; return }
-    if ((isPoor(evGrade, evMin) || evStatus !== evRec) && !ev.note.trim()) { evErr = 'กรุณาบันทึกข้อมูลประกอบ/ปัญหาที่พบ/เหตุผลในหมายเหตุ'; return }
-    busy = true; evErr = ''
-    const r = await api.supplierEvaluate(d.id, { version: d.version, period: ev.period, evalDate: ev.evalDate, quality: Number(ev.quality), delivery: Number(ev.delivery),
-      price: Number(ev.price), service: Number(ev.service), status: ev.status, nextEval: ev.nextEval, note: ev.note })
-    busy = false
-    if (!r.ok) { evErr = r.body.error || 'บันทึกไม่สำเร็จ'; return }
-    d = r.body.supplier; ev = null
+  function onEvalSaved(x) {
+    setDetail(x.detail); ev = false
     const v = d.evaluations[0]
     msg = `บันทึก ${v?.refNo || 'ผลประเมิน'} แล้ว · เกรด ${v?.grade} (${v?.score}%)` + (v?.poor ? ' — ผลต่ำ ควรเปิด CAR' : '')
     load()
   }
+
+  // ---- เปิด CAR จากผลประเมินต่ำ ----
+  let carAsk = null, busy = false
   async function raiseCar(v) {
-    if (!confirm(`เปิด CAR จากผลประเมิน ${v.refNo} (เกรด ${v.grade})? — แหล่งที่มา "ผู้ขาย" · ผู้รับผิดชอบประเมินเป็นผู้รับผิดชอบใบ`)) return
-    busy = true
+    busy = true; dErr = ''
     const r = await api.supplierCar(d.id, v.id)
     busy = false
-    if (!r.ok) { alert(r.body.error || 'เปิด CAR ไม่สำเร็จ'); return }
-    d = r.body.supplier; msg = `เปิด ${d.evaluations.find((x) => x.id === v.id)?.carRef || 'CAR'} แล้ว`; load()
+    if (!r.ok) { dErr = r.body.error || 'เปิด CAR ไม่สำเร็จ'; return }
+    setDetail(r.body.supplier); msg = `เปิด ${d.evaluations.find((x) => x.id === v.id)?.carRef || 'CAR'} แล้ว`; load()
   }
-  async function setStatus(status) {
-    const reason = prompt(`เหตุผลการเปลี่ยนสถานะเป็น "${STATUS[status]}" (เช่น ผลตรวจสถานที่ ปัญหาคุณภาพร้ายแรง)`)
-    if (!reason || !reason.trim()) return
-    const r = await api.supplierStatus(d.id, d.version, status, reason)
-    if (!r.ok) { alert(r.body.error || 'ไม่สำเร็จ'); return }
-    d = r.body.supplier; msg = `เปลี่ยนสถานะเป็น ${STATUS[status]} แล้ว`; load()
+  const gotoCar = (ref) => dispatch('goto', { tab: 'act', ref })
+
+  // ---- เปลี่ยนสถานะ (ผู้อนุมัติขึ้นไป) ----
+  let stTo = '', stReason = '', stErr = '', stEl
+  async function setStatus() {
+    if (!stReason.trim()) { stErr = 'กรุณาระบุเหตุผล'; stEl?.focus(); return }
+    busy = true; stErr = ''
+    const r = await api.supplierStatus(d.id, d.version, stTo, stReason)
+    busy = false
+    if (!r.ok) { stErr = r.body.error || 'ไม่สำเร็จ'; return }
+    const to = stTo
+    setDetail(r.body.supplier); msg = `เปลี่ยนสถานะเป็น ${STATUS[to]} แล้ว`; load()
   }
+
+  // กรอบ "ประเมินรอบนี้"
+  $: poorEval = d?.evaluations?.find((v) => v.can?.car)
+  $: next = !d ? null
+    : d.status === 'blocked' ? { tone: 'mut', text: `ระงับการซื้อ${d.statusReason ? ': ' + d.statusReason : ''}`, btn: d.can?.evaluate && 'ประเมินใหม่ (หลังผู้ขายแก้ไขแล้ว)', sec: true }
+    : d.neverEvaluated ? { tone: d.can?.evaluate ? 'act' : 'wait', text: `ผู้ขายใหม่ ยังไม่เคยประเมิน — ประเมินครั้งแรกเพื่ออนุมัติ${d.nextEval ? ' (กำหนด ' + d.nextEval + ')' : ''}`, btn: d.can?.evaluate && 'เริ่มประเมิน' }
+    : d.evalOverdue ? { tone: d.can?.evaluate ? 'act' : 'wait', text: `เลยกำหนดประเมิน ${-d.daysLeft} วัน (กำหนด ${d.nextEval})`, btn: d.can?.evaluate && 'เริ่มประเมิน' }
+    : d.dueState === 'soon' ? { tone: d.can?.evaluate ? 'act' : 'wait', text: `ถึงรอบประเมิน ${d.nextEval} (${dueText(d)})`, btn: d.can?.evaluate && 'เริ่มประเมิน' }
+    : { tone: 'ok', text: `ผลล่าสุด เกรด ${d.lastGrade} (${d.lastScore}%) · ประเมินครั้งถัดไป ${d.nextEval || '—'}${d.nextEval ? ' (' + dueText(d) + ')' : ''}`, btn: d.can?.evaluate && 'ประเมินก่อนรอบ', sec: true }
+
+  function onKey(x) { if (x.key === 'Escape' && (d || creating)) closePanel() }
 </script>
 
-<div class="cat-head has-act">
-  <div class="min-w-0">
-    <h2 class="cat-title inline-flex items-center gap-2"><Icon name="truck" size={20} /> ผู้ขายและการประเมิน</h2>
-    <p class="cat-desc">ISO 9001:2015 ข้อ 8.4 — ทะเบียนผู้ให้บริการภายนอกที่อนุมัติ · เกณฑ์ประเมิน คุณภาพ 40% · การส่งมอบ 30% · ราคา 15% · บริการ 15% → เกรด A ≥ 85 · B 70–84 · C 50–69 · D &lt; 50 · ประเมินซ้ำตามรอบ</p>
+<svelte:window on:keydown={onKey} />
+
+<div class="pg">
+  <div class="pg-head">
+    <div class="min-w-0">
+      <h1 class="pg-title">ผู้ขายและการประเมิน</h1>
+      <p class="pg-sub">ขึ้นทะเบียน → ประเมินตามรอบ (ให้คะแนน 4 หัวข้อ → เกรด A–D) → อนุมัติ / มีเงื่อนไข / ระงับ</p>
+    </div>
+    {#if writer}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> ขึ้นทะเบียนผู้ขาย</button></div>{/if}
   </div>
-  <div class="cat-act">{#if me && me.role !== 'viewer'}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={openCreate}><Icon name="plus" size={15} /> ขึ้นทะเบียนผู้ขาย</button>{/if}</div>
-</div>
 
-<div class="stat-row">
-  <div class="card accent"><div class="n">{list.filter((p) => p.status === 'approved').length}</div><div class="l">อนุมัติ</div></div>
-  <div class="card"><div class="n {list.some((p) => p.status === 'conditional') ? '!text-warn' : ''}">{list.filter((p) => p.status === 'conditional').length}</div><div class="l">มีเงื่อนไข</div></div>
-  <div class="card"><div class="n">{list.filter((p) => p.status === 'blocked').length}</div><div class="l">ระงับ</div></div>
-  <div class="card"><div class="n {list.some((p) => p.evalOverdue) ? '!text-danger' : ''}">{list.filter(due).length}</div><div class="l">ถึงกำหนดประเมิน (เลย {list.filter((p) => p.evalOverdue).length})</div></div>
-  <div class="card"><div class="n {list.some((p) => p.poorNoCar) ? '!text-danger' : ''}">{list.filter((p) => p.poorNoCar > 0).length}</div><div class="l">ผลต่ำ ยังไม่มี CAR</div></div>
-</div>
+  <div class="kcards">
+    <button class="kcard" class:on={tab === 'approved'} on:click={() => pickTab('approved')}><span class="kc-ic"><Icon name="badge-check" size={19} /></span><b>{k.approved}</b><span>อนุมัติ</span></button>
+    <button class="kcard {k.conditional ? 'k-amber' : ''}" class:on={tab === 'conditional'} on:click={() => pickTab('conditional')}><span class="kc-ic"><Icon name="alert-triangle" size={19} /></span><b>{k.conditional}</b><span>มีเงื่อนไข</span></button>
+    <button class="kcard {k.overdue ? 'k-red' : k.due ? 'k-amber' : ''}" class:on={tab === 'due'} on:click={() => pickTab('due')}><span class="kc-ic"><Icon name="clock" size={19} /></span><b>{k.due}</b><span>ถึงรอบประเมิน{k.overdue ? ` · เลย ${k.overdue}` : ''}</span></button>
+    <button class="kcard" class:on={tab === 'blocked'} on:click={() => pickTab('blocked')}><span class="kc-ic"><Icon name="shield-alert" size={19} /></span><b>{k.blocked}</b><span>ระงับการซื้อ</span></button>
+  </div>
 
-<div class="type-tabs">
-  <div class="relative flex-1 max-w-[420px]"><span class="search-ic"><Icon name="search" size={16} /></span><input class="cat-search !mb-0 pl-[38px]" placeholder="ค้นหารหัส ชื่อ สินค้า/บริการ ผู้ติดต่อ…" bind:value={q} /></div>
-</div>
-<div class="dept-chips">
-  {#each FILTERS as [k, label]}<button class="dept-chip {filter === k ? 'active' : ''}" on:click={() => (filter = k)}>{label} <span class="dc-n">{counts[k]}</span></button>{/each}
-</div>
-
-{#if err}<div class="merr"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
-
-{#if loading}
-  <div class="loadwrap"><span class="spin"></span><p class="note m-0">กำลังโหลด…</p></div>
-{:else if !shown.length}
-  <div class="empty-state"><Icon name="truck" size={38} stroke={1.5} /><p>{list.length ? 'ไม่มีรายการในหมวดนี้' : 'ยังไม่มีทะเบียนผู้ขาย — เริ่มจากผู้ขายวัตถุดิบ/ชิ้นส่วน และผู้รับจ้างช่วงที่มีผลต่อคุณภาพสินค้า'}</p></div>
-{:else}
-  <div class="overflow-x-auto">
-    <table class="chg-table">
-      <thead><tr><th>รหัส</th><th>ผู้ขาย</th><th>สินค้า / บริการ</th><th>ผู้รับผิดชอบ</th><th>ผลประเมินล่าสุด</th><th>ประเมินครั้งถัดไป</th><th>สถานะ</th></tr></thead>
-      <tbody>
-        {#each shown as p (p.id)}
-          <tr class="cursor-pointer hover:bg-brand-light/40" on:click={() => openDetail(p)}>
-            <td class="nowrap font-semibold">{p.code}</td>
-            <td><div class="font-semibold">{p.name}</div><div class="mut text-[12px]">{CATEGORY[p.category]}{p.vendorCode ? ' · ' + p.vendorCode : ''}</div></td>
-            <td class="text-[12.5px]">{p.products || '—'}</td>
-            <td>{p.ownerName || '—'}</td>
-            <td class="nowrap">{#if p.lastGrade}<span class="grade-badge g-{p.lastGrade}">{p.lastGrade}</span> {p.lastScore}%<div class="mut text-[11.5px]">{p.lastEval}</div>{:else}<span class="mut">ยังไม่ประเมิน</span>{/if}
-              {#if p.poorNoCar}<div class="text-danger text-[11.5px] font-bold">ผลต่ำ ยังไม่มี CAR</div>{/if}</td>
-            <td class="nowrap {p.evalOverdue ? 'text-danger font-bold' : p.dueState === 'soon' ? 'text-warn font-bold' : ''}">{p.nextEval || '—'}{#if p.nextEval}<div class="text-[11.5px] {p.evalOverdue ? '' : 'mut'}">{dueText(p)}</div>{/if}</td>
-            <td class="nowrap"><span class="status-badge {STATUS_CLS[p.status]}" title={p.statusReason}>{STATUS[p.status]}</span></td>
-          </tr>
+  <div class="split sup-split {d || creating ? 'has-panel' : ''}">
+    <section class="bx list-bx">
+      <div class="ltabs" role="tablist">
+        {#each TABS as [t, label]}
+          <button role="tab" aria-selected={tab === t} class:on={tab === t} on:click={() => pickTab(t)}>{label} <span class="lt-n">{counts[t]}</span></button>
         {/each}
-      </tbody>
-    </table>
-  </div>
-{/if}
-
-{#if d && !f}
-  <div class="mbg" on:mousedown|self={() => (d = null)}>
-    <div class="mbox wide">
-      <header class="mhead">
-        <div class="mt"><b>{d.code}</b> {d.name}
-          <div class="msub">{CATEGORY[d.category]} · ขึ้นทะเบียนโดย {d.createdName} · {fmtWhen(d.createdAt)}</div>
-        </div>
-        <button class="mx inline-flex items-center justify-center" on:click={() => (d = null)}><Icon name="x" size={16} /></button>
-      </header>
-      <div class="mbody">
-        {#if msg}<div class="save-ok">{msg}</div>{/if}
-        {#if d.evalOverdue}<div class="merr">เลยกำหนดประเมิน {-d.daysLeft} วัน</div>{/if}
-        {#if d.poorNoCar}<div class="merr">มีผลประเมินต่ำที่ยังไม่เปิด CAR</div>{/if}
-        {#if d.gaps.length}<div class="merr">ข้อมูลยังไม่ครบ: {d.gaps.join(', ')}</div>{/if}
-        <div class="mr-bar">
-          {#if d.can.evaluate}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={startEval}><Icon name="list-checks" size={14} /> ประเมินผู้ขาย</button>{/if}
-          {#if d.can.edit}<button class="mbtn gh" on:click={openEdit}>แก้ไข</button>{/if}
-          {#if d.can.setStatus}
-            {#each Object.keys(STATUS).filter((k) => k !== d.status) as k}<button class="mbtn gh" on:click={() => setStatus(k)}>{k === 'blocked' ? 'ระงับการซื้อ' : 'เปลี่ยนเป็น' + STATUS[k]}</button>{/each}
-          {/if}
-          <span class="mnote">สถานะ <span class="status-badge {STATUS_CLS[d.status]}">{STATUS[d.status]}</span> {d.statusReason} · ประเมินครั้งถัดไป <b class={d.evalOverdue ? 'text-danger' : ''}>{d.nextEval || '—'}</b></span>
-        </div>
-
-        {#if ev}
-          <section class="sec">
-            <h2 class="!mb-2">ประเมินผู้ขาย (8.4.1)</h2>
-            <div class="grid grid-cols-2 gap-3">
-              <div class="sgf"><label>รอบ / ช่วงที่ประเมิน <em>*</em></label><input bind:value={ev.period} placeholder="เช่น ม.ค.–มิ.ย. 2569" /></div>
-              <div class="sgf"><label>วันที่ประเมิน</label><input type="date" max={today()} bind:value={ev.evalDate} /></div>
-            </div>
-            <div class="sev-grid">
-              {#each CRITERIA as [k, label, w, hint]}
-                <div class="sev-row">
-                  <div><b>{label}</b> <span class="mut text-[11.5px]">{w}% · {hint}</span></div>
-                  <div class="seg">{#each [1, 2, 3, 4, 5] as n}<button class={Number(ev[k]) === n ? 'on sc-' + n : ''} title={SCORE_TEXT[n]} on:click={() => (ev[k] = n)}>{n}</button>{/each}</div>
-                  <span class="mut text-[12px] w-[84px]">{SCORE_TEXT[ev[k]]}</span>
-                </div>
-              {/each}
-            </div>
-            <div class="sev-total">
-              คะแนนรวม <b>{evScore}%</b> <span class="grade-badge g-{evGrade}">{evGrade}</span>
-              · สถานะที่แนะนำ <span class="status-badge {STATUS_CLS[evRec]}">{STATUS[evRec]}</span>
-              {#if isPoor(evGrade, evMin)}<span class="text-danger font-bold"> · ผลต่ำ — เปิด CAR ได้หลังบันทึก</span>{/if}
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div class="sgf"><label>สถานะหลังประเมิน</label>
-                {#if approver}<select bind:value={ev.status}><option value="">ตามที่แนะนำ ({STATUS[evRec]})</option>{#each Object.entries(STATUS) as [k, l]}<option value={k}>{l}</option>{/each}</select>
-                {:else}<div class="pt-1.5"><span class="status-badge {STATUS_CLS[evRec]}">{STATUS[evRec]}</span> <span class="mut text-[11.5px]">ตามผลประเมิน (ผู้อนุมัติขึ้นไปกำหนดต่างได้)</span></div>{/if}
-              </div>
-              <div class="sgf"><label>ประเมินครั้งถัดไป</label>
-                {#if evStatus === 'blocked'}<div class="pt-1.5 mut text-[12.5px]">ระงับ — ไม่มีกำหนดประเมิน</div>
-                {:else}<input type="date" min={ev.evalDate} bind:value={ev.nextEval} /><div class="mut text-[11.5px]">ว่าง = {evNext} ({evStatus === 'approved' ? `รอบ ${d.evalMonths} เดือน` : 'มีเงื่อนไข 3 เดือน'})</div>{/if}
-              </div>
-            </div>
-            <div class="sgf"><label>ข้อมูลประกอบ / ปัญหาที่พบ{isPoor(evGrade, evMin) || evStatus !== evRec ? ' *' : ''}</label><textarea rows="2" bind:value={ev.note} placeholder="เช่น ส่งตรงเวลา 92% (46/50) · ตีกลับ 2 ล็อต · ราคาปรับขึ้น 5%"></textarea></div>
-            {#if evErr}<div class="merr">{evErr}</div>{/if}
-            <div class="sgact !justify-start"><button class="mbtn accent" disabled={busy} on:click={saveEval}>{busy ? 'กำลังบันทึก…' : 'บันทึกผลประเมิน'}</button><button class="mbtn gh" on:click={() => (ev = null)}>ยกเลิก</button></div>
-          </section>
-        {/if}
-
-        <section class="sec">
-          <h2 class="!mb-2">ข้อมูลผู้ขาย</h2>
-          <div class="det-info">
-            <div><b>รหัสในระบบบัญชี:</b> {d.vendorCode || '—'}</div><div><b>ประเภท:</b> {CATEGORY[d.category]}</div>
-            <div class="col-span-2"><b>สินค้า/บริการที่ซื้อ:</b> {d.products || '—'}</div>
-            <div><b>ผู้ติดต่อ:</b> {d.contact || '—'}</div><div><b>โทร / อีเมล:</b> {[d.phone, d.email].filter(Boolean).join(' · ') || '—'}</div>
-            <div><b>ผู้รับผิดชอบประเมิน:</b> {d.ownerName || '—'}</div><div><b>รอบประเมิน:</b> ทุก {d.evalMonths} เดือน (มีเงื่อนไข 3 เดือน)</div>
-          </div>
-        </section>
-
-        <h3 class="rd-sub">ผลการประเมิน</h3>
-        {#if d.evaluations.length}
-          <div class="overflow-x-auto">
-            <table class="chg-table">
-              <thead><tr><th>เลขที่</th><th>รอบ</th>{#each CRITERIA as [, label]}<th class="text-center">{label}</th>{/each}<th>รวม</th><th>สถานะ</th><th>หมายเหตุ</th><th>CAR</th></tr></thead>
-              <tbody>
-                {#each d.evaluations as v (v.id)}
-                  <tr>
-                    <td class="nowrap font-semibold">{v.refNo}<div class="mut text-[11.5px] font-normal">{v.evalDate} · {v.evaluatorName}</div></td>
-                    <td>{v.period}</td>
-                    {#each CRITERIA as [k]}<td class="text-center"><span class="sc-dot sc-{v[k]}">{v[k]}</span></td>{/each}
-                    <td class="nowrap"><span class="grade-badge g-{v.grade}">{v.grade}</span> {v.score}%</td>
-                    <td class="nowrap text-[12px]">{#if v.statusBefore !== v.statusAfter}{STATUS[v.statusBefore]} → {/if}<span class="status-badge {STATUS_CLS[v.statusAfter]}">{STATUS[v.statusAfter]}</span>{#if v.nextEval}<div class="mut">ถัดไป {v.nextEval}</div>{/if}</td>
-                    <td class="text-[12.5px] whitespace-pre-wrap">{v.note || '—'}</td>
-                    <td class="nowrap">
-                      {#if v.carRef}<button class="mbtn gh !py-0.5" on:click={() => dispatch('goto', { tab: 'act' })}>{v.carRef}</button>
-                      {:else if v.can?.car}<button class="mbtn accent !py-0.5" disabled={busy} on:click={() => raiseCar(v)}>เปิด CAR</button>
-                      {:else if v.poor}<span class="text-danger text-[12px]">ผลต่ำ</span>{:else}—{/if}
-                    </td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
-        {:else}<p class="mnote">ยังไม่มีผลประเมิน{d.status === 'conditional' ? ' — ผู้ขายใหม่ต้องประเมินก่อนอนุมัติ' : ''}</p>{/if}
-
-        {#if d.history?.length}
-          <h3 class="rd-sub">ประวัติ</h3>
-          <table class="chg-table"><thead><tr><th>เมื่อ</th><th>ผู้ดำเนินการ</th><th>การดำเนินการ</th><th>รายละเอียด</th></tr></thead>
-            <tbody>{#each [...d.history].reverse() as h}<tr><td class="nowrap">{fmtWhen(h.at)}</td><td>{h.actorName}</td><td>{EVENT[h.event] || h.event}</td><td>{h.note || '—'}</td></tr>{/each}</tbody></table>
-        {/if}
       </div>
-    </div>
-  </div>
-{/if}
+      <div class="ltools">
+        <label class="lsearch"><Icon name="search" size={16} /><input bind:value={q} placeholder="ค้นหารหัส ชื่อ สินค้า ผู้ติดต่อ" aria-label="ค้นหาผู้ขาย" /></label>
+        <select class="lsel" bind:value={cat} aria-label="ประเภท">
+          <option value="">ทุกประเภท</option>
+          {#each Object.entries(CATEGORY) as [c, l]}<option value={c}>{l}</option>{/each}
+        </select>
+        <select class="lsel" bind:value={only} aria-label="เฉพาะ">
+          <option value="">ทุกผู้ขาย</option>
+          {#each Object.entries(ONLY) as [o, l]}<option value={o}>{l}{o === 'poor' && k.poor ? ` (${k.poor})` : ''}</option>{/each}
+        </select>
+      </div>
 
-{#if f}
-  <div class="sgbg" on:mousedown|self={() => (f = null)}>
-    <div class="sgbox wide">
-      <h3>{editing ? `แก้ไข ${editing.code}` : 'ขึ้นทะเบียนผู้ขาย'}</h3>
-      <div class="grid grid-cols-[2fr_1fr] gap-3">
-        <div class="sgf"><label>ชื่อผู้ขาย / บริษัท <em>*</em></label><input bind:value={f.name} /></div>
-        <div class="sgf"><label>รหัสในระบบบัญชี</label><input bind:value={f.vendorCode} /></div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div class="sgf"><label>ประเภท</label><select bind:value={f.category}>{#each Object.entries(CATEGORY) as [k, l]}<option value={k}>{l}</option>{/each}</select></div>
-        <div class="sgf"><label>รอบประเมิน (เดือน)</label><input type="number" min="1" max="36" bind:value={f.evalMonths} /></div>
-      </div>
-      <div class="sgf"><label>สินค้า / บริการที่ซื้อ <em>*</em></label><input bind:value={f.products} placeholder="เช่น ลวดเหล็กชุบสังกะสี, เสารั้ว, บริการขนส่ง" /></div>
-      <div class="grid grid-cols-3 gap-3">
-        <div class="sgf"><label>ผู้ติดต่อ</label><input bind:value={f.contact} /></div>
-        <div class="sgf"><label>โทรศัพท์</label><input bind:value={f.phone} /></div>
-        <div class="sgf"><label>อีเมล</label><input bind:value={f.email} /></div>
-      </div>
-      <div class="sgf mr-person"><label>ผู้รับผิดชอบประเมิน <em>*</em></label>
-        <input bind:value={pq} on:input={findPeople} placeholder="พิมพ์ชื่อหรือรหัสพนักงาน (มักเป็นฝ่ายจัดซื้อ)" />
-        {#if f.ownerCode}<div class="mut text-[12px]">เลือก: {f.ownerName} ({f.ownerCode})</div>{/if}
-        {#if people.length}<div class="mr-people">{#each people as p}<button on:click={() => pickPerson(p)}>{p.empCode} · {p.nameTh} <span class="mut">{p.position}</span></button>{/each}</div>{/if}
-      </div>
-      {#if editing}
-        {#if editing.status !== 'blocked'}<div class="sgf"><label>กำหนดประเมินครั้งถัดไป</label><input type="date" bind:value={f.nextEval} /></div>{/if}
+      {#if err}<div class="merr m-4"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
+      {#if loading}
+        <div class="loadwrap !py-10"><span class="spin"></span></div>
+      {:else if !rows.length}
+        <div class="empty-state !py-12"><Icon name="truck" size={38} stroke={1.5} />
+          <p>{!list.length ? 'ยังไม่มีทะเบียนผู้ขาย — เริ่มจากผู้ขายวัตถุดิบ/ชิ้นส่วน และผู้รับจ้างช่วงที่มีผลต่อคุณภาพสินค้า' : needle || cat || only ? 'ไม่พบผู้ขายที่ตรงกับคำค้น/ตัวกรอง' : tab === 'due' ? 'ไม่มีผู้ขายที่ถึงรอบประเมิน' : 'ไม่มีผู้ขายในแท็บนี้'}</p></div>
       {:else}
-        <div class="grid grid-cols-2 gap-3">
-          <div class="sgf"><label>สถานะเริ่มต้น</label>
-            {#if approver}<select bind:value={f.status}>{#each Object.entries(STATUS) as [k, l]}<option value={k}>{l}{k === 'conditional' ? ' (ผู้ขายใหม่ — รอประเมิน)' : k === 'approved' ? ' (ผู้ขายเดิมที่อนุมัติแล้ว)' : ''}</option>{/each}</select>
-            {:else}<div class="pt-1.5"><span class="status-badge s-in_progress">มีเงื่อนไข</span> <span class="mut text-[11.5px]">จนกว่าจะประเมินครั้งแรก</span></div>{/if}
-          </div>
-          {#if f.status !== 'blocked'}<div class="sgf"><label>กำหนดประเมิน</label><input type="date" min={today()} bind:value={f.nextEval} /><div class="mut text-[11.5px]">ว่าง = {f.status === 'approved' ? `อีก ${f.evalMonths} เดือน` : 'ภายใน 30 วัน'}</div></div>{/if}
-        </div>
-        {#if f.status !== 'conditional'}<div class="sgf"><label>เหตุผล / หลักฐานการ{STATUS[f.status]} <em>*</em></label><input bind:value={f.reason} placeholder="เช่น อยู่ในรายชื่อผู้ขายที่อนุมัติ (FM-PU-xxx) ก่อนใช้ระบบ" /></div>{/if}
+        <table class="dtable">
+          <thead><tr><th>รหัส</th><th>ผู้ขาย</th><th class="c-cat">ประเภท</th><th>ผลล่าสุด</th><th class="c-due">ประเมินครั้งถัดไป</th><th>สถานะ</th></tr></thead>
+          <tbody>
+            {#each rows as p (p.id)}
+              <tr class:sel={d?.id === p.id} tabindex="0" on:click={() => openDetail(p)} on:keydown={(x) => x.key === 'Enter' && openDetail(p)}>
+                <td class="c-ref"><span class="ref">{p.code}</span></td>
+                <td class="c-title"><span class="t">{p.name}</span><span class="s">{p.products || '—'}</span></td>
+                <td class="c-cat">{CATEGORY[p.category] || '—'}</td>
+                <td class="c-score">
+                  {#if p.lastGrade}<span class="gp g-{p.lastGrade}">{p.lastGrade}</span> <span class="sc">{p.lastScore}%</span>{:else}<span class="mutx">ยังไม่ประเมิน</span>{/if}
+                  {#if p.poorNoCar}<span class="nocar">ยังไม่มี CAR</span>{/if}
+                </td>
+                <td class="c-due">{#if p.status === 'blocked' || !p.nextEval}<span class="mutx">—</span>{:else}<span class="due-pill {p.evalOverdue ? 'd-overdue' : p.dueState === 'soon' ? 'd-soon' : ''}" title={p.nextEval}>{p.nextEval} · {dueText(p)}</span>{/if}</td>
+                <td class="c-st"><span class="stp {ST_CLS[p.status]}" title={p.statusReason}>{STATUS[p.status]}</span></td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
       {/if}
-      {#if formErr}<div class="merr">{formErr}</div>{/if}
-      <div class="sgact"><button class="mbtn gh" on:click={() => (f = null)}>ยกเลิก</button><button class="mbtn accent" disabled={saving} on:click={saveForm}>{saving ? 'กำลังบันทึก…' : 'บันทึก'}</button></div>
-    </div>
+    </section>
+
+    {#if creating}
+      <aside class="dpanel" aria-label="ขึ้นทะเบียนผู้ขาย">
+        <header class="dp-h">
+          <div class="min-w-0 flex-1"><h2>ขึ้นทะเบียนผู้ขาย</h2><p>รหัส SUP ออกให้อัตโนมัติ · ผู้ขายใหม่เริ่มที่ "มีเงื่อนไข" จนกว่าจะประเมินครั้งแรก</p></div>
+          <button class="ibtn" aria-label="ปิด" on:click={closePanel}><Icon name="x" size={18} /></button>
+        </header>
+        <div class="dp-body">
+          <label class="fld"><span class="fl">ชื่อผู้ขาย / บริษัท <em>*</em></span><input bind:this={nameEl} bind:value={f.name} on:input={() => (nameErr = '')} aria-invalid={!!nameErr} placeholder="เช่น บจก. ลวดไทย" />{#if nameErr}<span class="ferr">{nameErr}</span>{/if}</label>
+          <label class="fld"><span class="fl">สินค้า / บริการที่ซื้อ <em>*</em></span><input bind:this={prodEl} bind:value={f.products} on:input={() => (prodErr = '')} aria-invalid={!!prodErr} placeholder="เช่น ลวดเหล็กชุบสังกะสี, เสารั้ว, บริการขนส่ง" />{#if prodErr}<span class="ferr">{prodErr}</span>{/if}</label>
+          <div class="fld mr-person"><span class="fl">ผู้รับผิดชอบประเมิน <em>*</em></span>
+            <input bind:this={ownerEl} bind:value={pq} on:input={findPeople} aria-invalid={!!ownerErr} placeholder="พิมพ์ชื่อหรือรหัสพนักงาน (มักเป็นฝ่ายจัดซื้อ)" />
+            {#if f.ownerCode}<span class="fh">เลือก: {f.ownerName} ({f.ownerCode})</span>{/if}
+            {#if ownerErr}<span class="ferr">{ownerErr}</span>{/if}
+            {#if people.length}<div class="mr-people">{#each people as p}<button on:click={() => pickPerson(f, p)}>{p.empCode} · {p.nameTh} <span class="mut">{p.position}</span></button>{/each}</div>{/if}
+          </div>
+          <label class="fld"><span class="fl">ประเภท</span><select bind:value={f.category}>{#each Object.entries(CATEGORY) as [c, l]}<option value={c}>{l}</option>{/each}</select></label>
+          <button class="more-tg" on:click={() => (more = !more)}><Icon name={more ? 'chevron-up' : 'chevron-down'} size={15} /> {more ? 'ซ่อนข้อมูลเพิ่มเติม' : 'ข้อมูลเพิ่มเติม (ผู้ติดต่อ รหัสบัญชี รอบประเมิน สถานะเริ่มต้น)'}</button>
+          {#if more}
+            <div class="fgrid">
+              <label class="fld"><span class="fl">รหัสในระบบบัญชี</span><input bind:value={f.vendorCode} /></label>
+              <label class="fld"><span class="fl">รอบประเมิน (เดือน)</span><input type="number" min="1" max="36" bind:value={f.evalMonths} /></label>
+              <label class="fld"><span class="fl">ผู้ติดต่อ</span><input bind:value={f.contact} /></label>
+              <label class="fld"><span class="fl">โทรศัพท์</span><input bind:value={f.phone} /></label>
+            </div>
+            <label class="fld"><span class="fl">อีเมล</span><input type="email" bind:value={f.email} /></label>
+            <div class="fgrid">
+              <label class="fld"><span class="fl">สถานะเริ่มต้น</span>
+                {#if approver}<select bind:value={f.status}>{#each Object.entries(STATUS) as [s, l]}<option value={s}>{l}{s === 'conditional' ? ' (ผู้ขายใหม่)' : s === 'approved' ? ' (ผู้ขายเดิมที่อนุมัติแล้ว)' : ''}</option>{/each}</select>
+                {:else}<input value="มีเงื่อนไข (จนกว่าจะประเมิน)" disabled />{/if}
+              </label>
+              {#if f.status !== 'blocked'}<label class="fld"><span class="fl">กำหนดประเมิน</span><input type="date" min={today()} bind:value={f.nextEval} /><span class="fh">ว่าง = {f.status === 'approved' ? `อีก ${f.evalMonths} เดือน` : 'ภายใน 30 วัน'}</span></label>{/if}
+            </div>
+            {#if f.status !== 'conditional'}
+              <label class="fld"><span class="fl">เหตุผล / หลักฐานการ{STATUS[f.status]} <em>*</em></span><input bind:this={reasonEl} bind:value={f.reason} on:input={() => (reasonErr = '')} aria-invalid={!!reasonErr} placeholder="เช่น อยู่ในรายชื่อผู้ขายที่อนุมัติ (FM-PU-xxx) ก่อนใช้ระบบ" />{#if reasonErr}<span class="ferr">{reasonErr}</span>{/if}</label>
+            {/if}
+          {/if}
+          {#if formErr}<div class="merr">{formErr}</div>{/if}
+        </div>
+        <footer class="dp-f">
+          <button class="btn-sec" on:click={closePanel}>ยกเลิก</button>
+          <button class="btn-pri" disabled={saving} on:click={submitCreate}>{saving ? 'กำลังบันทึก…' : 'ขึ้นทะเบียน'}</button>
+        </footer>
+      </aside>
+    {:else if d && e}
+      <aside class="dpanel" aria-label="ผู้ขาย {d.code}">
+        <header class="dp-h">
+          <div class="min-w-0 flex-1">
+            <div class="dp-ref">{d.code} <span class="stp {ST_CLS[d.status]}">{STATUS[d.status]}</span>{#if d.lastGrade}<span class="gp g-{d.lastGrade}">เกรด {d.lastGrade}</span>{/if}</div>
+            <h2>{d.name}</h2>
+            <p>{CATEGORY[d.category]} · ผู้ประเมิน {d.ownerName || '—'}</p>
+          </div>
+          <button class="ibtn" aria-label="ปิด" on:click={closePanel}><Icon name="x" size={18} /></button>
+        </header>
+
+        <div class="dp-body">
+          {#if msg}<div class="save-ok">{msg}</div>{/if}
+
+          <div class="nextbox t-{ev ? 'act' : next.tone}">
+            <div class="nb-l">ประเมินรอบนี้</div>
+            <div class="nb-t">{next.text}</div>
+            {#if d.gaps?.length}<div class="nb-warn">ข้อมูลยังไม่ครบ: {d.gaps.join(', ')}</div>{/if}
+            {#if poorEval}
+              <div class="nb-warn">ผลประเมิน {poorEval.refNo} ต่ำ (เกรด {poorEval.grade}) ยังไม่เปิด CAR
+                {#if carAsk === poorEval.id}
+                  <div class="car-ask">เปิด CAR แหล่งที่มา "ผู้ขาย" ให้ {d.ownerName || 'ผู้รับผิดชอบประเมิน'} เป็นผู้รับผิดชอบใบ?
+                    <span><button class="btn-pri" disabled={busy} on:click={() => raiseCar(poorEval)}>ยืนยันเปิด CAR</button> <button class="btn-sec" on:click={() => (carAsk = null)}>ยกเลิก</button></span></div>
+                {:else}<button class="btn-sec danger mt-2" on:click={() => (carAsk = poorEval.id)}><Icon name="flag" size={15} /> เปิด CAR</button>{/if}
+              </div>
+            {/if}
+            {#if ev}
+              <SuppliersEval {d} {STATUS} override={!!d.can?.override} on:saved={onEvalSaved} on:cancel={() => (ev = false)} />
+            {:else if next.btn}
+              <button class={next.sec ? 'btn-sec' : 'btn-pri'} on:click={() => (ev = true)}><Icon name="list-checks" size={15} /> {next.btn}</button>
+            {:else if !d.can?.evaluate && d.status !== 'blocked'}
+              <div class="fh">ประเมินได้เฉพาะ {d.ownerName || 'ผู้รับผิดชอบประเมิน'} หรือผู้อนุมัติขึ้นไป</div>
+            {/if}
+          </div>
+
+          <details class="dsec" open>
+            <summary>ผลการประเมิน <span class="gap-n g-plain">{d.evaluations.length}</span></summary>
+            {#if d.evaluations.length}
+              <ul class="evl">
+                {#each d.evaluations as v (v.id)}
+                  <li>
+                    <div class="ev-top"><span class="gp g-{v.grade}">{v.grade}</span><b>{v.score}%</b><span class="ev-p">{v.period}</span><span class="ev-ref">{v.refNo}</span></div>
+                    <div class="ev-sub">{v.evalDate} · {v.evaluatorName}</div>
+                    <div class="ev-crit">{#each CRIT as [c, l]}<span class="cdot c-{v[c]}">{l} <b>{v[c]}</b></span>{/each}</div>
+                    <div class="ev-sub">สถานะ {#if v.statusBefore !== v.statusAfter}{STATUS[v.statusBefore]} → {/if}<span class="stp {ST_CLS[v.statusAfter]}">{STATUS[v.statusAfter]}</span>{#if v.nextEval} · ถัดไป {v.nextEval}{/if}</div>
+                    {#if v.note}<p class="ev-note">{v.note}</p>{/if}
+                    {#if v.carRef}<button class="lnk" on:click={() => gotoCar(v.carRef)}>{v.carRef} →</button>
+                    {:else if v.poor && !v.can?.car}<span class="nocar">ผลต่ำ</span>{/if}
+                  </li>
+                {/each}
+              </ul>
+            {:else}<p class="dtext mutx">ยังไม่มีผลประเมิน{d.status === 'conditional' ? ' — ผู้ขายใหม่ต้องประเมินก่อนอนุมัติ' : ''}</p>{/if}
+          </details>
+
+          <details class="dsec" open={!d.evaluations.length || !!d.gaps?.length}>
+            <summary>ข้อมูลผู้ขาย</summary>
+            <label class="fld"><span class="fl">ชื่อผู้ขาย / บริษัท</span><input bind:value={e.name} disabled={!editable} /></label>
+            <label class="fld"><span class="fl">สินค้า / บริการที่ซื้อ</span><input bind:value={e.products} disabled={!editable} /></label>
+            <div class="fgrid">
+              <label class="fld"><span class="fl">ประเภท</span><select bind:value={e.category} disabled={!editable}>{#each Object.entries(CATEGORY) as [c, l]}<option value={c}>{l}</option>{/each}</select></label>
+              <label class="fld"><span class="fl">รหัสในระบบบัญชี</span><input bind:value={e.vendorCode} disabled={!editable} /></label>
+              <label class="fld"><span class="fl">ผู้ติดต่อ</span><input bind:value={e.contact} disabled={!editable} /></label>
+              <label class="fld"><span class="fl">โทรศัพท์</span><input bind:value={e.phone} disabled={!editable} /></label>
+            </div>
+            <label class="fld"><span class="fl">อีเมล</span><input type="email" bind:value={e.email} disabled={!editable} /></label>
+            <div class="fld mr-person"><span class="fl">ผู้รับผิดชอบประเมิน</span>
+              <input bind:value={pq} on:input={findPeople} disabled={!editable} placeholder="พิมพ์ชื่อหรือรหัสพนักงาน" />
+              {#if e.ownerCode}<span class="fh">{e.ownerName} ({e.ownerCode})</span>{/if}
+              {#if people.length}<div class="mr-people">{#each people as p}<button on:click={() => pickPerson(e, p)}>{p.empCode} · {p.nameTh} <span class="mut">{p.position}</span></button>{/each}</div>{/if}
+            </div>
+            <div class="fgrid">
+              <label class="fld"><span class="fl">รอบประเมิน (เดือน)</span><input type="number" min="1" max="36" bind:value={e.evalMonths} disabled={!editable} /><span class="fh">มีเงื่อนไข = ทุก 3 เดือน</span></label>
+              {#if d.status !== 'blocked'}<label class="fld"><span class="fl">ประเมินครั้งถัดไป</span><input type="date" bind:value={e.nextEval} disabled={!editable} /></label>{/if}
+            </div>
+            <p class="fh mt-2">ขึ้นทะเบียนโดย {d.createdName} · {fmtWhen(d.createdAt)}</p>
+          </details>
+
+          {#if d.can?.setStatus}
+            <details class="dsec" open={!!stTo}>
+              <summary>เปลี่ยนสถานะ</summary>
+              <p class="dtext">ตอนนี้ <span class="stp {ST_CLS[d.status]}">{STATUS[d.status]}</span>{#if d.statusReason} · {d.statusReason}{/if}</p>
+              <div class="st-btns">
+                {#each Object.keys(STATUS).filter((s) => s !== d.status) as s}
+                  <button class="btn-sec {s === 'blocked' ? 'danger' : ''}" class:on={stTo === s} on:click={() => { stTo = s; stErr = ''; setTimeout(() => stEl?.focus(), 0) }}>{s === 'blocked' ? 'ระงับการซื้อ' : 'เปลี่ยนเป็น' + STATUS[s]}</button>
+                {/each}
+              </div>
+              {#if stTo}
+                <label class="fld mt-2"><span class="fl">เหตุผลการเปลี่ยนเป็น "{STATUS[stTo]}" <em>*</em></span><input bind:this={stEl} bind:value={stReason} on:input={() => (stErr = '')} aria-invalid={!!stErr} placeholder="เช่น ผลตรวจสถานที่ ปัญหาคุณภาพร้ายแรง" />{#if stErr}<span class="ferr">{stErr}</span>{/if}</label>
+                <div class="st-btns mt-2"><button class="btn-pri" disabled={busy} on:click={setStatus}>ยืนยัน</button><button class="btn-sec" on:click={() => { stTo = ''; stReason = '' }}>ยกเลิก</button></div>
+              {/if}
+            </details>
+          {/if}
+
+          {#if d.history?.length}
+            <details class="dsec">
+              <summary>ประวัติ ({d.history.length})</summary>
+              <ul class="hist">
+                {#each [...d.history].reverse() as h}<li><span class="h-when">{fmtWhen(h.at)}</span><span><b>{h.actorName}</b> {EVENT[h.event] || h.event}{#if h.note} · {h.note}{/if}</span></li>{/each}
+              </ul>
+            </details>
+          {/if}
+          {#if dErr}<div class="merr">{dErr}</div>{/if}
+        </div>
+
+        {#if editable && dirty}
+          <footer class="dp-f">
+            <span class="dp-dirty">มีการแก้ไขที่ยังไม่บันทึก</span>
+            <button class="btn-sec" disabled={saving} on:click={() => setDetail(d)}>ยกเลิกการแก้ไข</button>
+            <button class="btn-pri" disabled={saving} on:click={saveDetail}>{saving ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+          </footer>
+        {/if}
+      </aside>
+    {/if}
   </div>
-{/if}
+</div>
+{#if d || creating}<div class="dp-shade" on:click={closePanel} aria-hidden="true"></div>{/if}
+
+<style>
+  @media (min-width: 1200px) { .split.sup-split.has-panel { grid-template-columns: minmax(0, 1fr) 500px; } }
+  @media (max-width: 1199px) { .sup-split .dpanel { width: min(560px, 100%); } }
+  .gp { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #fff; vertical-align: middle; white-space: nowrap; }
+  .gp.g-A { background: var(--ok); }
+  .gp.g-B { background: #4f9d69; }
+  .gp.g-C { background: var(--warn); }
+  .gp.g-D { background: var(--danger); }
+  .g-plain { background: var(--canvas); color: var(--mut); }
+  .mutx { font-size: 12.5px; color: var(--faint); white-space: nowrap; }
+  .dtable .c-score { white-space: nowrap; }
+  .dtable .sc { font-weight: 600; font-size: 13.5px; }
+  .nocar { display: block; font-size: 12px; font-weight: 600; color: var(--danger); margin-top: 3px; }
+  .dtable .c-st { white-space: nowrap; }
+  .split.has-panel .dtable .c-cat { display: none; }
+  @media (max-width: 1199px) { .split.has-panel .dtable .c-cat { display: table-cell; } }
+  @media (max-width: 1000px) { .dtable .c-cat, .split.has-panel .dtable .c-cat { display: none; } }
+  @media (max-width: 760px) {
+    .dtable .c-score { grid-column: 1; }
+    .dtable .c-due { grid-column: 2; text-align: right; }
+    .nocar { display: inline; margin-left: 6px; }
+  }
+  .car-ask { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; color: var(--ink); }
+  .car-ask span { display: flex; gap: 8px; flex-wrap: wrap; }
+  .evl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .evl li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; align-items: flex-start; }
+  .ev-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--ink); width: 100%; }
+  .ev-p { font-weight: 500; }
+  .ev-ref { margin-left: auto; font-size: 12.5px; color: var(--mut); }
+  .ev-sub { font-size: 12.5px; color: var(--mut); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .ev-crit { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cdot { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--canvas); color: var(--mut); }
+  .cdot b { color: var(--ink); }
+  .cdot.c-1 { background: #FDECEA; } .cdot.c-1 b { color: var(--danger); }
+  .cdot.c-2 { background: #fbe9d7; } .cdot.c-2 b { color: #b25f14; }
+  .cdot.c-4, .cdot.c-5 { background: #E5F5EC; } .cdot.c-4 b, .cdot.c-5 b { color: var(--ok); }
+  .ev-note { margin: 2px 0 0; font-size: 13px; color: var(--ink); white-space: pre-wrap; }
+  .lnk { color: var(--brand); text-decoration: underline; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; cursor: pointer; }
+  .st-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .st-btns .btn-sec.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-light); }
+  @media (max-width: 760px) { .kc-ic { display: none; } }
+</style>

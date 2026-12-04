@@ -270,27 +270,39 @@
 
 </script>
 
-<div class="mbg" on:mousedown|self={close}>
-  <div class="mbox wide">
-    <header class="mhead">
+<div class="mbg dv-bg" on:mousedown|self={close}>
+  <div class="mbox wide dv" role="dialog" aria-label="{doc.code} {doc.name}">
+    <header class="mhead dv-h">
       <div class="mt">
-        <b>{doc.code}</b> {doc.name}
-        {#if meta && obsolete}<span class="status-obsolete">Obsolete</span>{:else if meta && isLatest}<span class="status-active">Active</span>{/if}
-        <div class="msub">
-          {doc.deptName} · {meta?.rev || doc.rev}{#if meta?.eff} · บังคับใช้ {meta.eff}{/if}
+        <div class="dv-ref"><span class="dv-code">{doc.code}</span>
+          {#if meta && obsolete}<span class="dv-st off">ยกเลิกใช้</span>{:else if meta && isLatest}<span class="dv-st ok">ใช้งาน</span>{/if}
           {#if meta}
-            {#if isLatest}
-              <span class="ver-badge latest inline-flex items-center gap-1"><Icon name="circle-check" size={12} /> เวอร์ชันล่าสุด #{ver}</span>
+            {#if isLatest}<span class="dv-ver">ฉบับล่าสุด #{ver}</span>
+            {:else}<span class="dv-ver old"><Icon name="alert-triangle" size={12} /> ฉบับเก่า #{ver} · ล่าสุด #{latestVer}</span>{/if}
+          {/if}
+        </div>
+        <h2 class="dv-title">{doc.name}</h2>
+        <div class="msub">{doc.deptName} · {meta?.rev || doc.rev}{#if meta?.eff} · บังคับใช้ {meta.eff}{/if}</div>
+      </div>
+      {#if !loading && tab === 'doc' && meta}
+        <div class="dv-act">
+          {#if content && canDownload(ver)}<a class="mbtn gh inline-flex items-center gap-1.5" href={fileUrl(doc.code, ver, true)} download title={DL_TITLE}><Icon name="download" size={15} /> ดาวน์โหลด</a>{/if}
+          {#if manage}
+            <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => { manage = false; gEdit = false }}><Icon name="eye" size={15} /> กลับโหมดอ่าน</button>
+          {:else if canManage}
+            {#if canWebOffice}
+              <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (manage = true)}>ตัวเลือกอื่น</button>
+              <button class="mbtn accent inline-flex items-center gap-1.5" on:click={openWebOffice}><Icon name="pencil" size={15} /> แก้ไขเอกสาร</button>
             {:else}
-              <span class="ver-badge old inline-flex items-center gap-1"><Icon name="alert-triangle" size={12} /> เวอร์ชันเก่า #{ver} · ล่าสุด #{latestVer}</span>
+              <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => (manage = true)}><Icon name="pencil" size={15} /> ขอแก้ไขเอกสาร</button>
             {/if}
           {/if}
         </div>
-      </div>
-      <button class="mx inline-flex items-center justify-center" on:click={close}><Icon name="x" size={16} /></button>
+      {/if}
+      <button class="mx dv-x inline-flex items-center justify-center" aria-label="ปิด" title="ปิด" on:click={close}><Icon name="x" size={18} /></button>
     </header>
 
-    <nav class="mtabs">
+    <nav class="mtabs dv-tabs" aria-label="ส่วนของเอกสาร">
       <button class={tab === 'doc' ? 'active' : ''} on:click={() => (tab = 'doc')}>เอกสาร</button>
       <button class={tab === 'hist' ? 'active' : ''} on:click={() => (tab = 'hist')}>ประวัติเวอร์ชัน ({meta?.versions.length || 0})</button>
       <button class={tab === 'dcr' ? 'active' : ''} on:click={() => (tab = 'dcr')}>คำขอเปลี่ยนแปลง ({changes.length}){#if openChange} •{/if}</button>
@@ -298,18 +310,6 @@
       <button class={tab === 'copies' ? 'active' : ''} on:click={() => (tab = 'copies')}>สำเนา</button>
       {#if aiEnabled}<button class={tab === 'ai' ? 'active' : ''} on:click={() => (tab = 'ai')}>ผู้ช่วย AI</button>{/if}
       {#if doc.type === 'FM'}<button class={tab === 'all' ? 'active' : ''} on:click={() => (tab = 'all')}>ดูเอกสารทั้งหมด{allCount !== null ? ` (${allCount})` : ''}</button>{/if}
-      <span class="grow"></span>
-      {#if !loading && tab === 'doc' && meta}
-        {#if content && canDownload(ver)}<a class="mbtn gh inline-flex items-center gap-1.5" href={fileUrl(doc.code, ver, true)} download title={DL_TITLE}><Icon name="download" size={14} /> ดาวน์โหลดเอกสาร</a>{/if}
-        {#if manage}
-          <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => { manage = false; gEdit = false }}><Icon name="eye" size={14} /> กลับโหมดอ่าน</button>
-        {:else if canManage}
-          {#if canWebOffice}
-            <button class="mbtn accent inline-flex items-center gap-1.5" on:click={openWebOffice}><Icon name="pencil" size={14} /> แก้ไขเอกสาร</button>
-          {/if}
-          <button class="mbtn {canWebOffice ? 'gh' : 'accent'} inline-flex items-center gap-1.5" on:click={() => (manage = true)}><Icon name="pencil" size={14} /> {canWebOffice ? 'ตัวเลือกอื่น' : 'ขอแก้ไขเอกสาร'}</button>
-        {/if}
-      {/if}
     </nav>
     <input bind:this={uploadInput} type="file" class="hidden" on:change={onPickFile} />
 
@@ -344,16 +344,14 @@
         {#if !manage}
           <div class="read-bar">
             <span class="read-mode inline-flex items-center gap-1.5"><Icon name="eye" size={14} /> โหมดอ่าน</span>
-            <span class="mut">อ่านอย่างเดียว — ต้องการแก้ไขให้กด “{canWebOffice ? 'แก้ไขเอกสาร' : 'ขอแก้ไขเอกสาร'}” {instant ? '(คุณมีสิทธิ์อนุมัติ — บันทึกแล้วมีผลทันที)' : '(ผ่านคำขอ DCR และการอนุมัติ)'}</span>
+            <span class="mut">{canManage ? (instant ? 'แก้ไขแล้วมีผลทันที (คุณมีสิทธิ์อนุมัติ)' : 'แก้ไขผ่านคำขอ DCR และการอนุมัติ') : 'อ่านอย่างเดียว'}</span>
             <span class="grow"></span>
             {#if canIssueCopy}
               <button class="mbtn gh inline-flex items-center gap-1.5" title="พิมพ์ไปใช้หน้างาน — ประทับเลขสำเนา + QR และติดตามเรียกคืนเมื่อออกฉบับใหม่" on:click={() => (issuing = true)}><Icon name="printer" size={14} /> พิมพ์สำเนาควบคุม</button>
             {/if}
             {#if doc.type === 'FM'}
               <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => dispatch('eform', { code: doc.code, mode: 'new' })}><Icon name="plus" size={14} /> {MODULE_FORMS[doc.code] ? `บันทึกในเมนู ${MODULE_FORMS[doc.code][1]}` : 'กรอกแบบฟอร์มใหม่'}</button>
-              <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (tab = 'all')}>ดูเอกสารทั้งหมด{allCount !== null ? ` (${allCount})` : ''}</button>
             {/if}
-            <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (tab = 'hist')}><Icon name="clock" size={14} /> ประวัติ ({meta.versions.length})</button>
           </div>
         {:else if !gEdit}
         <div class="file-tools">

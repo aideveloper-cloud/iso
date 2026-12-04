@@ -742,12 +742,13 @@ pub(crate) fn form_dept(code: &str) -> &str { code.split('-').nth(1).unwrap_or("
 
 /// เงื่อนไข SQL สิทธิ์ดูบันทึกแบบฟอร์ม (ใช้กับ form_records) — $1=ผู้ดูแลระบบ, $2=รหัสพนักงาน, $3=แผนก
 /// เห็นได้เมื่อ: ผู้ดูแลระบบ · แบบฟอร์มของแผนกตน (FM-HR-xxx → HR) · ใบที่จัดทำในแผนกตน · ใบที่ตนจัดทำ · ใบที่ตนเคยลงนาม
+/// · แผนก DCC (ผู้ควบคุมเอกสาร) เห็นทุกแผนกเป็นค่าเริ่มต้น — ตรงกับตาราง "เห็นเอกสาร" และสิทธิ์ดูเอกสารควบคุม (acks::doc_access)
 /// · ใบที่รอตนอนุมัติ (ผู้อนุมัติขั้นตอนต้องเห็นจึงอนุมัติได้)
 /// · ผู้ดูแลกำหนดรายคนได้ (doc_scope "แผนก:FM") — เปิดให้เห็นแบบฟอร์มของแผนกอื่น หรือปิดแผนกตนเอง (ใบที่ตนจัดทำ/ลงนามยังเห็นเสมอ)
 pub(crate) const VIEW_SCOPE: &str = "($1 OR prepared_by=$2
   OR EXISTS (SELECT 1 FROM form_steps fs WHERE fs.record_id=form_records.id AND fs.actor_code=$2)
   OR COALESCE((SELECT (CASE WHEN e.doc_scope LIKE '{%' THEN e.doc_scope ELSE '{}' END)::jsonb ->> (split_part(form_code,'-',2) || ':FM') FROM employees e WHERE e.emp_code=$2)::boolean,
-       split_part(form_code,'-',2)=$3 OR dept=$3))";
+       split_part(form_code,'-',2)=$3 OR dept=$3 OR $3='DCC'))";
 
 /// ดูบันทึกใบนี้ได้ไหม — ตามเงื่อนไขเดียวกับ VIEW_SCOPE และรวมใบที่รอผู้ใช้คนนี้อนุมัติอยู่
 pub(crate) async fn can_view_record(c: &impl deadpool_postgres::GenericClient, u: &AuthUser, id: i64) -> bool {

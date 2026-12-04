@@ -1,213 +1,390 @@
 <script>
-  // ผู้ใช้และสิทธิ์ (ผู้ดูแลระบบ) — กำหนดบทบาท เปิด/ปิดบัญชี ตั้ง PIN ใหม่ และตารางสิทธิ์ตามบทบาท
+  // ผู้ใช้และสิทธิ์ (ผู้ดูแลระบบ): ตารางพนักงาน + แท็บตามบทบาท + แผงขวา (ข้อมูล/บทบาท · ผู้ตรวจภายใน · PIN · ลายเซ็น · สิทธิ์เห็นเอกสาร)
+  //   ทุกการแก้ในแผงขวาบันทึกด้วยปุ่มเดียวด้านล่าง (ขึ้นเมื่อมีการแก้ไข) · ตั้ง PIN ใหม่ต้องยืนยันอีกครั้ง
   import { onMount } from 'svelte'
   import { api } from './lib/api.js'
-  import EmpSignature from './EmpSignature.svelte'
-  let sigFor = null
   import { ROLES, PERMISSIONS } from './lib/mreview.js'
   import { DEPTNAME } from './lib/const.js'
+  import EmpSignature from './EmpSignature.svelte'
+  import DecisionDialog from './DecisionDialog.svelte'
   import Icon from './Icon.svelte'
 
   export let me = null
-  let list = [], err = '', msg = '', q = '', roleF = '', showInactive = false, edit = null, saving = false, editErr = ''
+
   const ROLE_KEYS = Object.keys(ROLES)
+  const ROLE_SHORT = { admin: 'ผู้ดูแล', approver: 'ผู้อนุมัติ', preparer: 'ผู้จัดทำ', viewer: 'ผู้ดู' }
+  const DEPTS = Object.keys(DEPTNAME)
+  const deptName = (dp) => DEPTNAME[dp] || dp || '—'
+
+  let list = [], loading = true, err = ''
+  let tabF = 'all', deptF = '', q = ''
+  let d = null, e = null, creating = false
+  let saving = false, formErr = '', msg = ''
+  let sigFor = null
 
   async function load() {
-    err = ''
-    try { list = await api.employees('', '', true) } catch (e) { err = 'โหลดรายชื่อไม่สำเร็จ: ' + e.message }
+    loading = true; err = ''
+    try { list = await api.employees('', '', true) } catch (x) { err = 'โหลดรายชื่อไม่สำเร็จ: ' + x.message }
+    loading = false
   }
   onMount(load)
 
-  $: rows = list.filter((e) => (showInactive || e.status === 'active') && (!roleF || e.role === roleF) &&
-    (!q || `${e.empCode} ${e.nameTh} ${e.nameEn} ${e.position} ${e.dept}`.toLowerCase().includes(q.toLowerCase())))
-  $: counts = Object.fromEntries(ROLE_KEYS.map((r) => [r, list.filter((e) => e.status === 'active' && e.role === r).length]))
+  // ---- รายการ ----
+  const TABS = [
+    ['all', 'ทั้งหมด', (u) => u.status === 'active'],
+    ['admin', ROLE_SHORT.admin, (u) => u.status === 'active' && u.role === 'admin'],
+    ['approver', ROLE_SHORT.approver, (u) => u.status === 'active' && u.role === 'approver'],
+    ['preparer', ROLE_SHORT.preparer, (u) => u.status === 'active' && u.role === 'preparer'],
+    ['viewer', ROLE_SHORT.viewer, (u) => u.status === 'active' && u.role === 'viewer'],
+    ['inactive', 'ปิดใช้งาน', (u) => u.status !== 'active'],
+  ]
+  $: needle = q.trim().toLowerCase()
+  $: base = list.filter((u) => (!deptF || u.dept === deptF) && (!needle || `${u.empCode} ${u.nameTh} ${u.nameEn} ${u.position} ${u.dept} ${deptName(u.dept)}`.toLowerCase().includes(needle)))
+  $: counts = Object.fromEntries(TABS.map(([k, , fn]) => [k, base.filter(fn).length]))
+  $: rows = base.filter(TABS.find(([k]) => k === tabF)[2]).slice().sort((a, b) => a.empCode.localeCompare(b.empCode))
+  const nScope = (u) => Object.keys(u.docScope || {}).length
 
-  function open(e) { edit = { ...e, pin: '' }; editErr = '' }
-  function openNew() {
-    edit = { isNew: true, empCode: '', nameTh: '', nameEn: '', position: '', dept: '', role: 'preparer', status: 'active', managerCode: '', pin: '' }
-    editErr = ''
-  }
-  async function setAuditor(e, on) {
-    const r = await api.iaSetAuditor(e.empCode, on)
-    msg = r.ok ? `${on ? 'ขึ้นทะเบียน' : 'ถอน'} ${e.nameTh} ${on ? 'เป็น' : 'จาก'}ผู้ตรวจติดตามภายในแล้ว` : (r.body.error || 'บันทึกไม่สำเร็จ')
-    load()
-  }
-  // สิทธิ์เห็นเอกสารรายคน: ตาราง แผนก × ประเภท · ติ๊ก = เห็น · เก็บเฉพาะช่องที่ต่างจากค่าเริ่มต้น (server ตรวจทุกคำขอ)
+  // ---- สิทธิ์เห็นเอกสาร: ตาราง แผนก × ประเภท · เก็บเฉพาะช่องที่ต่างจากค่าเริ่มต้น (server ตรวจทุกคำขอ) ----
   const SCOPE_TYPES = ['QM', 'QP', 'WI', 'FM']
-  const DEPTS = Object.keys(DEPTNAME)
-  let scopeFor = null, scopeShow = {}, scopeSaving = false, scopeErr = '', docCount = {}
-  const nScope = (e) => Object.keys(e.docScope || {}).length
+  let docCount = {}, scopeShow = {}, scopeTouched = false
   // ค่าเริ่มต้น: DCC เห็นทุกหมวด · คนอื่นเห็นเอกสารแผนกตนเอง + คู่มือคุณภาพ (QM) — ไม่นับฉบับที่แชร์ผ่านรายชื่อแจกจ่าย
-  const defSees = (e, d, t) => e.dept === 'DCC' || d === e.dept || t === 'QM'
-  async function openScope(e) {
-    if (!Object.keys(docCount).length) {
-      try { const docs = await api.docs(); docCount = {}; for (const x of docs) { const k = `${x.dept}:${x.type}`; docCount[k] = (docCount[k] || 0) + 1 } } catch (er) {}
-    }
-    const sc = e.docScope || {}
-    scopeShow = Object.fromEntries(DEPTS.flatMap((d) => SCOPE_TYPES.map((t) => { const k = `${d}:${t}`; return [k, k in sc ? sc[k] : defSees(e, d, t)] })))
-    scopeFor = e; scopeErr = ''
+  const defSees = (dept, dp, t) => dept === 'DCC' || dp === dept || t === 'QM'
+  const buildScope = (u, dept) => {
+    const sc = u.docScope || {}
+    return Object.fromEntries(DEPTS.flatMap((dp) => SCOPE_TYPES.map((t) => { const k = `${dp}:${t}`; return [k, k in sc ? sc[k] : defSees(dept, dp, t)] })))
   }
-  function setRow(d, on) { for (const t of SCOPE_TYPES) scopeShow[`${d}:${t}`] = on }
-  function setCol(t, on) { for (const d of DEPTS) scopeShow[`${d}:${t}`] = on }
-  function resetScope() { for (const d of DEPTS) for (const t of SCOPE_TYPES) scopeShow[`${d}:${t}`] = defSees(scopeFor, d, t) }
-  async function saveScope() {
-    const scope = Object.fromEntries(Object.entries(scopeShow).filter(([k, on]) => { const [d, t] = k.split(':'); return on !== defSees(scopeFor, d, t) }))
-    scopeSaving = true; scopeErr = ''
-    const r = await api.employeeDocScope(scopeFor.empCode, scope)
-    scopeSaving = false
-    if (!r.ok) { scopeErr = r.body.error || 'บันทึกไม่สำเร็จ'; return }
-    msg = `บันทึกสิทธิ์เห็นเอกสารของ ${scopeFor.empCode} ${scopeFor.nameTh} แล้ว — มีผลทันทีในคำขอถัดไป`
-    scopeFor = null
-    load()
+  let scopeBase = {}
+  // เปลี่ยนแผนกแต่ยังไม่แตะตาราง → แสดงค่าที่จะมีผลจริงตามแผนกใหม่
+  function onDept() { if (!scopeTouched) scopeShow = buildScope(d, e.dept) }
+  $: scopeDirty = !!d && e?.role !== 'admin' && d.role !== 'admin' && scopeTouched && Object.keys(scopeShow).some((k) => scopeShow[k] !== scopeBase[k])
+  $: nOverride = e ? Object.entries(scopeShow).filter(([k, on]) => { const [dp, t] = k.split(':'); return on !== defSees(e.dept, dp, t) }).length : 0
+  function touch() { scopeTouched = true; scopeShow = scopeShow }
+  function setRow(dp, on) { for (const t of SCOPE_TYPES) scopeShow[`${dp}:${t}`] = on; touch() }
+  function setCol(t, on) { for (const dp of DEPTS) scopeShow[`${dp}:${t}`] = on; touch() }
+  function resetScope() { for (const dp of DEPTS) for (const t of SCOPE_TYPES) scopeShow[`${dp}:${t}`] = defSees(e.dept, dp, t); touch() }
+  async function loadDocCount() {
+    if (Object.keys(docCount).length) return
+    try { const docs = await api.docs(); const c = {}; for (const x of docs) { const k = `${x.dept}:${x.type}`; c[k] = (c[k] || 0) + 1 } docCount = c } catch (x) {}
   }
 
-  async function save() {
-    if (edit.isNew) {
-      edit.empCode = (edit.empCode || '').trim()
-      if (!edit.empCode || !(edit.nameTh || '').trim()) { editErr = 'กรอกรหัสพนักงานและชื่อ-สกุล'; return }
-      if (list.some((e) => e.empCode === edit.empCode)) { editErr = `รหัส ${edit.empCode} มีอยู่แล้ว — ใช้ปุ่มแก้ไขแทน`; return }
-      if (!edit.pin) { editErr = 'ผู้ใช้ใหม่ต้องตั้ง PIN เริ่มต้น (ระบบจะให้เปลี่ยนเมื่อเข้าสู่ระบบครั้งแรก)'; return }
-    }
-    if (edit.pin && !/^\d{6}$/.test(edit.pin)) { editErr = 'PIN ใหม่ต้องเป็นตัวเลข 6 หลัก'; return }
-    saving = true
-    editErr = ''
-    const payload = { create: !!edit.isNew, empCode: edit.empCode, nameTh: edit.nameTh, nameEn: edit.nameEn, position: edit.position, dept: edit.dept, role: edit.role, status: edit.status, managerCode: edit.managerCode }
-    if (edit.pin) payload.pin = edit.pin
-    const r = await api.employeeSave(payload)
-    saving = false
-    if (!r.ok) { editErr = r.body.error || 'บันทึกไม่สำเร็จ'; return }
-    msg = edit.isNew
-      ? `เพิ่มผู้ใช้ ${edit.empCode} ${edit.nameTh} แล้ว — เข้าสู่ระบบด้วย PIN เริ่มต้น และต้องตั้ง PIN ใหม่ครั้งแรก`
-      : `บันทึก ${edit.empCode} ${edit.nameTh} แล้ว — สิทธิ์ใหม่มีผลทันทีในคำขอถัดไป`
-    edit = null
-    load()
+  // ---- รายละเอียด ----
+  const EDIT_KEYS = ['nameTh', 'position', 'dept', 'role', 'status']
+  function openDetail(u, keepMsg = false) {
+    creating = false; formErr = ''; if (!keepMsg) msg = ''
+    d = u; e = { ...u, internalAuditor: !!u.internalAuditor }
+    scopeTouched = false; scopeShow = buildScope(u, u.dept); scopeBase = { ...scopeShow }; pinOpen = false; newPin = ''; pinErr = ''
+    loadDocCount()
   }
+  function closePanel() { d = null; e = null; creating = false }
+  function discard() { openDetail(d) }
+  $: profileDirty = !!d && !!e && EDIT_KEYS.some((k) => String(e[k] ?? '') !== String(d[k] ?? ''))
+  $: audDirty = !!d && !!e && e.internalAuditor !== !!d.internalAuditor
+  $: dirty = profileDirty || audDirty || scopeDirty
+  const isSelf = (u) => u?.empCode === me?.empCode
+
+  async function saveDetail() {
+    if (!e.nameTh.trim()) { formErr = 'กรอกชื่อ-สกุล'; return }
+    saving = true; formErr = ''
+    const done = []
+    if (profileDirty) {
+      const r = await api.employeeSave({ create: false, empCode: d.empCode, nameTh: e.nameTh.trim(), nameEn: d.nameEn || '', position: e.position, dept: e.dept, role: e.role, status: e.status, managerCode: d.managerCode || '' })
+      if (!r.ok) { saving = false; formErr = r.body.error || 'บันทึกข้อมูลผู้ใช้ไม่สำเร็จ'; return }
+      done.push('ข้อมูลและบทบาท')
+    }
+    if (audDirty) {
+      const r = await api.iaSetAuditor(d.empCode, e.internalAuditor)
+      if (!r.ok) { saving = false; formErr = r.body.error || 'บันทึกผู้ตรวจติดตามภายในไม่สำเร็จ'; return }
+      done.push(e.internalAuditor ? 'ขึ้นทะเบียนผู้ตรวจภายใน' : 'ถอนจากทะเบียนผู้ตรวจภายใน')
+    }
+    if (scopeDirty) {
+      const scope = Object.fromEntries(Object.entries(scopeShow).filter(([k, on]) => { const [dp, t] = k.split(':'); return on !== defSees(e.dept, dp, t) }))
+      const r = await api.employeeDocScope(d.empCode, scope)
+      if (!r.ok) { saving = false; formErr = r.body.error || 'บันทึกสิทธิ์เห็นเอกสารไม่สำเร็จ'; return }
+      done.push('สิทธิ์เห็นเอกสาร')
+    }
+    saving = false
+    await reselect(d.empCode, `บันทึก${done.join(' · ')}แล้ว — มีผลทันทีในคำขอถัดไป`)
+  }
+  async function reselect(code, m) {
+    await load()
+    const u = list.find((x) => x.empCode === code)
+    if (u) openDetail(u, true)
+    msg = m
+  }
+
+  // ---- ตั้ง PIN ใหม่ (ยืนยันอีกครั้งก่อนบันทึก) ----
+  let pinOpen = false, newPin = '', pinErr = '', pinEl, pinConfirm = false
+  function askPin() {
+    if (!/^\d{6}$/.test(newPin)) { pinErr = 'PIN ใหม่ต้องเป็นตัวเลข 6 หลัก'; pinEl?.focus(); return }
+    pinErr = ''; pinConfirm = true
+  }
+  async function onPinConfirm(ev) {
+    const { fail } = ev.detail
+    const r = await api.employeeSave({ create: false, empCode: d.empCode, nameTh: d.nameTh, nameEn: d.nameEn || '', position: d.position, dept: d.dept, role: d.role, status: d.status, managerCode: d.managerCode || '', pin: newPin })
+    if (!r.ok) { fail(r.body.error || 'ตั้ง PIN ใหม่ไม่สำเร็จ'); return }
+    pinConfirm = false
+    await reselect(d.empCode, `ตั้ง PIN ใหม่ให้ ${d.empCode} ${d.nameTh} แล้ว — ผู้ใช้ต้องเปลี่ยน PIN เองเมื่อเข้าสู่ระบบครั้งถัดไป`)
+  }
+
+  // ---- เพิ่มผู้ใช้ ----
+  const blank = () => ({ empCode: '', nameTh: '', pin: '', role: 'preparer', dept: '', position: '' })
+  let f = blank(), more = false, fe = {}, codeEl, nameEl, newPinEl
+  function openCreate() { d = null; e = null; f = blank(); fe = {}; more = false; formErr = ''; msg = ''; creating = true }
+  async function submitCreate() {
+    f.empCode = f.empCode.trim()
+    fe = {}
+    if (!f.empCode) fe.code = 'กรอกรหัสพนักงาน'
+    else if (list.some((u) => u.empCode === f.empCode)) fe.code = `รหัส ${f.empCode} มีอยู่แล้ว — เลือกคนนั้นจากตารางเพื่อแก้ไข`
+    if (!f.nameTh.trim()) fe.name = 'กรอกชื่อ-สกุล'
+    if (!/^\d{6}$/.test(f.pin)) fe.pin = 'ตั้ง PIN เริ่มต้นเป็นตัวเลข 6 หลัก'
+    if (fe.code) { codeEl?.focus(); return }
+    if (fe.name) { nameEl?.focus(); return }
+    if (fe.pin) { newPinEl?.focus(); return }
+    saving = true; formErr = ''
+    const r = await api.employeeSave({ create: true, empCode: f.empCode, nameTh: f.nameTh.trim(), nameEn: '', position: f.position, dept: f.dept, role: f.role, status: 'active', managerCode: '', pin: f.pin })
+    saving = false
+    if (!r.ok) { formErr = r.body.error || 'เพิ่มผู้ใช้ไม่สำเร็จ'; return }
+    creating = false
+    tabF = 'all'
+    await reselect(f.empCode, `เพิ่มผู้ใช้ ${f.empCode} ${f.nameTh} แล้ว — เข้าสู่ระบบด้วย PIN เริ่มต้น และต้องตั้ง PIN ใหม่ครั้งแรก`)
+  }
+
+  function onKey(k) { if (k.key === 'Escape' && !sigFor && !pinConfirm && (d || creating)) closePanel() }
 </script>
 
-<div class="cat-head">
-  <h2 class="cat-title inline-flex items-center gap-2"><Icon name="user" size={20} /> ผู้ใช้และสิทธิ์</h2>
-  <p class="cat-desc">กำหนดบทบาทของพนักงานแต่ละคน — ระบบตรวจสิทธิ์ทุกคำขอที่ฝั่ง server และแยกหน้าที่ผู้จัดทำกับผู้อนุมัติไม่ให้เป็นคนเดียวกันในรายการเดียว</p>
-</div>
+<svelte:window on:keydown={onKey} />
 
-{#if me?.role !== 'admin'}
-  <div class="merr">หน้านี้สำหรับผู้ดูแลระบบเท่านั้น</div>
-{:else}
-  {#if err}<div class="merr"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
-  {#if msg}<div class="save-ok">{msg}</div>{/if}
-
-  <div class="subtabs">
-    <button class="st-btn {!roleF ? 'active' : ''}" on:click={() => (roleF = '')}>ทั้งหมด <span class="st-n">{list.filter((e) => e.status === 'active').length}</span></button>
-    {#each ROLE_KEYS as r}<button class="st-btn {roleF === r ? 'active' : ''}" on:click={() => (roleF = r)}>{ROLES[r]} <span class="st-n">{counts[r]}</span></button>{/each}
-  </div>
-  <div class="controls">
-    <div class="search-wrap"><span class="search-ic"><Icon name="search" size={16} /></span><input placeholder="ค้นหา รหัส ชื่อ ตำแหน่ง แผนก..." bind:value={q} /></div>
-    <label class="issue-toggle"><input type="checkbox" bind:checked={showInactive} /> แสดงบัญชีที่ปิดใช้งาน</label>
-    <button class="mbtn accent inline-flex items-center gap-1" on:click={openNew}><Icon name="plus" size={15} /> เพิ่มผู้ใช้</button>
-  </div>
-
-  <div class="sec !p-0 overflow-auto mb-4">
-    <table>
-      <thead><tr><th>รหัส</th><th>ชื่อ</th><th>ตำแหน่ง</th><th>แผนก</th><th>บทบาท</th><th>ผู้ตรวจภายใน</th><th>ลายเซ็น</th><th>เห็นเอกสาร</th><th>สถานะ</th><th></th></tr></thead>
-      <tbody>
-        {#each rows as e (e.empCode)}
-          <tr class:opacity-50={e.status !== 'active'}>
-            <td class="code">{e.empCode}</td><td>{e.nameTh}</td><td>{e.position}</td><td>{DEPTNAME[e.dept] || e.dept}</td>
-            <td><span class="role-pill r-{e.role}">{ROLES[e.role] || e.role}</span></td>
-            <td class="text-center"><input type="checkbox" checked={e.internalAuditor} title="ขึ้นทะเบียนผู้ตรวจติดตามคุณภาพภายใน (FM-MR-011)" on:change={(ev) => setAuditor(e, ev.target.checked)} /></td>
-            <td class="text-center"><button class="mbtn gh !px-2 !py-1 whitespace-nowrap" title="ตั้ง/ดูลายเซ็น" on:click={() => (sigFor = e)}>{#if e.hasSignature}<span class="text-ok">✓ มีแล้ว</span>{:else}ตั้งลายเซ็น{/if}</button></td>
-            <td class="text-center"><button class="mbtn gh !px-2 !py-1 whitespace-nowrap" title="เปิด/ปิดสิทธิ์เห็นเอกสารแต่ละแผนกและประเภทของผู้ใช้คนนี้" on:click={() => openScope(e)}>{#if e.role === 'admin'}ทั้งหมด{:else if nScope(e)}<span class="text-accent-600 font-semibold">กำหนดเอง {nScope(e)}</span>{:else}ตามแผนก{/if}</button></td>
-            <td>{e.status === 'active' ? 'ใช้งาน' : 'ปิดใช้งาน'}{#if e.mustChangePin}<br /><span class="mut text-[11px]">รอตั้ง PIN ใหม่</span>{/if}</td>
-            <td><button class="mbtn gh" on:click={() => open(e)}>แก้ไข</button></td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
-
-  <div class="sec overflow-auto">
-    <h2 class="!mb-2">ตารางสิทธิ์ตามบทบาท</h2>
-    <table class="chg-table perm-table">
-      <thead><tr><th>สิทธิ์</th>{#each ROLE_KEYS as r}<th>{ROLES[r].split(' (')[0]}</th>{/each}</tr></thead>
-      <tbody>
-        {#each PERMISSIONS as [label, roles]}
-          <tr><td>{label}</td>{#each ROLE_KEYS as r}<td class="text-center">{#if roles.includes(r)}<span class="text-ok"><Icon name="circle-check" size={15} /></span>{:else}<span class="text-faint">—</span>{/if}</td>{/each}</tr>
-        {/each}
-      </tbody>
-    </table>
-    <p class="rd-method"><Icon name="note" size={13} /> ทุกการลงนามต้องกรอก PIN ซ้ำ · ผู้ที่จัดทำรายการอนุมัติรายการนั้นเองไม่ได้ · ผู้ดูแลระบบได้รับยกเว้นกฎแยกหน้าที่ (ใช้เมื่อจำเป็นเท่านั้น และถูกบันทึกใน audit log) · ปิดบัญชีแล้วเซสชันใช้ไม่ได้ทันที</p>
-  </div>
-
-  {#if edit}
-    <div class="sgbg" on:mousedown|self={() => (edit = null)}>
-      <div class="sgbox">
-        {#if edit.isNew}
-          <h3>เพิ่มผู้ใช้ใหม่</h3>
-          <div class="sgf"><label>รหัสพนักงาน</label><input bind:value={edit.empCode} autocomplete="off" /></div>
-        {:else}
-          <h3>{edit.empCode} · {edit.nameTh}</h3>
-        {/if}
-        <div class="sgf"><label>ชื่อ-สกุล</label><input bind:value={edit.nameTh} /></div>
-        <div class="grid grid-cols-2 gap-3">
-          <div class="sgf"><label>ตำแหน่ง</label><input bind:value={edit.position} /></div>
-          <div class="sgf"><label>แผนก</label><select bind:value={edit.dept}><option value="">—</option>{#each Object.entries(DEPTNAME) as [k, n]}<option value={k}>{n}</option>{/each}</select></div>
-        </div>
-        <div class="sgf"><label>บทบาท</label><select bind:value={edit.role}>{#each ROLE_KEYS as r}<option value={r}>{ROLES[r]}</option>{/each}</select></div>
-        <div class="sgf"><label>สถานะบัญชี</label><select bind:value={edit.status}><option value="active">ใช้งาน</option><option value="inactive">ปิดใช้งาน</option></select></div>
-        <div class="sgf"><label>{edit.isNew ? 'PIN เริ่มต้น 6 หลัก (ผู้ใช้ต้องเปลี่ยนเมื่อเข้าครั้งแรก)' : 'ตั้ง PIN ใหม่ (เว้นว่างถ้าไม่เปลี่ยน)'}</label><input bind:value={edit.pin} type="password" maxlength="6" inputmode="numeric" autocomplete="new-password" /></div>
-        {#if editErr}<div class="merr">{editErr}</div>{/if}
-        <div class="sgact"><button class="mbtn gh" on:click={() => (edit = null)}>ยกเลิก</button><button class="mbtn accent" disabled={saving} on:click={save}>{saving ? 'กำลังบันทึก…' : 'บันทึก'}</button></div>
-      </div>
+<div class="pg">
+  <div class="pg-head">
+    <div class="min-w-0">
+      <h1 class="pg-title">ผู้ใช้และสิทธิ์</h1>
+      <p class="pg-sub">เลือกพนักงานเพื่อกำหนดบทบาท แผนก PIN ลายเซ็น และเอกสารที่เห็นได้</p>
     </div>
-  {/if}
-{/if}
+    {#if me?.role === 'admin'}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> เพิ่มผู้ใช้</button></div>{/if}
+  </div>
 
-{#if scopeFor}
-  <div class="sgbg" on:mousedown|self={() => (scopeFor = null)}>
-    <div class="sgbox doc-scope">
-      <h3>สิทธิ์เห็นเอกสาร · {scopeFor.empCode} {scopeFor.nameTh}</h3>
-      {#if scopeFor.role === 'admin'}
-        <p class="mnote">ผู้ดูแลระบบเห็นเอกสารทุกฉบับเสมอ — กำหนดรายคนไม่ได้</p>
-        <div class="sgact"><button class="mbtn gh" on:click={() => (scopeFor = null)}>ปิด</button></div>
-      {:else}
-        <p class="mut text-[12px] !mb-2">ติ๊ก = เห็นเอกสารของแผนกและประเภทนั้น (คลังเอกสาร ค้นหา ผู้ช่วย AI และบันทึกแบบฟอร์ม FM) · ค่าเริ่มต้น: แผนกตนเอง <b>{DEPTNAME[scopeFor.dept] || scopeFor.dept || '—'}</b> + คู่มือคุณภาพ{#if scopeFor.dept === 'DCC'} (DCC เห็นทุกหมวด){/if} · ช่อง <span class="ds-ov-key">ไฮไลต์</span> = ต่างจากค่าเริ่มต้น · ฉบับที่ต้องรับทราบ คำขอที่ค้าง และใบที่ตนจัดทำ/ลงนาม ยังเห็นเสมอ</p>
-        <div class="overflow-auto">
-          <table class="ds-table">
-            <thead><tr><th>แผนก</th>{#each SCOPE_TYPES as t}<th><button class="ds-hdr" title="สลับทั้งคอลัมน์" on:click={() => setCol(t, !DEPTS.every((d) => scopeShow[`${d}:${t}`]))}>{t}</button></th>{/each}</tr></thead>
+  {#if me?.role !== 'admin'}
+    <div class="merr">หน้านี้สำหรับผู้ดูแลระบบเท่านั้น</div>
+  {:else}
+    <div class="split {d || creating ? 'has-panel' : ''}">
+      <section class="bx list-bx">
+        <div class="ltabs" role="tablist">
+          {#each TABS as [k, label]}
+            <button role="tab" aria-selected={tabF === k} class:on={tabF === k} on:click={() => (tabF = k)}>{label} <span class="lt-n">{counts[k]}</span></button>
+          {/each}
+        </div>
+        <div class="ltools">
+          <label class="lsearch"><Icon name="search" size={16} /><input bind:value={q} placeholder="ค้นหารหัส ชื่อ ตำแหน่ง" aria-label="ค้นหาผู้ใช้" /></label>
+          <select class="lsel" bind:value={deptF} aria-label="แผนก">
+            <option value="">ทุกแผนก</option>
+            {#each DEPTS as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}
+          </select>
+        </div>
+
+        {#if err}<div class="merr m-4"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
+        {#if loading && !list.length}
+          <div class="loadwrap !py-10"><span class="spin"></span></div>
+        {:else if !rows.length}
+          <div class="empty-state !py-12"><Icon name="user" size={38} stroke={1.5} /><p>{needle || deptF ? 'ไม่พบผู้ใช้ที่ตรงกับคำค้น' : 'ไม่มีผู้ใช้ในแท็บนี้'}</p></div>
+        {:else}
+          <table class="dtable">
+            <thead><tr><th>รหัส</th><th>ชื่อ</th><th class="c-who">แผนก</th><th class="c-due">ข้อมูลเพิ่มเติม</th><th>บทบาท</th></tr></thead>
             <tbody>
-              {#each DEPTS as d}
-                <tr>
-                  <td><button class="ds-hdr ds-row" title="สลับทั้งแถว" on:click={() => setRow(d, !SCOPE_TYPES.every((t) => scopeShow[`${d}:${t}`]))}>{DEPTNAME[d]}</button></td>
-                  {#each SCOPE_TYPES as t}
-                    {@const k = `${d}:${t}`}
-                    <td class="text-center" class:ds-ov={scopeShow[k] !== defSees(scopeFor, d, t)}>
-                      <label class="ds-cell"><input type="checkbox" bind:checked={scopeShow[k]} /><span class="ds-n">{docCount[k] || '–'}</span></label>
-                    </td>
-                  {/each}
+              {#each rows as u (u.empCode)}
+                <tr class:sel={d?.empCode === u.empCode} class:off={u.status !== 'active'} tabindex="0" on:click={() => openDetail(u)} on:keydown={(k) => k.key === 'Enter' && openDetail(u)}>
+                  <td class="c-ref"><span class="ref">{u.empCode}</span></td>
+                  <td class="c-title"><span class="t">{u.nameTh}</span>{#if u.position}<span class="s">{u.position}</span>{/if}</td>
+                  <td class="c-who">{deptName(u.dept)}</td>
+                  <td class="c-due"><span class="flags">
+                    {#if u.internalAuditor}<span class="flag f-aud" title="ผู้ตรวจติดตามภายใน">ผู้ตรวจ</span>{/if}
+                    {#if u.hasSignature}<span class="flag f-ok" title="มีลายเซ็นแล้ว">ลายเซ็น</span>{/if}
+                    {#if u.role !== 'admin' && nScope(u)}<span class="flag f-scope" title="กำหนดสิทธิ์เห็นเอกสารเอง">เอกสาร {nScope(u)}</span>{/if}
+                    {#if u.mustChangePin}<span class="flag f-pin">รอตั้ง PIN</span>{/if}
+                  </span></td>
+                  <td class="c-st"><span class="stp r-{u.status === 'active' ? u.role : 'off'}">{u.status === 'active' ? ROLE_SHORT[u.role] || u.role : 'ปิดใช้งาน'}</span></td>
                 </tr>
               {/each}
             </tbody>
           </table>
-        </div>
-        <p class="mut text-[11px] !mt-1">ตัวเลข = จำนวนเอกสารในหมวดนั้น · เอกสารที่แชร์ให้เฉพาะผ่านแท็บ "การแจกจ่าย/รับทราบ" ยังเห็นตามเดิม เว้นแต่ปิดหมวดนั้นที่นี่</p>
-        {#if scopeErr}<div class="merr">{scopeErr}</div>{/if}
-        <div class="sgact"><button class="mbtn gh mr-auto" on:click={resetScope}>คืนค่าเริ่มต้น</button><button class="mbtn gh" on:click={() => (scopeFor = null)}>ยกเลิก</button><button class="mbtn accent" disabled={scopeSaving} on:click={saveScope}>{scopeSaving ? 'กำลังบันทึก…' : 'บันทึก'}</button></div>
+        {/if}
+
+        <details class="dsec perm-sec">
+          <summary>บทบาทแต่ละแบบทำอะไรได้บ้าง</summary>
+          <div class="perm-wrap">
+            <table class="perm">
+              <thead><tr><th>สิทธิ์</th>{#each ROLE_KEYS as r}<th>{ROLE_SHORT[r]}</th>{/each}</tr></thead>
+              <tbody>
+                {#each PERMISSIONS as [label, roles]}
+                  <tr><td>{label}</td>{#each ROLE_KEYS as r}<td class="pc">{#if roles.includes(r)}<span class="yes"><Icon name="circle-check" size={15} /></span>{:else}<span class="no">—</span>{/if}</td>{/each}</tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+          <p class="fh">ทุกการลงนามต้องกรอก PIN ซ้ำ · ผู้ที่จัดทำรายการอนุมัติรายการนั้นเองไม่ได้ · ผู้ดูแลระบบได้รับยกเว้นกฎแยกหน้าที่ (ใช้เมื่อจำเป็นเท่านั้น และถูกบันทึกในบันทึกการใช้งาน) · ปิดบัญชีแล้วเซสชันใช้ไม่ได้ทันที</p>
+        </details>
+      </section>
+
+      {#if creating}
+        <aside class="dpanel" aria-label="เพิ่มผู้ใช้ใหม่">
+          <header class="dp-h">
+            <div class="min-w-0 flex-1"><h2>เพิ่มผู้ใช้ใหม่</h2><p>ผู้ใช้ต้องเปลี่ยน PIN เองเมื่อเข้าสู่ระบบครั้งแรก</p></div>
+            <button class="ibtn" aria-label="ปิด" on:click={closePanel}><Icon name="x" size={18} /></button>
+          </header>
+          <div class="dp-body">
+            <label class="fld"><span class="fl">รหัสพนักงาน <em>*</em></span><input bind:this={codeEl} bind:value={f.empCode} on:input={() => (fe.code = '')} aria-invalid={!!fe.code} autocomplete="off" placeholder="เช่น 100120" />{#if fe.code}<span class="ferr">{fe.code}</span>{/if}</label>
+            <label class="fld"><span class="fl">ชื่อ-สกุล <em>*</em></span><input bind:this={nameEl} bind:value={f.nameTh} on:input={() => (fe.name = '')} aria-invalid={!!fe.name} />{#if fe.name}<span class="ferr">{fe.name}</span>{/if}</label>
+            <label class="fld"><span class="fl">PIN เริ่มต้น 6 หลัก <em>*</em></span><input bind:this={newPinEl} bind:value={f.pin} on:input={() => (fe.pin = '')} aria-invalid={!!fe.pin} type="password" maxlength="6" inputmode="numeric" autocomplete="new-password" />{#if fe.pin}<span class="ferr">{fe.pin}</span>{:else}<span class="fh">แจ้ง PIN นี้ให้พนักงาน ระบบจะบังคับให้ตั้งใหม่ครั้งแรก</span>{/if}</label>
+            <button class="more-tg" on:click={() => (more = !more)}><Icon name={more ? 'chevron-up' : 'chevron-down'} size={15} /> {more ? 'ซ่อนข้อมูลเพิ่มเติม' : `บทบาท (${ROLE_SHORT[f.role]}) แผนก ตำแหน่ง`}</button>
+            {#if more}
+              <div class="fgrid">
+                <label class="fld"><span class="fl">บทบาท</span><select bind:value={f.role}>{#each ROLE_KEYS as r}<option value={r}>{ROLES[r]}</option>{/each}</select></label>
+                <label class="fld"><span class="fl">แผนก</span><select bind:value={f.dept}><option value="">— ไม่ระบุ —</option>{#each DEPTS as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}</select></label>
+              </div>
+              <label class="fld"><span class="fl">ตำแหน่ง</span><input bind:value={f.position} /></label>
+            {/if}
+            {#if formErr}<div class="merr">{formErr}</div>{/if}
+          </div>
+          <footer class="dp-f">
+            <button class="btn-sec" on:click={closePanel}>ยกเลิก</button>
+            <button class="btn-pri" disabled={saving} on:click={submitCreate}>{saving ? 'กำลังบันทึก…' : 'เพิ่มผู้ใช้'}</button>
+          </footer>
+        </aside>
+      {:else if d && e}
+        <aside class="dpanel" aria-label="ผู้ใช้ {d.empCode}">
+          <header class="dp-h">
+            <div class="min-w-0 flex-1">
+              <div class="dp-ref">{d.empCode} <span class="stp r-{d.status === 'active' ? d.role : 'off'}">{d.status === 'active' ? ROLE_SHORT[d.role] || d.role : 'ปิดใช้งาน'}</span></div>
+              <h2>{d.nameTh}</h2>
+              <p>{d.position || '—'} · {deptName(d.dept)}{#if isSelf(d)} · (บัญชีของคุณ){/if}</p>
+            </div>
+            <button class="ibtn" aria-label="ปิด" on:click={closePanel}><Icon name="x" size={18} /></button>
+          </header>
+
+          <div class="dp-body">
+            {#if msg}<div class="save-ok">{msg}</div>{/if}
+            {#if d.mustChangePin}<div class="nextbox"><div class="nb-l">สถานะ</div><div class="nb-t">รอผู้ใช้ตั้ง PIN ใหม่เมื่อเข้าสู่ระบบครั้งถัดไป</div></div>{/if}
+
+            <details class="dsec" open>
+              <summary>ข้อมูลและบทบาท</summary>
+              <label class="fld"><span class="fl">ชื่อ-สกุล</span><input bind:value={e.nameTh} /></label>
+              <div class="fgrid">
+                <label class="fld"><span class="fl">ตำแหน่ง</span><input bind:value={e.position} /></label>
+                <label class="fld"><span class="fl">แผนก</span><select bind:value={e.dept} on:change={onDept}><option value="">—</option>{#each DEPTS as dp}<option value={dp}>{DEPTNAME[dp]}</option>{/each}</select></label>
+                <label class="fld"><span class="fl">บทบาท</span><select bind:value={e.role}>{#each ROLE_KEYS as r}<option value={r}>{ROLES[r]}</option>{/each}</select></label>
+                <label class="fld"><span class="fl">สถานะบัญชี</span><select bind:value={e.status}><option value="active">ใช้งาน</option><option value="inactive">ปิดใช้งาน</option></select></label>
+              </div>
+              {#if e.status === 'inactive' && d.status === 'active'}<p class="fh warn">ปิดบัญชีแล้ว ผู้ใช้นี้จะเข้าระบบไม่ได้ทันที</p>{/if}
+              <label class="chk"><input type="checkbox" bind:checked={e.internalAuditor} /> <span><b>ผู้ตรวจติดตามคุณภาพภายใน</b><br /><span class="fh">ขึ้นทะเบียนใน FM-MR-011 · เลือกเข้าทีมตรวจติดตามภายในได้</span></span></label>
+            </details>
+
+            <details class="dsec" open={d.role !== 'admin' && nScope(d) > 0}>
+              <summary>เห็นเอกสาร{#if e.role === 'admin'}<span class="gap-n g-mut">ทั้งหมด</span>{:else if nOverride}<span class="gap-n">กำหนดเอง {nOverride}</span>{:else}<span class="gap-n g-mut">ตามแผนก</span>{/if}</summary>
+              {#if e.role === 'admin'}
+                <p class="dtext">ผู้ดูแลระบบเห็นเอกสารทุกฉบับเสมอ — กำหนดรายคนไม่ได้</p>
+              {:else}
+                <p class="fh">ติ๊ก = เห็นเอกสารของแผนกและประเภทนั้น (คลังเอกสาร ค้นหา ผู้ช่วย AI และบันทึกแบบฟอร์ม FM) · ค่าเริ่มต้น: แผนกตนเอง <b>{deptName(e.dept)}</b> + คู่มือคุณภาพ{#if e.dept === 'DCC'} (DCC เห็นทุกหมวด){/if} · ช่อง<span class="ov-key">สีเหลือง</span> = ต่างจากค่าเริ่มต้น</p>
+                <div class="ds-wrap">
+                  <table class="ds">
+                    <thead><tr><th>แผนก</th>{#each SCOPE_TYPES as t}<th><button class="ds-hdr" title="สลับทั้งคอลัมน์" on:click={() => setCol(t, !DEPTS.every((dp) => scopeShow[`${dp}:${t}`]))}>{t}</button></th>{/each}</tr></thead>
+                    <tbody>
+                      {#each DEPTS as dp}
+                        <tr>
+                          <td><button class="ds-hdr ds-row" title="สลับทั้งแถว" on:click={() => setRow(dp, !SCOPE_TYPES.every((t) => scopeShow[`${dp}:${t}`]))}>{DEPTNAME[dp]}</button></td>
+                          {#each SCOPE_TYPES as t}
+                            {@const k = `${dp}:${t}`}
+                            <td class="pc" class:ov={scopeShow[k] !== defSees(e.dept, dp, t)}>
+                              <label class="ds-cell"><input type="checkbox" bind:checked={scopeShow[k]} on:change={touch} aria-label="{DEPTNAME[dp]} {t}" /><span class="ds-n">{docCount[k] || '–'}</span></label>
+                            </td>
+                          {/each}
+                        </tr>
+                      {/each}
+                    </tbody>
+                  </table>
+                </div>
+                <p class="fh">ตัวเลข = จำนวนเอกสารในหมวดนั้น · ฉบับที่ต้องรับทราบ คำขอที่ค้าง และใบที่ตนจัดทำ/ลงนาม ยังเห็นเสมอ · เอกสารที่แชร์ผ่านรายชื่อแจกจ่ายยังเห็นตามเดิม เว้นแต่ปิดหมวดนั้นที่นี่</p>
+                {#if nOverride}<button class="more-tg" on:click={resetScope}><Icon name="rotate-ccw" size={14} /> คืนค่าเริ่มต้นตามแผนก</button>{/if}
+              {/if}
+            </details>
+
+            <details class="dsec">
+              <summary>PIN และลายเซ็น{#if !d.hasSignature}<span class="gap-n">ยังไม่มีลายเซ็น</span>{/if}</summary>
+              <div class="row-act">
+                <div class="min-w-0"><b>ลายเซ็น</b><br /><span class="fh">{d.hasSignature ? 'มีลายเซ็นแล้ว ใช้วางบนแบบฟอร์มที่ลงนาม' : 'ยังไม่มีลายเซ็น'}</span></div>
+                <button class="btn-sec" on:click={() => (sigFor = d)}><Icon name="pen-line" size={15} /> {d.hasSignature ? 'ดู/เปลี่ยน' : 'ตั้งลายเซ็น'}</button>
+              </div>
+              <div class="row-act">
+                <div class="min-w-0"><b>PIN</b><br /><span class="fh">{d.mustChangePin ? 'รอผู้ใช้ตั้ง PIN ใหม่' : 'ผู้ใช้ลืม PIN? ตั้ง PIN ชั่วคราวให้ แล้วผู้ใช้ต้องเปลี่ยนเอง'}</span></div>
+                {#if !pinOpen}<button class="btn-sec" on:click={() => { pinOpen = true; newPin = ''; pinErr = '' }}><Icon name="refresh-cw" size={15} /> ตั้ง PIN ใหม่</button>{/if}
+              </div>
+              {#if pinOpen}
+                <div class="pin-box">
+                  <label class="fld"><span class="fl">PIN ใหม่ 6 หลัก</span><input bind:this={pinEl} bind:value={newPin} on:input={() => (pinErr = '')} aria-invalid={!!pinErr} type="password" maxlength="6" inputmode="numeric" autocomplete="new-password" />{#if pinErr}<span class="ferr">{pinErr}</span>{/if}</label>
+                  <div class="flex gap-2 flex-wrap">
+                    <button class="btn-pri" on:click={askPin}>ตั้ง PIN ใหม่</button>
+                    <button class="btn-sec" on:click={() => { pinOpen = false; newPin = ''; pinErr = '' }}>ยกเลิก</button>
+                  </div>
+                </div>
+              {/if}
+            </details>
+
+            {#if formErr}<div class="merr">{formErr}</div>{/if}
+          </div>
+
+          {#if dirty}
+            <footer class="dp-f">
+              <span class="dp-dirty">มีการแก้ไขที่ยังไม่บันทึก</span>
+              <button class="btn-sec" disabled={saving} on:click={discard}>ยกเลิกการแก้ไข</button>
+              <button class="btn-pri" disabled={saving} on:click={saveDetail}>{saving ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+            </footer>
+          {/if}
+        </aside>
       {/if}
     </div>
-  </div>
-{/if}
+  {/if}
+</div>
+{#if d || creating}<div class="dp-shade" on:click={closePanel} aria-hidden="true"></div>{/if}
 
-{#if sigFor}<EmpSignature emp={sigFor} on:close={() => (sigFor = null)} on:saved={() => { sigFor = null; load() }} />{/if}
+{#if pinConfirm && d}
+  <DecisionDialog title="ตั้ง PIN ใหม่ให้ผู้ใช้" message="{d.empCode} · {d.nameTh} — PIN เดิมใช้ไม่ได้ทันที และผู้ใช้ต้องเปลี่ยน PIN เองเมื่อเข้าสู่ระบบครั้งถัดไป" {me}
+    commentLabel="หมายเหตุ (ถ้ามี)" withPin={false} confirmLabel="ยืนยันตั้ง PIN ใหม่" danger on:confirm={onPinConfirm} on:cancel={() => (pinConfirm = false)} />
+{/if}
+{#if sigFor}<EmpSignature emp={sigFor} on:close={() => (sigFor = null)} on:saved={() => { const c = sigFor.empCode; sigFor = null; reselect(c, 'บันทึกลายเซ็นแล้ว') }} />{/if}
 
 <style>
-  .doc-scope { max-width: 600px; max-height: 90vh; overflow: auto; }
-  .ds-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .ds-table th, .ds-table td { border-bottom: 1px solid var(--line, #e5e7eb); padding: 5px 6px; }
-  .ds-table td:first-child { text-align: left; }
-  .ds-hdr { font: inherit; font-weight: 600; background: none; border: 0; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
-  .ds-hdr:hover { background: #f1f5f9; }
+  .stp.r-admin { background: #FDECEA; color: var(--danger); }
+  .stp.r-approver { background: #EEE9FB; color: #5B3FB0; }
+  .stp.r-preparer { background: #E8EEF8; color: var(--brand); }
+  .stp.r-viewer, .stp.r-off { background: var(--canvas); color: var(--mut); }
+  tr.off .t, tr.off .ref { color: var(--faint); }
+  .flags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  .flag { font-size: 11.5px; padding: 1px 7px; border-radius: 999px; background: var(--canvas); color: var(--mut); white-space: nowrap; }
+  .f-aud { background: #EEE9FB; color: #5B3FB0; }
+  .f-ok { background: #E5F5EC; color: var(--ok); }
+  .f-scope { background: #FEF3C7; color: #92400E; }
+  .f-pin { background: #FDF3E1; color: var(--warn); }
+  .perm-sec { margin: 12px; }
+  .perm-wrap, .ds-wrap { overflow-x: auto; margin-bottom: 8px; }
+  .perm { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .perm th, .perm td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .perm th { font-size: 12.5px; color: var(--mut); font-weight: 600; white-space: nowrap; }
+  .pc { text-align: center !important; }
+  .yes { color: var(--ok); display: inline-flex; }
+  .no { color: var(--faint); }
+  .g-mut { background: var(--canvas); color: var(--mut); }
+  .warn { color: var(--warn); }
+  .chk { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 14px; cursor: pointer; }
+  .chk input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
+  .ds { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .ds th, .ds td { border-bottom: 1px solid var(--line); padding: 4px 6px; }
+  .ds td:first-child { text-align: left; }
+  .ds-hdr { font: inherit; font-weight: 600; background: none; border: 0; cursor: pointer; padding: 3px 4px; border-radius: 6px; color: var(--ink); }
+  .ds-hdr:hover { background: var(--canvas); }
   .ds-row { font-weight: 500; text-align: left; }
   .ds-cell { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-  .ds-n { font-size: 11px; color: #94a3b8; min-width: 14px; text-align: left; }
-  .ds-ov, .ds-ov-key { background: #fef3c7; }
-  .ds-ov-key { padding: 0 4px; border-radius: 4px; }
+  .ds-n { font-size: 11px; color: var(--faint); min-width: 14px; text-align: left; }
+  .ov, .ov-key { background: #FEF3C7; }
+  .ov-key { padding: 0 4px; margin: 0 2px; border-radius: 4px; }
+  .row-act { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; padding: 8px 0; flex-wrap: wrap; }
+  .row-act + .row-act { border-top: 1px solid var(--line); }
+  .pin-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: var(--canvas); }
 </style>

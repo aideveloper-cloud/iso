@@ -1,9 +1,10 @@
 <script>
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import { api } from './lib/api.js'
   import Dashboard from './Dashboard.svelte'
-  import DeptStatus from './DeptStatus.svelte'
   import LinksEdit from './LinksEdit.svelte'
+  import DeptStatus from './DeptStatus.svelte'
+  import Records from './Records.svelte'
   import Home from './Home.svelte'
   import Overview from './Overview.svelte'
   import DocStore from './DocStore.svelte'
@@ -37,9 +38,9 @@
   import DocViewer from './DocViewer.svelte'
   import FilePreview from './FilePreview.svelte'
   import Icon from './Icon.svelte'
-  import { MODULE_FORMS } from './lib/const.js'
+  import { MODULE_FORMS, deptsOf, deptLabel } from './lib/const.js'
 
-  const TABS = ['home', 'dash', 'stat', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'store', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup', 'qc']
+  const TABS = ['home', 'dash', 'stat', 'recs', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'store', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup', 'qc']
   let tab = 'home'
   let docs = [], overview = []
   let links = [] // ลิงก์ภายนอกบนเมนู (ผู้ดูแลตั้งค่า)
@@ -53,7 +54,6 @@
   let ovFile = null
   let loaded = false
   let loadErr = ''
-  let slim = false
   const JUMP_BASE = { type: '', dept: '', unreg: false, section: '', q: '' }
   let jump = { n: 0, ...JUMP_BASE }
   let me = null
@@ -67,52 +67,90 @@
   let inboxRefresh = 0
   let bellRefresh = 0 // หน้างานของฉันเปิดดูแล้ว → อัปเดตเฉพาะกระดิ่ง (ไม่โหลดหน้างานของฉันซ้ำ ป้าย "ใหม่" ยังอยู่)
 
-  // เมนูจัดตามงานที่ทำบ่อย: งานประจำวันอยู่บนสุด · งานของผู้ควบคุมเอกสาร/ผู้ตรวจแสดงเฉพาะบทบาทที่ใช้
-  const NAV = [
-    { group: 'ภาพรวม', items: [['home', 'bell', 'งานของฉัน'], ['dash', 'dashboard', 'แดชบอร์ด'], ['stat', 'list-checks', 'สถานะเอกสารแต่ละแผนก']] },
-    { group: 'งานประจำวัน', items: [
-      ['qc', 'badge-check', 'QC ตรวจสอบคุณภาพ'],
-      ['ack', 'circle-check', 'การรับทราบเอกสาร'],
-      ['dcr', 'clipboard-check', 'คำขอเปลี่ยนแปลงเอกสาร'],
+  // ---- โครงเมนูใหม่: เมนูหลักไม่เกิน 5 หมวด แต่ละหมวดมีแท็บย่อยด้านบนหน้า ----
+  // พนักงานทั่วไปเห็น 3 หมวด (งานของฉัน · เอกสาร · งานคุณภาพ) ผู้อนุมัติ/ผู้ดูแลเห็นเพิ่ม ภาพรวม · ตั้งค่า
+  const SECTIONS = [
+    { key: 'me', icon: 'home', label: 'หน้าหลัก', pages: [['home', 'งานของฉัน']] },
+    { key: 'form', icon: 'clipboard-list', label: 'แบบฟอร์มและบันทึก', pages: [['forms', 'กรอกแบบฟอร์ม'], ['recs', 'บันทึกที่กรอกแล้ว']] },
+    { key: 'docs', icon: 'book-open', label: 'เอกสาร', pages: [
+      ['reg', 'ทะเบียนเอกสาร'], ['stat', 'สถานะแต่ละแผนก'], ['proc', 'ตามกระบวนการ'], ['ov', 'ข้อมูลองค์กร'], ['store', 'คลังไฟล์'],
+      ['ack', 'รับทราบ'], ['dcr', 'คำขอแก้ไข'], ['rev', 'ควบคุมฉบับ/สำเนา'],
     ] },
-    { group: 'คลังเอกสาร', items: [
-      ['ov', 'folder', '1 · ภาพรวมองค์กร'],
-      ['proc', 'clipboard-list', '2 · วิธีปฏิบัติงาน และเอกสารแนบ'],
-      ['reg', 'library', 'ทะเบียนเอกสารทั้งหมด'],
-      ['store', 'files', 'คลังเก็บเอกสาร'],
-    ] },
-    { group: 'ติดตามระบบคุณภาพ', items: [
-      ['act', 'clipboard-check', 'CAR / DAR / PAR'],
-      ['kpi', 'target', 'วัตถุประสงค์คุณภาพ (KPI)'],
-      ['risk', 'shield-alert', 'ความเสี่ยงและโอกาส'],
-      ['cal', 'gauge', 'เครื่องมือวัดและสอบเทียบ'],
-      ['sup', 'truck', 'ผู้ขายและการประเมิน'],
-      ['tm', 'user', 'Training matrix'],
-      ['ia', 'list-checks', 'ตรวจติดตามภายใน'],
-      ['mr', 'building', 'ทบทวนฝ่ายบริหาร'],
-    ] },
+    { key: 'car', icon: 'flag', label: 'CAR / PAR', pages: [['act', 'CAR / PAR']] },
+    { key: 'insp', icon: 'badge-check', label: 'การตรวจและประเมิน', pages: [['qc', 'ตรวจ QC'], ['ia', 'ตรวจติดตามภายใน'], ['cal', 'สอบเทียบเครื่องมือ'], ['sup', 'ประเมินผู้ขาย']] },
+    { key: 'plan', icon: 'target', label: 'เป้าหมายและความเสี่ยง', pages: [['kpi', 'KPI'], ['risk', 'ความเสี่ยงและโอกาส'], ['mr', 'ทบทวนฝ่ายบริหาร']] },
+    { key: 'train', icon: 'graduation-cap', label: 'การอบรม', pages: [['tm', 'Training matrix']] },
+    { key: 'report', icon: 'trending-up', label: 'รายงาน', pages: [['dash', 'แดชบอร์ด'], ['audit', 'เตรียม Audit']] },
+    { key: 'admin', icon: 'settings', label: 'ตั้งค่า', bottom: true, pages: [['users', 'ผู้ใช้และสิทธิ์'], ['trail', 'บันทึกการใช้งาน'], ['links', 'ลิงก์ภายนอก']] },
   ]
-
-  // เมนูผู้ควบคุมเอกสาร/ผู้ดูแล แสดงเฉพาะบทบาทที่ใช้ (server ตรวจสิทธิ์ซ้ำทุกคำขอ)
-  $: adminItems = [
-    ...(['approver', 'admin'].includes(me?.role) ? [['rev', 'shield-check', 'ควบคุมฉบับ / สำเนา'], ['audit', 'list-checks', 'เตรียม Audit'], ['trail', 'list-checks', 'บันทึกการใช้งาน']] : []),
-    ...(me?.role === 'admin' ? [['users', 'user', 'ผู้ใช้และสิทธิ์']] : []),
-  ]
-  // เมนูที่พนักงานทั่วไปไม่ได้ใช้ — ซ่อนให้เหลือเฉพาะงานของตัวเอง (server ตรวจสิทธิ์ซ้ำทุกคำขอ)
+  // สิทธิ์เห็นหน้า (server ตรวจสิทธิ์ซ้ำทุกคำขอ) — หน้าที่ซ่อนยังเปิดได้จากงานของฉัน/กระดิ่ง
   $: isApprover = ['approver', 'admin'].includes(me?.role)
   $: hidden = new Set([
-    ...(isApprover ? [] : ['tm', 'dash']),
+    ...(isApprover ? [] : ['tm', 'dash', 'audit', 'rev', 'trail']),
     ...(isApprover || me?.internalAuditor ? [] : ['ia']),
-    ...(me?.role === 'viewer' ? ['mr'] : []),
+    ...(me?.role === 'viewer' ? ['mr', 'forms'] : []),
+    ...(me?.role === 'admin' ? [] : ['users', 'links']),
   ])
-  $: navBase = NAV.map((g) => ({ ...g, items: g.items.filter(([k]) => !hidden.has(k)) })).filter((g) => g.items.length)
-  $: nav = adminItems.length ? [...navBase, { group: 'ผู้ควบคุมเอกสาร / ผู้ดูแล', items: adminItems }] : navBase
-  // เมนูที่ซ่อนยังเปิดได้จากงานของฉัน/กระดิ่ง (เช่น งานอบรมของพนักงาน) — แค่ไม่เริ่มต้นที่หน้านั้นตอนเข้าระบบ
+  $: sections = SECTIONS.map((s) => ({ ...s, pages: s.pages.filter(([k]) => !hidden.has(k)) })).filter((s) => s.pages.length)
+  const sectionOf = (k) => SECTIONS.find((s) => s.pages.some(([p]) => p === k)) || SECTIONS[0]
+  $: curSec = sectionOf(tab)
+  $: curPages = (sections.find((s) => s.key === curSec.key) || curSec).pages
+  // หน้าที่ซ่อนแต่เปิดมาจากงาน (เช่น อบรม) — แสดงแท็บนั้นชั่วคราวให้รู้ว่าอยู่ตรงไหน
+  $: subTabs = curPages.some(([k]) => k === tab) ? curPages : [...curPages, curSec.pages.find(([k]) => k === tab)].filter(Boolean)
+  $: badgeOf = { ack: pendingAcks, dcr: pendingDocs, forms: pending }
+  $: secBadge = { me: 0, form: pending || 0, docs: (pendingAcks || 0) + (pendingDocs || 0) }
+  $: curTitle = (subTabs.find(([k]) => k === tab) || [, curSec.label])[1]
+  let slim = false
+  // เมนูซ้ายแบบกางลง: หมวดที่เปิดอยู่ (เปิดได้ทีละหมวด — หมวดของหน้าปัจจุบันกางเองอัตโนมัติ)
+  let openSec = ''
+  let procOpen = false // "ตามกระบวนการ" กางรายชื่อแผนก
+  let flySec = '' // โหมดย่อเมนู: เมนูลอยของหมวดที่ชี้/แตะ
+  let vw = 1440
+  $: sl = slim && vw > 860 // มือถือใช้เมนูเต็มเสมอ
+  $: openSec = curSec.key
+  $: if (tab !== 'proc') procOpen = false
+  $: procDepts = deptsOf(docs || []).filter((dp) => (docs || []).some((d) => d.dept === dp)).map((dp) => [dp, deptLabel(dp, docs), docs.filter((d) => d.dept === dp).length])
+  $: navPages = (s) => (s.key === curSec.key ? subTabs : s.pages)
+  function toggleSec(s) {
+    if (sl) { flySec = flySec === s.key ? '' : s.key; return }
+    if (s.pages.length === 1) { flySec = ''; pickPage(s.pages[0][0]); return }
+    openSec = openSec === s.key ? '' : s.key
+  }
+  function pickSub(k) {
+    flySec = ''
+    if (k === 'proc') {
+      procOpen = tab === 'proc' ? !procOpen : true
+      if (tab !== 'proc') { setJump({}); pickPage('proc'); if (vw <= 860) drawer = true } // มือถือ: ค้างเมนูไว้ให้เลือกแผนกต่อ
+      return
+    }
+    pickPage(k)
+  }
+  function pickDept(dp) { flySec = ''; setJump({ dept: dp }); pickPage('proc'); drawer = false }
+  let drawer = false // เมนูข้างบนมือถือ
   let landed = false
-  // หน้าเดิมที่ไม่อยู่ในเมนูของคนนี้ (เช่น ผู้ใช้และสิทธิ์ของ admin คนก่อน) → งานของฉัน
-  $: if (me && loaded && !landed) { landed = true; if (tab !== 'forms' && !nav.some((g) => g.items.some(([k]) => k === tab))) goTab('home') }
+  // หน้าเดิมที่ไม่มีสิทธิ์เห็น (เช่น ผู้ใช้และสิทธิ์ของ admin คนก่อน) → งานของฉัน
+  $: if (me && loaded && !landed) { landed = true; if (hidden.has(tab)) goTab('home', true) }
   $: if (!me) landed = false
-  let navOpen = false // เมนูบนมือถือ
+  let userMenu = false
+  let newMenu = false
+  // ปุ่ม "สร้างใหม่" ปุ่มเดียว แทนปุ่มสร้างที่กระจายอยู่ทุกหน้า
+  const NEW_ITEMS = [
+    { tab: 'act', icon: 'flag', label: 'แจ้งปัญหา (CAR / PAR)', sub: 'ของเสีย เครื่องเสีย ข้อร้องเรียน', act: 'new' },
+    { tab: 'forms', icon: 'clipboard-list', label: 'กรอกแบบฟอร์ม', sub: 'ใบขอซื้อ ใบแจ้งซ่อม ฯลฯ' },
+    { tab: 'qc', icon: 'badge-check', label: 'ตรวจ QC', sub: 'บันทึกผลตรวจของ Lot' },
+    { tab: 'reg', icon: 'file-text', label: 'ขอแก้ไขเอกสาร', sub: 'เปิดเอกสาร แล้วกด "ขอแก้ไข"' },
+  ]
+  let newAct = 0 // สัญญาณให้หน้าเปิดฟอร์มสร้างใหม่ทันที
+  function startNew(n) { focus = { ...FOCUS0 }; formLaunch = null; if (n.act) newAct = Date.now(); goTab(n.tab); tabKey += 1 }
+  let searchOpen = false // ช่องค้นหาบนมือถือ
+  function pickSection(s) {
+    focus = { ...FOCUS0 }; formLaunch = null
+    // กลับไปหน้าล่าสุดของหมวดนั้น
+    let last = null
+    try { last = localStorage.getItem('lastPage:' + s.key) } catch (e) {}
+    goTab(s.pages.some(([k]) => k === last) ? last : s.pages[0][0])
+  }
+  function pickPage(k) { focus = { ...FOCUS0 }; formLaunch = null; if (k === 'links') { linksEdit = true; return } goTab(k) }
 
   async function loadDocs() { docs = await api.docs() }
   async function loadAll() {
@@ -154,8 +192,11 @@
     const onUnauth = () => { me = null }
     window.addEventListener('iso-unauth', onUnauth)
     window.addEventListener('hashchange', openFromHash)
-    try { const t = localStorage.getItem('activeTab'); if (t && TABS.includes(t)) tab = t } catch (e) {}
-    try { slim = localStorage.getItem('sidebarSlim') === '1' } catch (e) {}
+    window.addEventListener('popstate', onPop)
+    try { slim = localStorage.getItem('sideSlim') === '1' } catch (e) {}
+    const qp = new URLSearchParams(location.search).get('p')
+    try { const t = qp || localStorage.getItem('activeTab'); if (t && TABS.includes(t)) tab = t } catch (e) {}
+    try { history.replaceState({ p: tab }, '', location.pathname + '?p=' + tab + location.hash) } catch (e) {}
     if (!checkinToken && !verifyToken && localStorage.getItem('isoToken')) {
       try {
         const m = await api.me()
@@ -167,13 +208,22 @@
       } catch (e) { me = null }
     }
   })
-  function goTab(k) {
+  /** เปลี่ยนหน้า + บันทึกในประวัติเบราว์เซอร์ ให้ปุ่มย้อนกลับของเบราว์เซอร์/มือถือกลับหน้าก่อนได้ */
+  function goTab(k, replace = false) {
+    if (k === 'links') { linksEdit = true; return }
+    const changed = tab !== k
     tab = k
-    try { localStorage.setItem('activeTab', k) } catch (e) {}
+    try { localStorage.setItem('activeTab', k); localStorage.setItem('lastPage:' + sectionOf(k).key, k) } catch (e) {}
+    const url = location.pathname + '?p=' + k + location.hash
+    try { if (replace || !changed) history.replaceState({ p: k }, '', url); else history.pushState({ p: k }, '', url) } catch (e) {}
+    userMenu = false; searchOpen = false; drawer = false
+    if (changed && typeof window !== 'undefined') window.scrollTo(0, 0)
   }
-  function toggleSidebar() {
-    slim = !slim
-    try { localStorage.setItem('sidebarSlim', slim ? '1' : '0') } catch (e) {}
+  // แท็บย่อยที่เลือกเลื่อนมาให้เห็นเสมอ (มือถือแท็บเลื่อนซ้ายขวาได้)
+  $: if (tab) tick().then(() => document.querySelector('.side-nav .ss.cur')?.scrollIntoView({ block: 'nearest' }))
+  function onPop(e) {
+    const k = e.state?.p || new URLSearchParams(location.search).get('p')
+    if (k && TABS.includes(k)) { tab = k; focus = { ...FOCUS0 }; formLaunch = null }
   }
   function setJump(patch) {
     jump = { n: jump.n + 1, ...JUMP_BASE, ...patch }
@@ -269,6 +319,8 @@
   }
 </script>
 
+<svelte:window bind:innerWidth={vw} />
+
 {#if checkinToken}
   <Checkin token={checkinToken} />
 {:else if verifyToken}
@@ -278,154 +330,204 @@
 {:else if me.mustChangePin}
   <ForcePin {me} onDone={() => { localStorage.removeItem('isoToken'); me = null }} onLogout={logout} />
 {:else}
-<div class="app">
-  <button class="navtoggle" aria-label="เปิดเมนู" on:click={() => (navOpen = !navOpen)}><Icon name={navOpen ? 'x' : 'menu'} size={20} /> <span>เมนู</span></button>
-  {#if navOpen}<div class="navshade" on:click={() => (navOpen = false)} aria-hidden="true"></div>{/if}
-  <aside class="sidebar {slim ? 'slim' : ''} {navOpen ? 'navopen' : ''}">
-    <div class="brand">
-      <div class="logo">KG</div>
-      <div class="tx"><b>ระบบควบคุมเอกสาร</b><small>ISO 9001:2015 · v2</small></div>
-    </div>
-    <nav>
-      {#each nav as g}
-        <div class="navgroup-label">{g.group}</div>
-        {#each g.items as [k, ic, label]}
-          <button class={tab === k ? 'active' : ''} title={label} on:click={() => { focus = { ...FOCUS0 }; formLaunch = null; navOpen = false; goTab(k) }}>
-            <span class="ic"><Icon name={ic} size={18} /></span><span class="lb">{label}{#if k === 'forms' && pending} ({pending}){/if}{#if k === 'dcr' && pendingDocs} ({pendingDocs}){/if}{#if k === 'ack' && pendingAcks} ({pendingAcks}){/if}</span>
-          </button>
-        {/each}
-      {/each}
-      {#if links.length || me?.role === 'admin'}
-        <div class="navgroup-label navlinks-label">ลิงก์ภายนอก{#if me?.role === 'admin'}<button class="navlinks-edit" title="ตั้งค่าลิงก์บนเมนู" on:click={() => { navOpen = false; linksEdit = true }}><Icon name="pencil" size={12} /></button>{/if}</div>
-        {#each links as l}
-          <a class="navlink" href={l.url} target="_blank" rel="noopener noreferrer" title="{l.title} (เปิดแท็บใหม่)"><span class="ic"><Icon name="file-spreadsheet" size={18} /></span><span class="lb">{l.title}</span></a>
-        {:else}
-          <button title="เพิ่มลิงก์" on:click={() => { navOpen = false; linksEdit = true }}><span class="ic"><Icon name="plus" size={18} /></span><span class="lb">เพิ่มลิงก์ Google Sheets</span></button>
-        {/each}
-      {/if}
-    </nav>
-    <div class="sidebar-foot"><button class="collapse-btn inline-flex items-center justify-center gap-1.5" on:click={toggleSidebar}>{#if slim}<Icon name="chevrons-right" size={16} />{:else}<Icon name="chevrons-left" size={16} /> ย่อเมนู{/if}</button></div>
-  </aside>
-
-  <div class="main">
-    <header class="topbar">
-      <div class="tb-row">
-        <h1 class="tb-title" title="บริษัท เค การ์เด้น แอนด์ เฟนซ์ จำกัด">ระบบควบคุมเอกสาร ISO 9001</h1>
-        {#if loaded}
-          <div class="gsearch">
-            <span class="gs-ic"><Icon name="search" size={16} /></span>
-            <input
-              placeholder="ค้นหาเอกสาร — รหัส หรือชื่อ"
-              bind:value={gq}
-              on:keydown={gsKey}
-              on:blur={gsBlur}
-            />
-            {#if gq.trim()}
-              <div class="gs-results">
-                {#if gsAll.length}
-                  {#if gsDocs.length}
-                    <div class="gs-sec">ทะเบียนเอกสาร</div>
-                    {#each gsDocs as d, i}
-                      <div
-                        class="gs-item {gsFocus === i ? 'sel' : ''}"
-                        role="button" tabindex="-1"
-                        on:mousedown|preventDefault={() => gsOpenDoc(d.code)}
-                      >
-                        <span class="code">{d.code}</span>
-                        <span class="nm">{d.name}</span>
-                        <span class="dp">{d.deptName}</span>
-                      </div>
-                    {/each}
-                  {/if}
-                  {#if gsOv.length}
-                    <div class="gs-sec">ภาพรวมองค์กร</div>
-                    {#each gsOv as f, i}
-                      <div
-                        class="gs-item {gsFocus === gsDocs.length + i ? 'sel' : ''}"
-                        role="button" tabindex="-1"
-                        on:mousedown|preventDefault={() => gsOpenOv(f)}
-                      >
-                        <span class="ov-ic text-brand"><Icon name="folder" size={14} /></span>
-                        <span class="nm">{f.name}</span>
-                        <span class="dp">{f.section}</span>
-                      </div>
-                    {/each}
-                  {/if}
-                {:else}
-                  <div class="gs-empty">ไม่พบเอกสารที่ตรงกับ “{gq}”</div>
-                {/if}
-              </div>
-            {/if}
-          </div>
-        {/if}
-        {#if me}
-          <div class="tb-user">
-            <Inbox refresh={inboxRefresh + bellRefresh} on:go={onInbox} />
-            <div class="note m-0 whitespace-nowrap flex items-center gap-1">
-              <button class="mbtn gh acct-btn" title="บัญชีของฉัน — ลายเซ็น / เปลี่ยน PIN" on:click={() => (showAccount = true)}><Icon name="pen-line" size={14} /> <span class="acct-name">{me.name}</span></button>
-              <button class="mbtn gh" on:click={logout}>ออก</button>
-            </div>
+<div class="shell2 {slim ? 'slim' : ''}">
+  <aside class="side {drawer ? 'is-open' : ''}" aria-label="เมนูหลัก">
+    <button class="side-brand" on:click={() => goTab('home')} title="หน้าหลัก">
+      <span class="logo">KG</span><span class="sb-tx">ISO 9001<small>ระบบควบคุมเอกสาร</small></span>
+    </button>
+    {#if me.role !== 'viewer'}
+      <div class="side-new">
+        <button class="newbtn" on:click={() => (newMenu = !newMenu)} aria-haspopup="menu" aria-expanded={newMenu} title="สร้างใหม่"><Icon name="plus" size={18} /><span class="sb-tx">สร้างใหม่</span></button>
+        {#if newMenu}
+          <div class="um-bg" on:click={() => (newMenu = false)} aria-hidden="true"></div>
+          <div class="new-panel" role="menu">
+            {#each NEW_ITEMS.filter((n) => !hidden.has(n.tab)) as n}
+              <button role="menuitem" on:click={() => { newMenu = false; startNew(n) }}><Icon name={n.icon} size={18} /><span><b>{n.label}</b><small>{n.sub}</small></span></button>
+            {/each}
           </div>
         {/if}
       </div>
-    </header>
-
-    <div class="wrap">
-      {#if loadErr}
-        <div class="merr"><span>{loadErr}</span><button class="retry" on:click={loadAll}>ลองใหม่</button></div>
+    {/if}
+    <nav class="side-nav">
+      {#each sections.filter((x) => !x.bottom) as s (s.key)}
+        {@const multi = s.pages.length > 1}
+        {@const isOpen = multi && !sl && openSec === s.key}
+        <div role="group" class="sg {isOpen ? 'is-exp' : ''} {flySec === s.key ? 'fly' : ''}" on:mouseenter={() => { if (sl) flySec = s.key }} on:mouseleave={() => { if (flySec === s.key) flySec = '' }}>
+          <button class="sn {curSec.key === s.key ? 'on' : ''}" aria-current={!multi && curSec.key === s.key ? 'page' : undefined} aria-expanded={multi ? isOpen : undefined} title={s.label} on:click={() => toggleSec(s)}>
+            <Icon name={s.icon} size={19} /><span class="sb-tx">{s.label}</span>{#if secBadge[s.key] && !isOpen}<i class="sn-n">{secBadge[s.key]}</i>{/if}
+            {#if multi}<span class="sg-chev"><Icon name="chevron-down" size={15} /></span>{/if}
+          </button>
+          {#if isOpen || (sl && flySec === s.key)}
+            <ul class="sg-sub" aria-label={s.label}>
+              {#if sl}<li class="sg-fh">{s.label}</li>{/if}
+              {#each navPages(s) as [k, label]}
+                <li>
+                  <button class="ss {tab === k && !(k === 'proc' && procOpen) ? 'on' : ''} {tab === k ? 'cur' : ''}" aria-current={tab === k ? 'page' : undefined} aria-expanded={k === 'proc' && !sl ? procOpen : undefined} on:click={() => pickSub(k)}>
+                    <span class="ss-tx">{label}</span>{#if badgeOf[k]}<i class="sn-n">{badgeOf[k]}</i>{/if}
+                    {#if k === 'proc' && !sl && procDepts.length}<span class="sg-chev {procOpen ? 'up' : ''}"><Icon name="chevron-down" size={14} /></span>{/if}
+                  </button>
+                  {#if k === 'proc' && procOpen && !sl}
+                    <ul class="sg-sub3" aria-label="แผนก">
+                      <li><button class="s3 {tab === 'proc' && !jump.dept ? 'on' : ''}" on:click={() => pickDept('')}><span class="ss-tx">ทุกแผนก</span><small>{(docs || []).length}</small></button></li>
+                      {#each procDepts as [dp, name, n]}
+                        <li><button class="s3 {tab === 'proc' && jump.dept === dp ? 'on' : ''}" on:click={() => pickDept(dp)}><span class="ss-tx">{name}</span><small>{n}</small></button></li>
+                      {/each}
+                    </ul>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
+      {/each}
+      {#if links.length || me.role === 'admin'}
+        <div class="sl-h"><span class="sb-tx">ลิงก์ภายนอก</span>{#if me.role === 'admin'}<button class="sl-edit" title="แก้ไขลิงก์ภายนอก" aria-label="แก้ไขลิงก์ภายนอก" on:click={() => { drawer = false; linksEdit = true }}><Icon name="pen-line" size={13} /></button>{/if}</div>
+        {#each links as l}
+          <a class="sn sn-link" href={l.url} target="_blank" rel="noopener noreferrer" title="{l.title} (เปิดแท็บใหม่)" on:click={() => (drawer = false)}><Icon name="file-spreadsheet" size={19} /><span class="sb-tx">{l.title}</span><span class="sl-ext"><Icon name="external-link" size={13} /></span></a>
+        {:else}
+          <button class="sn sn-link" title="เพิ่มลิงก์ Google Sheets" on:click={() => { drawer = false; linksEdit = true }}><Icon name="plus" size={19} /><span class="sb-tx">เพิ่มลิงก์ Google Sheets</span></button>
+        {/each}
       {/if}
-      {#if !loaded}
-        <div class="loadwrap"><span class="spin"></span><p class="note m-0">กำลังโหลด…</p></div>
-      {:else if tab === 'home'}
-        <Home {me} {pendingAcks} refresh={inboxRefresh} on:goto={onInbox} on:seen={() => (bellRefresh += 1)} />
-      {:else if tab === 'stat'}
-        <DeptStatus {docs} on:open={open} />
-      {:else if tab === 'dash'}
-        <Dashboard {docs} {overview} on:open={open} on:goto={onGoto} />
-      {:else if tab === 'ov'}
-        <Overview {overview} {jump} {me} refresh={ovRefresh} on:preview={(e) => openOvFile(e.detail)} on:changed={() => api.overview().then((o) => (overview = o))} />
-      {:else if tab === 'store'}
-        <DocStore {me} />
-      {:else if tab === 'proc'}
-        <Procedures {docs} {jump} on:open={open} />
-      {:else if tab === 'reg'}
-        <Register {docs} {jump} {me} on:open={open} on:registered={async (e) => { await loadDocs(); openCode = e.detail.code; openChangeId = null; ovFile = null }} />
-      {:else if tab === 'dcr'}
-        {#key tabKey}<Changes {me} focus={focus.dcr} refresh={dcrRefresh} on:open={openChange} />{/key}
-      {:else if tab === 'rev'}
-        {#key tabKey}<RevControl {me} refresh={dcrRefresh} on:open={open} />{/key}
-      {:else if tab === 'tm'}
-        <TrainingMatrix {me} {docs} on:open={open} />
-      {:else if tab === 'ack'}
-        <Acks {me} {docs} refresh={dcrRefresh} on:open={open} />
-      {:else if tab === 'ia'}
-        {#key tabKey}<InternalAudit {me} {docs} focus={focus.ia} />{/key}
-      {:else if tab === 'mr'}
-        {#key tabKey}<ManagementReview {me} focus={focus.mr} on:doc={(e) => { openCode = docs.some((d) => d.code === e.detail) ? e.detail : openCode }} />{/key}
-      {:else if tab === 'trail'}
-        <AuditTrail {me} />
-      {:else if tab === 'users'}
-        <Users {me} />
-      {:else if tab === 'kpi'}
-        {#key tabKey}<Kpi {me} focus={focus.kpi} on:goto={onGoto} />{/key}
-      {:else if tab === 'risk'}
-        {#key tabKey}<Risks {me} focus={focus.risk} on:goto={onGoto} />{/key}
-      {:else if tab === 'cal'}
-        {#key tabKey}<Calibration {me} focus={focus.cal} on:goto={onGoto} />{/key}
-      {:else if tab === 'sup'}
-        {#key tabKey}<Suppliers {me} focus={focus.sup} on:goto={onGoto} />{/key}
-      {:else if tab === 'qc'}
-        {#key tabKey}<Qc {me} focus={focus.qc} on:goto={onGoto} />{/key}
-      {:else if tab === 'act'}
-        {#key tabKey}<Actions {docs} {me} focus={focus.act} />{/key}
-      {:else if tab === 'audit'}
-        <AuditHub {docs} {me} on:open={open} on:goto={onGoto} />
-      {:else if tab === 'forms'}
-        {#key tabKey}<Forms launch={formLaunch} {me} focus={focus.forms} on:changed={refreshPending} on:goto={onGoto} />{/key}
-      {/if}
+    </nav>
+    <div class="side-foot">
+      {#each sections.filter((x) => x.bottom) as s (s.key)}
+        {@const isOpen = !sl && openSec === s.key}
+        <div role="group" class="sg {isOpen ? 'is-exp' : ''} {flySec === s.key ? 'fly up' : ''}" on:mouseenter={() => { if (sl) flySec = s.key }} on:mouseleave={() => { if (flySec === s.key) flySec = '' }}>
+          <button class="sn {curSec.key === s.key ? 'on' : ''}" aria-expanded={isOpen} title={s.label} on:click={() => toggleSec(s)}><Icon name={s.icon} size={19} /><span class="sb-tx">{s.label}</span><span class="sg-chev"><Icon name="chevron-down" size={15} /></span></button>
+          {#if isOpen || (sl && flySec === s.key)}
+            <ul class="sg-sub">
+              {#if sl}<li class="sg-fh">{s.label}</li>{/if}
+              {#each navPages(s) as [k, label]}
+                <li><button class="ss {tab === k ? 'on cur' : ''}" aria-current={tab === k ? 'page' : undefined} on:click={() => pickSub(k)}><span class="ss-tx">{label}</span></button></li>
+              {/each}
+            </ul>
+          {/if}
+        </div>
+      {/each}
+      <button class="sn slim-btn" title={slim ? 'ขยายเมนู' : 'ย่อเมนู'} on:click={() => { slim = !sl; try { localStorage.setItem('sideSlim', slim ? '1' : '0') } catch (e) {} }}><Icon name={slim ? 'chevrons-right' : 'chevrons-left'} size={19} /><span class="sb-tx">ย่อเมนู</span></button>
     </div>
+  </aside>
+  {#if drawer}<div class="side-shade" on:click={() => (drawer = false)} aria-hidden="true"></div>{/if}
 
-    <footer>บริษัท เค การ์เด้น แอนด์ เฟนซ์ จำกัด · ระบบควบคุมเอกสาร ISO 9001:2015</footer>
+  <div class="body">
+  <header class="hdr2">
+    <button class="ibtn m-only" aria-label="เปิดเมนู" on:click={() => (drawer = true)}><Icon name="menu" size={22} /></button>
+    <div class="crumb"><span class="cr-sec">{curSec.label}</span>{#if curSec.pages.length > 1}<Icon name="chevron-right" size={14} /><b>{curTitle}</b>{/if}</div>
+      {#if loaded}
+        <div class="gsearch {searchOpen ? 'is-open' : ''}">
+          <span class="gs-ic"><Icon name="search" size={16} /></span>
+          <input
+            placeholder="ค้นหาเอกสาร — รหัส หรือชื่อ"
+            aria-label="ค้นหาเอกสาร"
+            bind:value={gq}
+            on:keydown={gsKey}
+            on:blur={gsBlur}
+          />
+          {#if gq.trim()}
+            <div class="gs-results">
+              {#if gsAll.length}
+                {#if gsDocs.length}
+                  <div class="gs-sec">ทะเบียนเอกสาร</div>
+                  {#each gsDocs as d, i}
+                    <div class="gs-item {gsFocus === i ? 'sel' : ''}" role="button" tabindex="-1" on:mousedown|preventDefault={() => gsOpenDoc(d.code)}>
+                      <span class="code">{d.code}</span><span class="nm">{d.name}</span><span class="dp">{d.deptName}</span>
+                    </div>
+                  {/each}
+                {/if}
+                {#if gsOv.length}
+                  <div class="gs-sec">ข้อมูลองค์กร</div>
+                  {#each gsOv as f, i}
+                    <div class="gs-item {gsFocus === gsDocs.length + i ? 'sel' : ''}" role="button" tabindex="-1" on:mousedown|preventDefault={() => gsOpenOv(f)}>
+                      <span class="ov-ic text-brand"><Icon name="folder" size={14} /></span><span class="nm">{f.name}</span><span class="dp">{f.section}</span>
+                    </div>
+                  {/each}
+                {/if}
+              {:else}
+                <div class="gs-empty">ไม่พบเอกสารที่ตรงกับ “{gq}”</div>
+              {/if}
+            </div>
+          {/if}
+        </div>
+      {/if}
+      <div class="hdr-tools">
+        {#if loaded}<button class="ibtn m-only" aria-label="ค้นหาเอกสาร" on:click={() => (searchOpen = !searchOpen)}><Icon name={searchOpen ? 'x' : 'search'} size={20} /></button>{/if}
+        <Inbox refresh={inboxRefresh + bellRefresh} on:go={onInbox} />
+        <div class="umenu">
+          <button class="avatar" aria-haspopup="menu" aria-expanded={userMenu} title={me.name} on:click={() => (userMenu = !userMenu)}>{(me.name || '?').trim().slice(0, 1)}</button>
+          {#if userMenu}
+            <div class="um-bg" on:click={() => (userMenu = false)} aria-hidden="true"></div>
+            <div class="um-panel" role="menu">
+              <div class="um-who"><b>{me.name}</b><small>{me.empCode || me.code || ''} · {({ admin: 'ผู้ดูแลระบบ', approver: 'ผู้อนุมัติ', preparer: 'ผู้จัดทำ', viewer: 'ดูอย่างเดียว' })[me.role] || me.role}</small></div>
+              <button role="menuitem" on:click={() => { userMenu = false; showAccount = true }}><Icon name="pen-line" size={16} /> ลายเซ็น / เปลี่ยน PIN</button>
+              <button role="menuitem" class="danger" on:click={() => { userMenu = false; logout() }}><Icon name="log-out" size={16} /> ออกจากระบบ</button>
+            </div>
+          {/if}
+        </div>
+      </div>
+  </header>
+
+  <main class="wrap">
+    {#if loadErr}
+      <div class="merr"><span>{loadErr}</span><button class="retry" on:click={loadAll}>ลองใหม่</button></div>
+    {/if}
+    {#if !loaded}
+      <div class="loadwrap"><span class="spin"></span><p class="note m-0">กำลังโหลด…</p></div>
+    {:else if tab === 'home'}
+      <Home {me} {pendingAcks} {links} refresh={inboxRefresh} on:goto={onInbox} on:seen={() => (bellRefresh += 1)} />
+    {:else if tab === 'stat'}
+      <DeptStatus {docs} {me} on:open={open} />
+    {:else if tab === 'recs'}
+      <Records {me} on:eform={onEform} on:goto={onInbox} />
+    {:else if tab === 'dash'}
+      <Dashboard {docs} {overview} {me} on:open={open} on:goto={onGoto} />
+    {:else if tab === 'ov'}
+      <Overview {overview} {jump} {me} refresh={ovRefresh} on:preview={(e) => openOvFile(e.detail)} on:changed={() => api.overview().then((o) => (overview = o))} />
+    {:else if tab === 'store'}
+      <DocStore {me} />
+    {:else if tab === 'proc'}
+      <Procedures {docs} {jump} on:open={open} />
+    {:else if tab === 'reg'}
+      <Register {docs} {jump} {me} on:open={open} on:registered={async (e) => { await loadDocs(); openCode = e.detail.code; openChangeId = null; ovFile = null }} />
+    {:else if tab === 'dcr'}
+      {#key tabKey}<Changes {me} focus={focus.dcr} refresh={dcrRefresh} on:open={openChange} />{/key}
+    {:else if tab === 'rev'}
+      {#key tabKey}<RevControl {me} refresh={dcrRefresh} on:open={open} />{/key}
+    {:else if tab === 'tm'}
+      <TrainingMatrix {me} {docs} on:open={open} />
+    {:else if tab === 'ack'}
+      <Acks {me} {docs} refresh={dcrRefresh} on:open={open} />
+    {:else if tab === 'ia'}
+      {#key tabKey}<InternalAudit {me} {docs} focus={focus.ia} />{/key}
+    {:else if tab === 'mr'}
+      {#key tabKey}<ManagementReview {me} focus={focus.mr} on:doc={(e) => { openCode = docs.some((d) => d.code === e.detail) ? e.detail : openCode }} />{/key}
+    {:else if tab === 'trail'}
+      <AuditTrail {me} />
+    {:else if tab === 'users'}
+      <Users {me} />
+    {:else if tab === 'kpi'}
+      {#key tabKey}<Kpi {me} focus={focus.kpi} on:goto={onGoto} />{/key}
+    {:else if tab === 'risk'}
+      {#key tabKey}<Risks {me} focus={focus.risk} on:goto={onGoto} />{/key}
+    {:else if tab === 'cal'}
+      {#key tabKey}<Calibration {me} focus={focus.cal} on:goto={onGoto} />{/key}
+    {:else if tab === 'sup'}
+      {#key tabKey}<Suppliers {me} focus={focus.sup} on:goto={onGoto} />{/key}
+    {:else if tab === 'qc'}
+      {#key tabKey}<Qc {me} focus={focus.qc} on:goto={onGoto} />{/key}
+    {:else if tab === 'act'}
+      {#key tabKey}<Actions {docs} {me} focus={focus.act} {newAct} />{/key}
+    {:else if tab === 'audit'}
+      <AuditHub {docs} {me} on:open={open} on:goto={onGoto} />
+    {:else if tab === 'forms'}
+      {#key tabKey}<Forms launch={formLaunch} {me} focus={focus.forms} on:changed={refreshPending} on:goto={onGoto} />{/key}
+    {/if}
+  </main>
+
+  <footer class="foot2">
+    <span>© 2569 บริษัท เค การ์เด้น แอนด์ เฟนซ์ จำกัด</span>
+    <span>ระบบควบคุมเอกสาร ISO 9001:2015</span>
+    {#if links.length}<span class="foot-links">{#each links as l}<a href={l.url} target="_blank" rel="noopener noreferrer">{l.title}</a>{/each}</span>{/if}
+  </footer>
   </div>
 </div>
 

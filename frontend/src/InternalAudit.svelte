@@ -1,10 +1,13 @@
 <script>
-  // โปรแกรมตรวจติดตามคุณภาพภายใน (ISO 9001:2015 ข้อ 9.2) — แผนประจำปี · ความครอบคลุมข้อกำหนด · การตรวจแต่ละครั้ง
+  // ตรวจติดตามคุณภาพภายใน (ISO 9001:2015 ข้อ 9.2): ตารางการตรวจของปี + แท็บสถานะ + แผงขวา
+  //   วางแผน → ตรวจ (checklist ตามข้อกำหนด) → รายงาน (ลงนาม PIN) → ติดตามปิด (CAR ปิดครบ)
+  //   วางแผนใหม่ในแผงขวาเดียวกัน · ความครอบคลุมข้อกำหนดของปีพับไว้ใต้ตาราง
   import { onMount } from 'svelte'
   import { api } from './lib/api.js'
-  import { DEPTS, DEPTNAME } from './lib/const.js'
+  import { DEPTNAME } from './lib/const.js'
   import { fmtDate } from './lib/changeNote.js'
   import IaDetail from './IaDetail.svelte'
+  import IaPlanForm from './IaPlanForm.svelte'
   import Icon from './Icon.svelte'
 
   export let me = null
@@ -12,146 +15,245 @@
   export let refresh = 0
   export let focus = '' // เลขที่การตรวจที่ต้องเปิดทันที (จากงานของฉัน/กระดิ่ง)
 
-  const STATUS = { planned: 'วางแผน', in_progress: 'กำลังตรวจ', reported: 'ลงนามรายงานแล้ว', closed: 'ปิดแล้ว', cancelled: 'ยกเลิก' }
-  let data = null, err = '', year = null, openId = null
-  let creating = false, form = {}, formErr = '', saving = false
+  const STATUS = { planned: 'วางแผน', in_progress: 'กำลังตรวจ', reported: 'รอปิด CAR', closed: 'เสร็จแล้ว', cancelled: 'ยกเลิก' }
+  const TABS = [
+    ['in_progress', 'กำลังตรวจ', (a) => a.status === 'in_progress'],
+    ['planned', 'วางแผน', (a) => a.status === 'planned'],
+    ['reported', 'รอปิด CAR', (a) => a.status === 'reported'],
+    ['closed', 'เสร็จแล้ว', (a) => a.status === 'closed'],
+    ['all', 'ทั้งหมด', () => true],
+  ]
+
+  let data = null, err = '', loading = true, year = null, q = '', tab = 'in_progress', firstLoad = true
+  let openId = null, creating = false, dialogOpen = false
 
   async function load() {
-    err = ''
+    loading = true; err = ''
     try { data = await api.iaList(year); year = data.year } catch (e) { err = 'โหลดไม่สำเร็จ: ' + e.message }
-    if (focus && data) { const f = focus; focus = ''; const a = data.audits?.find((x) => x.refNo === f); if (a) openId = a.id }
+    loading = false
+    if (!data) return
+    if (firstLoad) { firstLoad = false; tab = (TABS.find(([k, , fn]) => k !== 'all' && data.audits.some(fn)) || TABS[4])[0] }
+    if (focus) {
+      const f = focus
+      const a = data.audits.find((x) => x.refNo === f)
+      const fy = +(f.match(/^IA-(\d{4})-/)?.[1] || 0)
+      if (a) { focus = ''; tab = (TABS.find(([, , fn]) => fn(a)) || TABS[4])[0]; openDetail(a) }
+      else if (fy && fy !== year) { year = fy; load() } // การตรวจของปีอื่น → โหลดปีนั้น
+      else focus = ''
+    }
   }
   onMount(load)
-  $: if (refresh) load()
+  let lastRefresh = refresh
+  $: if (refresh !== lastRefresh) { lastRefresh = refresh; load() }
 
-  $: covered = data ? data.coverage.filter((c) => c.audits.length).length : 0
+  $: audits = data?.audits || []
   $: years = data ? [...new Set([data.year, ...data.years, (data.year || 0) + 1])].sort((a, b) => b - a) : []
+  $: needle = q.trim().toLowerCase()
+  $: base = audits.filter((a) => !needle || [a.refNo, a.title, a.leadName, ...a.depts.map((d) => DEPTNAME[d] || d), ...a.clauses].some((s) => (s || '').toLowerCase().includes(needle)))
+  $: counts = Object.fromEntries(TABS.map(([k, , fn]) => [k, base.filter(fn).length]))
+  $: rows = base.filter((TABS.find(([k]) => k === tab) || TABS[4])[2])
+  const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
+  const late = (a) => a.status === 'planned' && a.plannedDate && a.plannedDate < today()
+  const nc = (a) => a.summaryCounts.minor + a.summaryCounts.major
+
+  // ภาพรวมปี
+  $: covered = data ? data.coverage.filter((c) => c.audits.length).length : 0
+  $: missing = data ? data.coverage.filter((c) => !c.audits.length) : []
+  $: live = audits.filter((a) => a.status !== 'cancelled')
+  $: ncTotal = live.reduce((n, a) => n + nc(a), 0)
+  $: carOpen = live.reduce((n, a) => n + a.openCars, 0)
   $: topClauses = data ? [...new Set(data.coverage.map((c) => c.clause.split('.')[0]))] : []
 
-  function newForm() {
-    // เริ่มต้นเลือกข้อกำหนดที่ยังไม่อยู่ในแผนปีนี้ให้เลย (ถ้าครบแล้วเลือกทั้งหมด) — กดเอาออกได้
+  function openDetail(a) { creating = false; openId = a.id }
+  function closePanel() { openId = null; creating = false }
+
+  // ---- วางแผนใหม่ (ผู้อนุมัติขึ้นไป) ----
+  let form = null, errs = {}, saving = false, formErr = '', planForm, more = false
+  function openCreate() {
+    // เลือกข้อกำหนดที่ยังไม่อยู่ในแผนปีนี้ไว้ให้เลย (ถ้าครบแล้วเลือกทั้งหมด) — กดเอาออกได้
     const todo = data.coverage.filter((c) => !c.audits.length).map((c) => c.clause)
-    form = { title: '', year: data.year, clauses: todo.length ? todo : data.coverage.map((c) => c.clause), depts: [], criteria: 'ISO 9001:2015 และระเบียบปฏิบัติของบริษัท', plannedDate: '', leadCode: data.auditors.some((a) => a.code === me?.empCode) ? me.empCode : '', team: [], auditeeCode: '' }
-    formErr = ''
-    creating = true
+    form = { title: '', year: data.year, clauses: todo.length ? todo : data.coverage.map((c) => c.clause), depts: [], criteria: 'ISO 9001:2015 และระเบียบปฏิบัติของบริษัท',
+      plannedDate: '', leadCode: data.auditors.some((a) => a.code === me?.empCode) ? me.empCode : '', team: [], auditeeCode: '', auditeeName: '' }
+    errs = {}; formErr = ''; more = false
+    openId = null; creating = true
+    setTimeout(() => planForm?.focusField('title'), 50)
   }
-  function toggle(list, v) { return list.includes(v) ? list.filter((x) => x !== v) : [...list, v] }
-  // ผู้ตรวจที่เลือกได้: ขึ้นทะเบียนแล้ว และไม่อยู่แผนกที่ถูกตรวจ
-  $: eligible = data ? data.auditors.filter((a) => !form.depts?.includes(a.dept)) : []
   async function create() {
+    errs = {}
+    if (!form.title.trim()) errs.title = 'กรุณาตั้งชื่อการตรวจ'
+    else if (!form.leadCode) errs.leadCode = 'เลือกหัวหน้าผู้ตรวจ'
+    else if (!form.clauses.length) errs.clauses = 'เลือกข้อกำหนดอย่างน้อย 1 ข้อ'
+    const k = Object.keys(errs)[0]
+    if (k) { planForm?.focusField(k); return }
     saving = true; formErr = ''
-    const r = await api.iaCreate({ ...form, team: form.team.filter((c) => c !== form.leadCode) })
+    const { auditeeName, ...fields } = form
+    const r = await api.iaCreate({ ...fields, year: Number(fields.year) || data.year, team: fields.team.filter((c) => c !== fields.leadCode) })
     saving = false
     if (!r.ok) { formErr = r.body.error || 'บันทึกไม่สำเร็จ'; return }
     creating = false
+    if (r.body.year && r.body.year !== year) year = r.body.year
+    await load()
+    tab = 'planned'
     openId = r.body.id
-    load()
   }
-  let people = [], pq = ''
-  async function findPeople() { people = pq.trim() ? (await api.employees(pq.trim()).catch(() => [])).slice(0, 8) : [] }
+
+  function onKey(k) { if (k.key === 'Escape' && !dialogOpen && (openId || creating)) closePanel() }
 </script>
 
-{#if openId}
-  {#key openId}
-    <IaDetail id={openId} {me} {docs} on:back={() => { openId = null; load() }} />
-  {/key}
-{:else}
-  <div class="cat-head has-act">
+<svelte:window on:keydown={onKey} />
+
+<div class="pg">
+  <div class="pg-head">
     <div class="min-w-0">
-      <h2 class="cat-title inline-flex items-center gap-2"><Icon name="list-checks" size={20} /> ตรวจติดตามคุณภาพภายใน</h2>
-      <p class="cat-desc">ISO 9001:2015 ข้อ 9.2 — วางแผนทั้งปีให้ครอบคลุมทุกข้อกำหนด · checklist จากแผนผังข้อกำหนด · ข้อบกพร่องเปิด CAR ได้ทันที · ผู้ตรวจต้องขึ้นทะเบียนและไม่ตรวจแผนกตนเอง</p>
+      <h1 class="pg-title">ตรวจติดตามภายใน</h1>
+      <p class="pg-sub">วางแผน → ตรวจตาม checklist → ลงนามรายงาน → ติดตามปิด CAR</p>
     </div>
-    <div class="cat-act">{#if data?.canPlan}<button class="mbtn accent inline-flex items-center gap-1.5" on:click={newForm}><Icon name="plus" size={15} /> วางแผนการตรวจ</button>{/if}</div>
+    {#if data?.canPlan}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> วางแผนการตรวจ</button></div>{/if}
   </div>
 
-  {#if err}<div class="merr"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
-  {#if !data}
-    {#if !err}<div class="loadwrap"><span class="spin"></span></div>{/if}
-  {:else}
-    <div class="flex flex-wrap items-center gap-2 mb-3">
-      <span class="text-[13px] font-semibold text-mut">ปี พ.ศ.</span>
-      <select class="ia-year" bind:value={year} on:change={load}>{#each years as y}<option value={y}>{y}</option>{/each}</select>
-      <span class="flex-1"></span>
-    </div>
+  <div class="split ia-split {openId || creating ? 'has-panel' : ''}">
+    <div class="ia-left">
+      <section class="bx list-bx">
+        <div class="ltabs" role="tablist">
+          {#each TABS as [k, label]}
+            <button role="tab" aria-selected={tab === k} class:on={tab === k} on:click={() => (tab = k)}>{label} <span class="lt-n">{counts[k] ?? 0}</span></button>
+          {/each}
+        </div>
+        <div class="ltools">
+          <label class="lsearch"><Icon name="search" size={16} /><input bind:value={q} placeholder="ค้นหาเลขที่ ชื่อการตรวจ แผนก ผู้ตรวจ" aria-label="ค้นหาการตรวจ" /></label>
+          <select class="lsel ia-year" bind:value={year} on:change={() => { closePanel(); load() }} aria-label="ปี พ.ศ.">
+            {#each years as y}<option value={y}>ปี {y}</option>{/each}
+          </select>
+        </div>
 
-    <div class="rd-metrics">
-      <div class="rd-metric"><div class="rd-ml">การตรวจในแผนปี {data.year}<Icon name="calendar" size={18} /></div><div class="rd-mv">{data.audits.filter((a) => a.status !== 'cancelled').length}</div><div class="rd-mn"><i class="dot {data.audits.length ? 'ok' : 'bad'}"></i>เสร็จ {data.audits.filter((a) => ['reported', 'closed'].includes(a.status)).length}</div></div>
-      <div class="rd-metric"><div class="rd-ml">ความครอบคลุมข้อกำหนด<Icon name="shield" size={18} /></div><div class="rd-mv">{covered}/{data.coverage.length}</div><div class="rd-mn"><i class="dot {covered === data.coverage.length ? 'ok' : 'warn'}"></i>ข้อที่อยู่ในแผน</div></div>
-      <div class="rd-metric"><div class="rd-ml">ข้อบกพร่อง (NC)<Icon name="flag" size={18} /></div><div class="rd-mv">{data.audits.reduce((n, a) => n + a.summaryCounts.minor + a.summaryCounts.major, 0)}</div><div class="rd-mn"><i class="dot {data.audits.some((a) => a.openCars) ? 'warn' : 'ok'}"></i>CAR ที่ยังเปิด {data.audits.reduce((n, a) => n + a.openCars, 0)}</div></div>
-      <div class="rd-metric"><div class="rd-ml">ผู้ตรวจที่ขึ้นทะเบียน<Icon name="user" size={18} /></div><div class="rd-mv">{data.auditors.length}</div><div class="rd-mn"><i class="dot {data.auditors.length >= 2 ? 'ok' : 'warn'}"></i>{data.auditors.length ? data.auditors.map((a) => a.name).slice(0, 3).join(', ') : 'กำหนดในหน้า ผู้ใช้และสิทธิ์'}</div></div>
-    </div>
-
-    {#if !data.audits.length}
-      <div class="empty-state"><Icon name="calendar" size={34} stroke={1.5} /><p>ยังไม่มีแผนตรวจติดตามภายในของปี {data.year}</p></div>
-    {:else}
-      <div class="sec !p-0 overflow-auto mb-4">
-        <table>
-          <thead><tr><th>เลขที่</th><th>การตรวจ</th><th>ข้อกำหนด</th><th>แผนก</th><th>วันที่</th><th>หัวหน้าผู้ตรวจ</th><th>ผล</th><th>สถานะ</th></tr></thead>
-          <tbody>
-            {#each data.audits as a (a.id)}
-              <tr class="clickrow" on:click={() => (openId = a.id)}>
-                <td class="code nowrap">{a.refNo}</td><td>{a.title}</td>
-                <td class="text-[11.5px]">{a.clauses.join(', ')}</td>
-                <td class="text-[11.5px]">{a.depts.map((d) => DEPTNAME[d] || d).join(', ') || '—'}</td>
-                <td class="nowrap">{a.actualDate ? fmtDate(a.actualDate) : a.plannedDate ? 'แผน ' + fmtDate(a.plannedDate) : '—'}</td>
-                <td>{a.leadName}</td>
-                <td class="nowrap text-[11.5px]">{#if a.summaryCounts.total}NC {a.summaryCounts.major + a.summaryCounts.minor} · OFI {a.summaryCounts.ofi}{#if a.openCars} · <b class="text-danger">CAR เปิด {a.openCars}</b>{/if}{:else}—{/if}</td>
-                <td><span class="status-badge ia-{a.status}">{STATUS[a.status]}</span></td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    {/if}
-
-    <div class="sec">
-      <h2 class="!mb-2">ความครอบคลุมข้อกำหนดในแผนปี {data.year}</h2>
-      <div class="ia-cover">
-        {#each topClauses as h}
-          <div class="ia-cover-col">
-            <div class="cl-group">ข้อ {h}</div>
-            {#each data.coverage.filter((c) => c.clause.split('.')[0] === h) as c}
-              <div class="ia-cover-row" title={c.title}><span class="rd-dot {c.audits.length ? 's-pass' : 's-warning'}"></span><b>{c.clause}</b> <span class="truncate">{c.title}</span>{#if c.audits.length}<span class="mut text-[10.5px] nowrap">{c.audits.join(', ')}</span>{/if}</div>
-            {/each}
+        {#if err}<div class="merr m-4"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>{/if}
+        {#if loading && !data}
+          <div class="loadwrap !py-10"><span class="spin"></span></div>
+        {:else if !rows.length}
+          <div class="empty-state !py-12"><Icon name="list-checks" size={38} stroke={1.5} />
+            <p>{needle ? 'ไม่พบการตรวจที่ตรงกับคำค้น' : audits.length ? 'ไม่มีการตรวจในแท็บนี้' : `ยังไม่มีแผนตรวจติดตามภายในของปี ${year}`}</p>
+            {#if !audits.length && data?.canPlan}<button class="btn-sec" on:click={openCreate}><Icon name="plus" size={15} /> วางแผนการตรวจแรกของปี</button>{/if}
           </div>
-        {/each}
-      </div>
-    </div>
-  {/if}
+        {:else}
+          <table class="dtable">
+            <thead><tr><th>เลขที่</th><th>การตรวจ</th><th class="c-who">ผู้ตรวจ</th><th class="c-due">วันที่</th><th class="c-fd">ข้อพบ</th><th>สถานะ</th></tr></thead>
+            <tbody>
+              {#each rows as a (a.id)}
+                <tr class:sel={openId === a.id} tabindex="0" on:click={() => openDetail(a)} on:keydown={(k) => k.key === 'Enter' && openDetail(a)}>
+                  <td class="c-ref"><span class="ref">{a.refNo}</span></td>
+                  <td class="c-title"><span class="t">{a.title}</span><span class="s">{a.depts.map((d) => DEPTNAME[d] || d).join(', ') || 'ทุกแผนก'} · {a.clauses.length} ข้อกำหนด</span></td>
+                  <td class="c-who">{a.leadName || '—'}{#if a.team.length > 1}<span class="ia-plus"> +{a.team.length - 1}</span>{/if}</td>
+                  <td class="c-due {late(a) ? 'late' : ''} {a.actualDate || a.plannedDate ? '' : 'none'}">{a.actualDate ? fmtDate(a.actualDate) : a.plannedDate ? fmtDate(a.plannedDate) : '—'}</td>
+                  <td class="c-fd {a.summaryCounts.total && a.status !== 'planned' ? '' : 'none'}">
+                    {#if a.summaryCounts.total && a.status !== 'planned'}
+                      {#if nc(a)}<span class="fdn d">NC {nc(a)}</span>{/if}
+                      {#if a.summaryCounts.ofi}<span class="fdn w">ข้อสังเกต {a.summaryCounts.ofi}</span>{/if}
+                      {#if !nc(a) && !a.summaryCounts.ofi}<span class="fdn ok">{a.summaryCounts.pending ? `ค้างตรวจ ${a.summaryCounts.pending}` : 'ไม่พบข้อบกพร่อง'}</span>{/if}
+                      {#if a.openCars}<span class="fdn d b">CAR ค้าง {a.openCars}</span>{/if}
+                    {:else}<span class="fdn">—</span>{/if}
+                  </td>
+                  <td class="c-st"><span class="stp s-{a.status}">{STATUS[a.status]}</span></td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/if}
+      </section>
 
-  {#if creating}
-    <div class="sgbg" on:mousedown|self={() => (creating = false)}>
-      <div class="sgbox wide">
-        <h3>วางแผนการตรวจติดตามภายใน</h3>
-        <div class="grid grid-cols-2 gap-3">
-          <div class="sgf col-span-2"><label>ชื่อการตรวจ <em>*</em></label><input bind:value={form.title} placeholder="เช่น ตรวจกระบวนการผลิตและควบคุมคุณภาพ ครั้งที่ 1/2569" /></div>
-          <div class="sgf"><label>ปี พ.ศ.</label><input type="number" bind:value={form.year} /></div>
-          <div class="sgf"><label>วันที่วางแผน</label><input type="date" bind:value={form.plannedDate} /></div>
-        </div>
-        <div class="sgf"><label>ข้อกำหนดที่ตรวจ <em>*</em> <span class="mut">({form.clauses.length} ข้อ)</span>
-            <button type="button" class="mbtn gh !py-0 !px-2 ml-1" on:click={() => (form.clauses = data.coverage.map((c) => c.clause))}>เลือกทั้งหมด</button>
-            <button type="button" class="mbtn gh !py-0 !px-2" on:click={() => (form.clauses = [])}>ล้าง</button></label>
-          <div class="ia-chips">{#each data.coverage as c}<button type="button" class="rd-chip" class:doc={form.clauses.includes(c.clause)} class:on={form.clauses.includes(c.clause)} title={c.title} on:click={() => (form.clauses = toggle(form.clauses, c.clause))}>{c.clause}</button>{/each}</div>
-        </div>
-        <div class="sgf"><label>แผนกที่ถูกตรวจ</label>
-          <div class="ia-chips">{#each DEPTS as d}<button type="button" class="rd-chip" class:on={form.depts.includes(d)} on:click={() => (form.depts = toggle(form.depts, d))}>{DEPTNAME[d]}</button>{/each}</div>
-        </div>
-        <div class="sgf"><label>หัวหน้าผู้ตรวจ <em>*</em></label>
-          <select bind:value={form.leadCode}><option value="">— เลือก —</option>{#each eligible as a}<option value={a.code}>{a.name} ({DEPTNAME[a.dept] || a.dept})</option>{/each}</select>
-          {#if !data.auditors.length}<p class="mnote">ยังไม่มีผู้ตรวจที่ขึ้นทะเบียน — ผู้ดูแลระบบกำหนดในหน้า “ผู้ใช้และสิทธิ์”</p>{:else if data.auditors.length > eligible.length}<p class="mnote">ซ่อนผู้ตรวจที่อยู่แผนกที่ถูกตรวจ (ข้อ 9.2.2 b)</p>{/if}
-        </div>
-        <div class="sgf"><label>ผู้ตรวจร่วม</label>
-          <div class="ia-chips">{#each eligible.filter((a) => a.code !== form.leadCode) as a}<button type="button" class="rd-chip" class:on={form.team.includes(a.code)} on:click={() => (form.team = toggle(form.team, a.code))}>{a.name}</button>{/each}</div>
-        </div>
-        <div class="sgf mr-person"><label>ผู้รับการตรวจ (ผู้รับผิดชอบ CAR เริ่มต้น)</label>
-          <input bind:value={pq} on:input={findPeople} placeholder="พิมพ์ชื่อหรือรหัสพนักงาน" />
-          {#if form.auditeeCode}<div class="mut text-[12px]">เลือก: {form.auditeeName} ({form.auditeeCode})</div>{/if}
-          {#if people.length}<div class="mr-people">{#each people as p}<button on:click={() => { form.auditeeCode = p.empCode; form.auditeeName = p.nameTh; pq = p.nameTh; people = [] }}>{p.empCode} · {p.nameTh} <span class="mut">{p.position}</span></button>{/each}</div>{/if}
-        </div>
-        <div class="sgf"><label>เกณฑ์การตรวจ</label><input bind:value={form.criteria} /></div>
-        {#if formErr}<div class="merr">{formErr}</div>{/if}
-        <div class="sgact"><button class="mbtn gh" on:click={() => (creating = false)}>ยกเลิก</button><button class="mbtn accent" disabled={saving} on:click={create}>{saving ? 'กำลังบันทึก…' : 'บันทึกแผน'}</button></div>
-      </div>
+      {#if data}
+        <details class="bx ia-cov">
+          <summary>
+            <span class="ia-cov-t">ภาพรวมปี {data.year}</span>
+            <span class="ia-stat {covered === data.coverage.length ? 'ok' : 'w'}">ครอบคลุมข้อกำหนด {covered}/{data.coverage.length}</span>
+            <span class="ia-stat {ncTotal ? 'd' : ''}">NC {ncTotal}</span>
+            <span class="ia-stat {carOpen ? 'd' : ''}">CAR ค้าง {carOpen}</span>
+            <span class="ia-stat {data.auditors.length >= 2 ? '' : 'w'}">ผู้ตรวจ {data.auditors.length} คน</span>
+          </summary>
+          <div class="ia-cov-b">
+            {#if missing.length}<p class="fh">ยังไม่อยู่ในแผนปีนี้ {missing.length} ข้อ: {missing.map((c) => c.clause).join(', ')}</p>
+            {:else}<p class="fh">ทุกข้อกำหนดอยู่ในแผนปีนี้แล้ว</p>{/if}
+            <div class="ia-grid">
+              {#each topClauses as h}
+                <div class="ia-col">
+                  <div class="ia-ch">ข้อ {h}</div>
+                  {#each data.coverage.filter((c) => c.clause.split('.')[0] === h) as c}
+                    <div class="ia-cr" title="{c.clause} {c.title}{c.audits.length ? ' · ' + c.audits.join(', ') : ''}"><i class:on={c.audits.length}></i><b>{c.clause}</b><span>{c.title}</span></div>
+                  {/each}
+                </div>
+              {/each}
+            </div>
+            <p class="fh !mt-3">ผู้ตรวจที่ขึ้นทะเบียน: {data.auditors.length ? data.auditors.map((a) => `${a.name} (${a.dept})`).join(', ') : 'ยังไม่มี — ผู้ดูแลระบบกำหนดในหน้า “ผู้ใช้และสิทธิ์”'}</p>
+          </div>
+        </details>
+      {/if}
     </div>
-  {/if}
-{/if}
+
+    {#if creating && form}
+      <aside class="dpanel ia-panel" aria-label="วางแผนการตรวจใหม่">
+        <header class="dp-h">
+          <div class="min-w-0 flex-1"><h2>วางแผนการตรวจ</h2><p>เลขที่ออกให้อัตโนมัติ (IA-ปี-ลำดับ) · ผู้ตรวจต้องไม่ตรวจแผนกตนเอง</p></div>
+          <button class="ibtn" aria-label="ปิด" on:click={closePanel}><Icon name="x" size={18} /></button>
+        </header>
+        <div class="dp-body">
+          <IaPlanForm bind:this={planForm} bind:form bind:more coverage={data.coverage} auditors={data.auditors} {errs} />
+          {#if formErr}<div class="merr">{formErr}</div>{/if}
+        </div>
+        <footer class="dp-f">
+          <button class="btn-sec" on:click={closePanel}>ยกเลิก</button>
+          <button class="btn-pri" disabled={saving} on:click={create}>{saving ? 'กำลังบันทึก…' : 'บันทึกแผน'}</button>
+        </footer>
+      </aside>
+    {:else if openId}
+      {#key openId}
+        <IaDetail id={openId} {me} {docs} coverage={data?.coverage || []} auditors={data?.auditors || []} bind:dialogOpen on:close={closePanel} on:changed={load} />
+      {/key}
+    {/if}
+  </div>
+</div>
+{#if openId || creating}<div class="dp-shade" on:click={closePanel} aria-hidden="true"></div>{/if}
+
+<style>
+  @media (min-width: 1200px) { .split.ia-split.has-panel { grid-template-columns: minmax(0, 1fr) 600px; } }
+  @media (max-width: 1199px) { .ia-split .dpanel.ia-panel { width: min(640px, 100%); } }
+  .ia-left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .ia-year { flex: 0 1 140px; }
+  .stp.s-planned { background: #E8EEF8; color: var(--brand); }
+  .stp.s-reported { background: #EEE9FB; color: #5B3FB0; }
+  .stp.s-cancelled { background: var(--canvas); color: var(--faint); text-decoration: line-through; }
+  .dtable .c-st { white-space: nowrap; }
+  .dtable .c-fd { white-space: nowrap; }
+  .ia-plus { color: var(--faint); font-size: 12.5px; }
+  .fdn { display: block; font-size: 12.5px; color: var(--mut); }
+  .fdn.d { color: var(--danger); }
+  .fdn.w { color: var(--warn); }
+  .fdn.ok { color: var(--ok); }
+  .fdn.b { font-weight: 600; }
+  .split.has-panel .dtable .c-fd { display: none; }
+  @media (max-width: 1199px) { .split.has-panel .dtable .c-fd { display: table-cell; } }
+
+  .ia-cov { padding: 0; }
+  .ia-cov > summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 12px 16px; font-size: 13.5px; }
+  .ia-cov > summary::-webkit-details-marker { display: none; }
+  .ia-cov > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); transition: transform .15s; }
+  .ia-cov[open] > summary::after { transform: rotate(-135deg); }
+  .ia-cov-t { font-weight: 600; color: var(--ink); font-size: 14.5px; }
+  .ia-stat { color: var(--mut); white-space: nowrap; }
+  .ia-stat.ok { color: var(--ok); }
+  .ia-stat.w { color: var(--warn); }
+  .ia-stat.d { color: var(--danger); }
+  .ia-cov-b { padding: 0 16px 16px; border-top: 1px solid var(--line); }
+  .ia-cov-b > .fh:first-child { display: block; margin: 12px 0; }
+  .ia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; }
+  .ia-col { min-width: 0; }
+  .ia-ch { font-size: 12.5px; font-weight: 600; color: var(--mut); margin-bottom: 4px; }
+  .ia-cr { display: flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 2px 0; min-width: 0; color: var(--ink); }
+  .ia-cr i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  .ia-cr i.on { background: var(--ok); }
+  .ia-cr b { flex: none; font-weight: 600; }
+  .ia-cr span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mut); }
+  @media (max-width: 760px) {
+    .dtable .c-fd, .split.has-panel .dtable .c-fd { display: flex; flex-wrap: wrap; gap: 2px 10px; grid-column: 1 / 3; }
+    .ia-year { flex: 1 1 100%; }
+    .dtable td.none, .split.has-panel .dtable td.none { display: none; }
+  }
+</style>

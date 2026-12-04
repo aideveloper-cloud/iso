@@ -1,4 +1,5 @@
 <script>
+  // ดัชนีเอกสารควบคุมสำหรับ Auditor — ค้นหา กรองตามประเด็น/ประเภท/แผนก แล้วพิมพ์ (ปุ่มพิมพ์อยู่บนหัวหน้า)
   import { onMount, createEventDispatcher } from 'svelte'
   import { api } from './lib/api.js'
   import { DEPTS, DEPTNAME, matchesQuery, typesOf, typeLabel } from './lib/const.js'
@@ -8,10 +9,10 @@
 
   $: TYPES = typesOf(docs)
 
-  let q = '', ft = '', fd = '', onlyIssues = false
+  let q = '', issue = '', scope = '' // scope = 't:QP' | 'd:QC'
   let actions = []
 
-  onMount(async () => { try { actions = await api.actions() } catch (e) {} })
+  onMount(async () => { try { const x = await api.actions(); actions = Array.isArray(x) ? x : [] } catch (e) {} })
 
   // นับ CAR/DAR/PAR ที่ยังไม่ปิด ต่อรหัสเอกสาร
   $: openByDoc = actions.reduce((m, a) => {
@@ -20,81 +21,97 @@
   }, {})
   function issuesOf(d) {
     const list = []
-    if (d.docStatus === 'obsolete') list.push({ t: 'ยกเลิกใช้', c: 'red' })
-    if (d.openChange) list.push({ t: `${d.openChange.refNo} รออนุมัติ`, c: 'warn' })
-    if (d.unreg) list.push({ t: 'นอกทะเบียน', c: 'warn' })
-    if (d.missing) list.push({ t: 'ไฟล์หาย', c: 'red' })
-    if (openByDoc[d.code]) list.push({ t: `CAR/DAR/PAR ค้าง ${openByDoc[d.code]}`, c: 'red' })
+    if (d.docStatus === 'obsolete') list.push({ t: 'ยกเลิกใช้', c: 'critical' })
+    if (d.openChange) list.push({ t: `${d.openChange.refNo} รออนุมัติ`, c: 'warning' })
+    if (d.unreg) list.push({ t: 'นอกทะเบียน', c: 'warning' })
+    if (d.missing) list.push({ t: 'ไฟล์หาย', c: 'critical' })
+    if (openByDoc[d.code]) list.push({ t: `CAR/DAR/PAR ค้าง ${openByDoc[d.code]}`, c: 'critical' })
     return list
   }
 
-  $: rows = docs.filter((d) =>
-    matchesQuery(d, q) &&
-    (!ft || d.type === ft) && (!fd || d.dept === fd) &&
-    (!onlyIssues || issuesOf(d).length > 0))
-
-  $: summary = {
-    total: docs.length,
-    revised: docs.filter((d) => (d.versionCount || 1) > 1).length,
-    unreg: docs.filter((d) => d.unreg).length,
-    missing: docs.filter((d) => d.missing).length,
-    openActions: actions.filter((a) => a.status !== 'closed').length,
-    pendingChanges: docs.filter((d) => d.openChange).length,
-    issues: docs.filter((d) => issuesOf(d).length > 0).length,
-  }
-  function clearFilters() { q = ''; ft = ''; fd = ''; onlyIssues = false }
+  // ตัวกรองประเด็น (แทนการ์ดสรุปเดิม — ตัวเลขอยู่ในตัวเลือก)
+  $: ISSUES = [
+    ['', 'ทุกสถานะ', () => true],
+    ['issues', 'มีประเด็น', (d) => issuesOf(d).length > 0],
+    ['ok', 'พร้อม (ไม่มีประเด็น)', (d) => issuesOf(d).length === 0],
+    ['missing', 'ไฟล์หาย', (d) => d.missing],
+    ['unreg', 'นอกทะเบียน', (d) => d.unreg],
+    ['dcr', 'DCR รออนุมัติ', (d) => !!d.openChange],
+    ['car', 'CAR/DAR/PAR ค้าง', (d) => !!openByDoc[d.code]],
+    ['revised', 'มีการแก้ไข (>1 เวอร์ชัน)', (d) => (d.versionCount || 1) > 1],
+  ]
+  $: needle = q.trim().toLowerCase()
+  $: inScope = (d) => !scope || (scope.startsWith('t:') ? d.type === scope.slice(2) : d.dept === scope.slice(2))
+  $: base = docs.filter((d) => (matchesQuery(d, q) || (needle && (d.deptName || '').toLowerCase().includes(needle))) && inScope(d))
+  $: counts = Object.fromEntries(ISSUES.map(([k, , fn]) => [k, base.filter(fn).length]))
+  $: rows = base.filter((ISSUES.find(([k]) => k === issue) || ISSUES[0])[2])
+  $: scopeLabel = !scope ? '' : scope.startsWith('t:') ? typeLabel(scope.slice(2)) : DEPTNAME[scope.slice(2)] || scope.slice(2)
+  $: issueLabel = issue ? ISSUES.find(([k]) => k === issue)?.[1] : ''
+  function clearFilters() { q = ''; issue = ''; scope = '' }
 </script>
 
-<p class="cat-desc no-print">ดัชนีเอกสารควบคุมพร้อมสถานะ — ค้นหา เรียกดู และพิมพ์รายการสำหรับ Auditor ได้ในคลิกเดียว</p>
+<section class="bx list-bx">
+  <slot name="tabs" />
+  <div class="ltools no-print">
+    <label class="lsearch"><Icon name="search" size={16} /><input bind:value={q} placeholder="ค้นหารหัส ชื่อเอกสาร หรือแผนก" aria-label="ค้นหาเอกสาร" /></label>
+    <select class="lsel" bind:value={issue} aria-label="สถานะ">
+      {#each ISSUES as [k, label]}<option value={k}>{label} ({counts[k]})</option>{/each}
+    </select>
+    <select class="lsel" bind:value={scope} aria-label="ประเภทหรือแผนก">
+      <option value="">ทุกประเภท / ทุกแผนก</option>
+      <optgroup label="ประเภท">{#each TYPES as t}<option value={'t:' + t}>{typeLabel(t)} ({t})</option>{/each}</optgroup>
+      <optgroup label="แผนก">{#each DEPTS as dp}<option value={'d:' + dp}>{DEPTNAME[dp]}</option>{/each}</optgroup>
+    </select>
+  </div>
 
-<!-- สรุปสำหรับ audit -->
-<div class="audit-summary">
-  <div class="as-card"><div class="as-n">{summary.total}</div><div class="as-l">เอกสารควบคุมทั้งหมด</div></div>
-  <div class="as-card"><div class="as-n">{summary.revised}</div><div class="as-l">มีการแก้ไข (>1 เวอร์ชัน)</div></div>
-  <div class="as-card warn"><div class="as-n">{summary.unreg}</div><div class="as-l">นอกทะเบียน</div></div>
-  <div class="as-card red"><div class="as-n">{summary.missing}</div><div class="as-l">ไฟล์หาย</div></div>
-  <div class="as-card red"><div class="as-n">{summary.openActions}</div><div class="as-l">CAR/DAR/PAR ค้าง</div></div>
-  <div class="as-card warn"><div class="as-n">{summary.pendingChanges}</div><div class="as-l">DCR รออนุมัติ</div></div>
-  <div class="as-card red"><div class="as-n">{summary.issues}</div><div class="as-l">เอกสารมีประเด็น</div></div>
-</div>
+  <div class="ad-ptitle">ดัชนีเอกสารควบคุม ISO 9001:2015 — เตรียมตรวจประเมิน{#if scopeLabel} · {scopeLabel}{/if}{#if issueLabel} · {issueLabel}{/if} (แสดง {rows.length} รายการ)</div>
+  <div class="ad-count no-print">
+    แสดง {rows.length} จาก {docs.length} ฉบับ · มีประเด็น {counts.issues}
+    {#if q || issue || scope}<button class="more-tg" on:click={clearFilters}><Icon name="x" size={14} /> ล้างตัวกรอง</button>{/if}
+  </div>
 
-<div class="controls no-print">
-  <div class="search-wrap"><span class="search-ic"><Icon name="search" size={16} /></span><input placeholder="ค้นหา รหัส หรือ ชื่อเอกสาร..." bind:value={q} /></div>
-  <select bind:value={ft}><option value="">ทุกประเภท</option>{#each TYPES as t}<option value={t}>{typeLabel(t)} ({t})</option>{/each}</select>
-  <select bind:value={fd}><option value="">ทุกแผนก</option>{#each DEPTS as d}<option value={d}>{DEPTNAME[d]}</option>{/each}</select>
-  <label class="issue-toggle"><input type="checkbox" bind:checked={onlyIssues} /> เฉพาะที่มีประเด็น</label>
-  {#if q || ft || fd || onlyIssues}<button class="clearbtn inline-flex items-center gap-1.5" on:click={clearFilters}><Icon name="x" size={14} /> ล้าง</button>{/if}
-  <button class="mbtn inline-flex items-center gap-1.5" on:click={() => window.print()}><Icon name="printer" size={14} /> พิมพ์รายการ</button>
-</div>
+  {#if !rows.length}
+    <div class="empty-state !py-12"><Icon name="search" size={38} stroke={1.5} /><p>ไม่พบเอกสารที่ตรงกับตัวกรอง</p></div>
+  {:else}
+    <table class="dtable ad-t">
+      <thead><tr><th>รหัส</th><th>ชื่อเอกสาร</th><th class="c-who">ฉบับ · บังคับใช้</th><th class="c-due">เวอร์ชัน</th><th>สถานะ</th></tr></thead>
+      <tbody>
+        {#each rows as d (d.code)}
+          {@const iss = issuesOf(d)}
+          <tr tabindex="0" title="เปิดดูเอกสาร" on:click={() => dispatch('open', d.code)} on:keydown={(k) => k.key === 'Enter' && dispatch('open', d.code)}>
+            <td class="c-ref"><span class="ref">{d.code}</span></td>
+            <td class="c-title"><span class="t">{d.name}</span><span class="s">{typeLabel(d.type)} · {d.deptName || d.dept || '—'}</span></td>
+            <td class="c-who">{d.rev || '—'} · {d.eff || '—'}</td>
+            <td class="c-due">{#if (d.versionCount || 1) > 1}#{d.latestVersion} ({d.versionCount}){:else}ต้นฉบับ{/if}</td>
+            <td class="c-st">
+              {#if iss.length}
+                <span class="flags">{#each iss as x}<span class="stp s-{x.c}">{x.t}</span>{/each}</span>
+              {:else}
+                <span class="stp s-pass">พร้อม</span>
+              {/if}
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  {/if}
+</section>
 
-<div class="print-title">ดัชนีเอกสารควบคุม ISO 9001:2015 — เตรียมตรวจประเมิน (แสดง {rows.length} รายการ)</div>
-
-<div class="sec !p-0 overflow-auto">
-  <table id="tbl">
-    <thead><tr>
-      <th>รหัส</th><th>ชื่อเอกสาร</th><th>ประเภท</th><th>แผนก</th><th>ฉบับ</th><th>บังคับใช้</th><th>เวอร์ชัน</th><th>สถานะ</th>
-    </tr></thead>
-    <tbody>
-      {#each rows as d (d.code)}
-        {@const iss = issuesOf(d)}
-        <tr class="clickrow" on:click={() => dispatch('open', d.code)} title="คลิกเพื่อเปิดดู">
-          <td class="code">{d.code}</td>
-          <td>{d.name}</td>
-          <td><span class="tag {d.type}">{d.type}</span></td>
-          <td>{d.deptName}</td>
-          <td>{d.rev}</td>
-          <td>{d.eff}</td>
-          <td>{#if (d.versionCount || 1) > 1}<span class="verpill">#{d.latestVersion}</span> <span class="mut">({d.versionCount} เวอร์ชัน)</span>{:else}<span class="mut">ต้นฉบับ</span>{/if}</td>
-          <td>
-            {#if iss.length}
-              {#each iss as x}<span class="audit-flag f-{x.c}">{x.t}</span>{/each}
-            {:else}
-              <span class="audit-flag f-ok inline-flex items-center gap-1"><Icon name="circle-check" size={12} /> พร้อม</span>
-            {/if}
-          </td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-  {#if !rows.length}<div class="empty-state"><Icon name="search" size={34} stroke={1.5} /><p>ไม่พบเอกสารที่ตรงกับตัวกรอง</p></div>{/if}
-</div>
+<style>
+  .stp.s-critical { background: #FDECEA; color: var(--danger); }
+  .stp.s-warning { background: #FDF3E1; color: var(--warn); }
+  .stp.s-pass { background: #E5F5EC; color: var(--ok); }
+  .flags { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  .ad-t .c-st { text-align: left; }
+  .ad-t .c-ref .ref { color: var(--brand); }
+  .ad-count { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 14px; font-size: 13px; color: var(--mut); border-bottom: 1px solid var(--line); }
+  .ad-count .more-tg { padding: 0; }
+  .ad-ptitle { display: none; }
+  @media print {
+    .ad-ptitle { display: block; font-size: 15px; font-weight: 700; color: #000; margin-bottom: 8px; }
+    .list-bx { border: 0; }
+    .ad-t th { background: #eee !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ad-t td { padding: 4px 6px; font-size: 10px; }
+    .ad-t .stp { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 9px; }
+  }
+</style>

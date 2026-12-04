@@ -1,84 +1,131 @@
 <script>
-  // หน้าแรก "งานของฉัน" — เปิดมาเห็นทันทีว่าต้องทำอะไร (ข้อมูลชุดเดียวกับกระดิ่ง /api/notify) + ปุ่มลัดตามบทบาท
+  // หน้าหลัก (แดชบอร์ด): ตัวเลขสรุป 4 ใบ → งานของฉัน (ตารางเดียว เรียงด่วนก่อน) → ลิงก์ที่ใช้บ่อย
+  // ข้อมูลงานชุดเดียวกับกระดิ่ง (/api/notify)
   import { onMount, createEventDispatcher } from 'svelte'
   import { api } from './lib/api.js'
   import Icon from './Icon.svelte'
   export let me = null
   export let refresh = 0
   export let pendingAcks = 0
+  export let links = []
   const dispatch = createEventDispatcher()
 
-  const KIND = { dcr: 'DCR', form: 'แบบฟอร์ม', ack: 'รับทราบ', capa: 'CAR/PAR', mr: 'ทบทวนฯ', ia: 'ตรวจติดตาม', kpi: 'KPI', risk: 'ความเสี่ยง', cal: 'สอบเทียบ', sup: 'ผู้ขาย', qc: 'QC', copy: 'สำเนาเอกสาร', train: 'อบรม', ai: 'ผู้ช่วย AI' }
-  const LEVEL = { overdue: 'เลยกำหนด', soon: 'ใกล้ครบกำหนด', todo: 'รอดำเนินการ' }
+  const KIND = {
+    form: ['แบบฟอร์ม', 'clipboard-list'], ack: ['รับทราบเอกสาร', 'circle-check'], dcr: ['คำขอแก้ไขเอกสาร', 'file-text'],
+    capa: ['CAR / PAR', 'flag'], qc: ['ตรวจ QC', 'badge-check'], kpi: ['KPI', 'target'], risk: ['ความเสี่ยง', 'shield-alert'],
+    cal: ['สอบเทียบ', 'gauge'], sup: ['ผู้ขาย', 'truck'], train: ['อบรม', 'graduation-cap'], ia: ['ตรวจติดตามภายใน', 'list-checks'],
+    mr: ['ทบทวนฝ่ายบริหาร', 'building'], copy: ['สำเนาเอกสาร', 'files'], ai: ['ผู้ช่วย AI', 'message'],
+  }
+  const LV = { overdue: 0, soon: 1, todo: 2 }
+  const LV_LABEL = { overdue: 'เลยกำหนด', soon: 'ใกล้ครบกำหนด', todo: 'รอดำเนินการ' }
+  const PAGE = 10
 
   let data = null, err = ''
+  let carOpen = null // จำนวน CAR/PAR ที่ยังไม่ปิด (ทั้งระบบ)
   async function load() {
     try {
       data = await api.notify(); if (data.error) throw new Error(data.error); err = ''
       if (data.items.some((x) => !x.seen)) { data = { ...data, items: data.items.map((x) => ({ ...x, fresh: !x.seen })) }; api.notifySeen().then(() => dispatch('seen')).catch(() => {}) }
     }
     catch (e) { err = 'โหลดงานไม่สำเร็จ: ' + e.message }
+    try { const xs = await api.actions(); carOpen = Array.isArray(xs) ? xs.filter((a) => ['open', 'in_progress', 'verify'].includes(a.status)).length : null } catch (e) { carOpen = null }
   }
   onMount(load)
   $: refresh, load()
 
-  $: items = data?.items || []
-  $: groups = ['overdue', 'soon', 'todo'].map((l) => [l, items.filter((x) => x.level === l)]).filter(([, xs]) => xs.length)
-  $: writer = me && me.role !== 'viewer'
-  $: approver = ['approver', 'admin'].includes(me?.role)
-
-  // ปุ่มลัด: งานที่ทำบ่อยที่สุดก่อน · ดูอย่างเดียวเห็นเฉพาะการค้น/อ่านเอกสาร
-  $: quick = [
-    writer && { tab: 'forms', icon: 'clipboard-list', label: 'กรอกแบบฟอร์ม', sub: 'ใบแจ้งซ่อม ใบสั่งผลิต ใบขอซื้อ ฯลฯ' },
-    writer && { tab: 'qc', icon: 'badge-check', label: 'ตรวจสอบคุณภาพ (QC)', sub: 'สร้างใบตรวจ บันทึกผลต่อ Lot' },
-    writer && { tab: 'act', icon: 'flag', label: 'แจ้งปัญหา / CAR', sub: 'เปิดใบขอแก้ไขและป้องกัน' },
-    { tab: 'ack', icon: 'circle-check', label: 'รับทราบเอกสาร', sub: pendingAcks ? `รอรับทราบ ${pendingAcks} ฉบับ` : 'ไม่มีค้าง' },
-    { tab: 'proc', icon: 'book-open', label: 'อ่านวิธีปฏิบัติงาน', sub: 'QP · WI · เอกสารแนบ' },
-    approver && { tab: 'dash', icon: 'dashboard', label: 'ภาพรวมระบบ', sub: 'ความพร้อมรับการตรวจ และสถิติเอกสาร' },
-  ].filter(Boolean)
+  let level = ''
+  let all = false
+  $: items = (data?.items || []).slice().sort((a, b) => LV[a.level] - LV[b.level] || (a.due || '9').localeCompare(b.due || '9'))
+  $: count = { overdue: items.filter((x) => x.level === 'overdue').length, soon: items.filter((x) => x.level === 'soon').length, todo: items.filter((x) => x.level === 'todo').length }
+  $: acks = Math.max(pendingAcks || 0, items.filter((x) => x.kind === 'ack').length)
+  $: shown = level ? items.filter((x) => x.level === level) : items
+  $: visible = all ? shown : shown.slice(0, PAGE)
 
   function go(it) { dispatch('goto', { tab: it.tab, ref: it.ref, kind: it.kind }) }
+  function pick(l) { level = level === l ? '' : l; all = false; document.querySelector('.my-tasks')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   const hello = () => { const h = new Date().getHours(); return h < 12 ? 'สวัสดีตอนเช้า' : h < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น' }
+  const thDate = (d) => { if (!d) return ''; const t = new Date(d); return isNaN(t) ? d : t.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) }
 </script>
 
-<div class="cat-head">
-  <h2 class="cat-title inline-flex items-center gap-2"><Icon name="bell" size={20} /> {hello()} คุณ{me?.name || ''}</h2>
-  <p class="cat-desc">
-    {#if !data}กำลังโหลดงาน…
-    {:else if items.length}มีงานรอคุณ <b>{items.length}</b> รายการ{#if data.overdue} · <b class="text-danger">เลยกำหนด {data.overdue}</b>{/if} — คลิกเพื่อไปทำได้เลย
-    {:else}ไม่มีงานค้าง 🎉{/if}
-  </p>
-</div>
+<div class="pg">
+  <div class="pg-head">
+    <div class="min-w-0">
+      <h1 class="pg-title">{hello()} คุณ{me?.name || ''}</h1>
+      <p class="pg-sub">
+        {#if !data && !err}กำลังโหลดงาน…
+        {:else if items.length}มีงานรอคุณ <b>{items.length}</b> รายการ{#if count.overdue} · เลยกำหนด <b class="text-danger">{count.overdue}</b>{/if}
+        {:else}ไม่มีงานค้าง{/if}
+      </p>
+    </div>
+  </div>
 
-<div class="home-quick">
-  {#each quick as q}
-    <button class="home-q" on:click={() => go(q)}>
-      <span class="home-qi"><Icon name={q.icon} size={22} /></span>
-      <span class="min-w-0"><b>{q.label}</b><small>{q.sub}</small></span>
+  <div class="kcards">
+    <button class="kcard k-red {level === 'overdue' ? 'on' : ''}" on:click={() => pick('overdue')} disabled={!data}>
+      <span class="kc-ic"><Icon name="alert-triangle" size={18} /></span><b>{data ? count.overdue : '–'}</b><span>งานเลยกำหนด</span>
     </button>
-  {/each}
-</div>
+    <button class="kcard k-amber {level === 'soon' ? 'on' : ''}" on:click={() => pick('soon')} disabled={!data}>
+      <span class="kc-ic"><Icon name="clock" size={18} /></span><b>{data ? count.soon : '–'}</b><span>ใกล้ครบกำหนด</span>
+    </button>
+    <button class="kcard" on:click={() => dispatch('goto', { tab: 'act' })}>
+      <span class="kc-ic"><Icon name="flag" size={18} /></span><b>{carOpen ?? '–'}</b><span>CAR / PAR ยังไม่ปิด</span>
+    </button>
+    <button class="kcard" on:click={() => dispatch('goto', { tab: 'ack' })}>
+      <span class="kc-ic"><Icon name="circle-check" size={18} /></span><b>{data ? acks : '–'}</b><span>เอกสารรอรับทราบ</span>
+    </button>
+  </div>
 
-<section class="sec mt-4">
-  <h2 class="!mb-2">งานของฉัน</h2>
-  {#if err}<div class="merr"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>
-  {:else if !data}<div class="loadwrap !py-6"><span class="spin"></span></div>
-  {:else if !items.length}
-    <div class="empty-state !py-8"><Icon name="circle-check" size={34} stroke={1.5} /><p>ไม่มีงานค้าง — งานใหม่จะขึ้นที่นี่และที่กระดิ่งด้านบน</p></div>
-  {:else}
-    {#each groups as [lvl, xs]}
-      <div class="bell-sec l-{lvl}">{LEVEL[lvl]} ({xs.length})</div>
-      {#each xs as it}
-        <button class="bell-item home-item" on:click={() => go(it)}>
-          <span class="bell-kind">{KIND[it.kind] || it.kind}</span>
-          <span class="min-w-0 flex-1">
-            <span class="block font-semibold text-[14px] leading-snug">{#if it.fresh}<span class="new-tag">ใหม่</span> {/if}{it.title}</span>
-            <span class="block mut text-[12px]">{[it.ref, it.detail].filter(Boolean).join(' · ')}</span>
-          </span>
-          {#if it.due}<span class="text-[12px] whitespace-nowrap {lvl === 'overdue' ? 'text-danger font-bold' : 'mut'}">{it.due}</span>{/if}
-          <Icon name="chevrons-right" size={16} />
-        </button>
-      {/each}
-    {/each}
-  {/if}
-</section>
+  <div class="dash-cols {links?.length ? '' : 'one'}">
+    <section class="bx my-tasks">
+      <header class="bx-h">
+        <h2>งานของฉัน</h2>
+        {#if items.length}
+          <div class="seg" role="tablist" aria-label="กรองตามความด่วน">
+            <button role="tab" aria-selected={level === ''} class:on={level === ''} on:click={() => { level = ''; all = false }}>ทั้งหมด {items.length}</button>
+            {#each ['overdue', 'soon', 'todo'] as l}
+              {#if count[l]}<button role="tab" aria-selected={level === l} class:on={level === l} on:click={() => { level = l; all = false }}>{LV_LABEL[l]} {count[l]}</button>{/if}
+            {/each}
+          </div>
+        {/if}
+      </header>
+
+      {#if err}<div class="merr m-4"><span>{err}</span><button class="retry" on:click={load}>ลองใหม่</button></div>
+      {:else if !data}<div class="loadwrap !py-10"><span class="spin"></span></div>
+      {:else if !shown.length}
+        <div class="empty-state !py-12"><Icon name="circle-check" size={40} stroke={1.5} /><p>{level ? 'ไม่มีงานในกลุ่มนี้' : 'ไม่มีงานค้าง งานใหม่จะขึ้นที่นี่และที่กระดิ่ง'}</p></div>
+      {:else}
+        <ul class="tlist">
+          {#each visible as it}
+            <li>
+              <button class="trow l-{it.level}" on:click={() => go(it)}>
+                <span class="tr-ic"><Icon name={(KIND[it.kind] || [])[1] || 'file-text'} size={17} /></span>
+                <span class="tr-main">
+                  <span class="tr-t">{#if it.fresh}<span class="new-tag">ใหม่</span> {/if}{it.title}</span>
+                  <span class="tr-d">{(KIND[it.kind] || [it.kind])[0]}{#if it.ref} · {it.ref}{/if}{#if it.detail} · {it.detail}{/if}</span>
+                </span>
+                <span class="tr-due">
+                  {#if it.due}<span class="due-pill d-{it.level}">{it.level === 'overdue' ? 'เลย ' : ''}{thDate(it.due)}</span>
+                  {:else}<span class="due-pill d-{it.level}">{LV_LABEL[it.level] || ''}</span>{/if}
+                </span>
+                <Icon name="chevron-right" size={16} />
+              </button>
+            </li>
+          {/each}
+        </ul>
+        {#if shown.length > PAGE}
+          <button class="bx-more" on:click={() => (all = !all)}>{all ? 'แสดงน้อยลง' : `ดูทั้งหมด ${shown.length} รายการ`}</button>
+        {/if}
+      {/if}
+    </section>
+
+    {#if links?.length}
+      <aside class="bx side-card">
+        <header class="bx-h"><h2>ลิงก์ที่ใช้บ่อย</h2></header>
+        <ul class="llist">
+          {#each links as l}
+            <li><a href={l.url} target="_blank" rel="noopener noreferrer"><Icon name="file-spreadsheet" size={16} /><span>{l.title}</span><Icon name="external-link" size={13} /></a></li>
+          {/each}
+        </ul>
+      </aside>
+    {/if}
+  </div>
+</div>

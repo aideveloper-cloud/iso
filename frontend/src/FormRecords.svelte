@@ -12,7 +12,7 @@
   const STATUS = { approve: 'รออนุมัติ', approved: 'อนุมัติแล้ว', returned: 'ตีกลับแก้ไข', superseded: 'ถูกแทนที่', imported: 'เอกสารเดิม' }
   let list = null, q = '', err = '', loading = false, rec = null, html = '', frame, qTimer
   // ไฟล์ของใบที่นำเข้า (สแกน/รูป/PDF) — แสดงไฟล์จริงแทนหน้าพิมพ์แบบฟอร์มว่าง
-  let fileUrl = '', fileKind = ''
+  let fileUrl = '', fileKind = '', fileErr = ''
   // เพิ่มเอกสารหลายไฟล์ — 1 ไฟล์ = 1 ใบ
   let picker, up = null, dragging = false
 
@@ -31,7 +31,8 @@
     if (r.status === 'imported' && r.fileId) {
       const ext = (r.fileName || '').split('.').pop().toLowerCase()
       fileKind = ext === 'pdf' ? 'pdf' : ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) ? 'img' : 'other'
-      try { const b = await api.formFileBlob(r.fileId); fileUrl = URL.createObjectURL(fileKind === 'pdf' ? new Blob([b], { type: 'application/pdf' }) : b) } catch (e) { err = 'เปิดไฟล์ไม่สำเร็จ: ' + e.message }
+      fileErr = ''
+      try { const b = await api.formFileBlob(r.fileId); fileUrl = URL.createObjectURL(fileKind === 'pdf' ? new Blob([b], { type: 'application/pdf' }) : b) } catch (e) { fileErr = 'เปิดไฟล์ไม่สำเร็จ — ไม่พบไฟล์ในระบบ หรือไฟล์เสียหาย (' + e.message + ')' }
       html = 'file'
       return
     }
@@ -126,7 +127,8 @@
       </div>
       {#if !html}<div class="loadwrap !py-10"><span class="spin"></span></div>
       {:else if html === 'file'}
-        {#if !fileUrl}<div class="loadwrap !py-10"><span class="spin"></span></div>
+        {#if fileErr}<div class="empty-state !py-10"><Icon name="alert-triangle" size={34} stroke={1.5} /><p>{fileErr}</p></div>
+        {:else if !fileUrl}<div class="loadwrap !py-10"><span class="spin"></span></div>
         {:else if fileKind === 'pdf'}<iframe bind:this={frame} class="fr-frame" title={rec.refNo} src={fileUrl}></iframe>
         {:else if fileKind === 'img'}<div class="fr-img"><img src={fileUrl} alt={rec.fileName} /></div>
         {:else}<div class="empty-state"><Icon name="file-text" size={34} stroke={1.5} /><p>{rec.fileName}<br />ดูตัวอย่างในหน้าเว็บไม่ได้ — ดาวน์โหลดเพื่อเปิด</p><a class="mbtn accent inline-flex items-center gap-1.5" href={fileUrl} download={rec.fileName}><Icon name="download" size={14} /> ดาวน์โหลด</a></div>{/if}

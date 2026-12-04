@@ -27,6 +27,7 @@ mod capa;
 mod doccontrol;
 mod docstore;
 mod links;
+mod docplan;
 mod editsession;
 mod eform;
 mod formfill;
@@ -222,6 +223,7 @@ async fn init_db(pool: &Pool) {
                 client.batch_execute(docstore::SCHEMA).await.expect("สร้างตารางคลังเก็บเอกสารไม่สำเร็จ");
                 client.batch_execute(register::SCHEMA).await.expect("สร้างตารางทะเบียนเอกสารไม่สำเร็จ");
                 client.batch_execute(links::SCHEMA).await.expect("สร้างตารางลิงก์เมนูไม่สำเร็จ");
+                client.batch_execute(docplan::SCHEMA).await.expect("สร้างตารางเอกสารที่ต้องทำไม่สำเร็จ");
                 return;
             }
             Err(e) => {
@@ -980,6 +982,8 @@ async fn main() {
         .route("/api/ia/:id/items", axum::routing::post(internalaudit::save_item))
         .route("/api/ia/:id/items/:iid/car", axum::routing::post(internalaudit::raise_car))
         .route("/api/links", get(links::list).put(links::save))
+        .route("/api/doc-plans", get(docplan::list).post(docplan::add))
+        .route("/api/doc-plans/:id", axum::routing::delete(docplan::remove))
         .route("/api/store", get(docstore::list).post(docstore::add))
         .route("/api/store/:id", put(docstore::rename).delete(docstore::remove))
         .route("/api/store/:id/file", get(docstore::file))

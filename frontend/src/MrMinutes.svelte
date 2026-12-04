@@ -27,12 +27,12 @@
   $: draftLabel = !['monitoring', 'closed', 'superseded'].includes(m.status)
 </script>
 
-<div class="no-print flex flex-wrap gap-2 mb-3">
-  <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => window.print()}><Icon name="printer" size={14} /> พิมพ์ / บันทึก PDF</button>
-  <button class="mbtn gh inline-flex items-center gap-1.5" on:click={exportJson}><Icon name="download" size={14} /> ส่งออก JSON ครบชุด</button>
-  {#if draftLabel}<span class="mnote">ยังไม่อนุมัติ — เอกสารที่พิมพ์จะมีป้าย “ร่าง”</span>{/if}
+<div class="no-print mm-bar">
+  <button class="btn-pri" on:click={() => window.print()}><Icon name="printer" size={16} /> พิมพ์ / บันทึก PDF</button>
+  <button class="btn-sec" on:click={exportJson}><Icon name="download" size={16} /> ส่งออก JSON ครบชุด</button>
+  {#if draftLabel}<span class="mm-note">ยังไม่อนุมัติ — เอกสารที่พิมพ์จะมีป้าย “ร่าง”</span>{/if}
 </div>
-{#if err}<div class="merr">{err}</div>{/if}
+{#if err}<div class="merr no-print">{err}</div>{/if}
 
 <article class="mr-minutes" class:is-draft={draftLabel}>
   <header class="mm-head">
@@ -107,3 +107,9 @@
     </table>
   {/if}
 </article>
+
+<style>
+  .mm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .mm-note { font-size: 13px; color: var(--warn); }
+  @media (max-width: 760px) { .mr-minutes { padding: 16px !important; overflow-x: auto; } }
+</style>

@@ -43,6 +43,7 @@
   }
 </script>
 
+<svelte:window on:keydown={(e) => e.key === 'Escape' && dispatch('close')} />
 <div class="sgbg" on:mousedown|self={() => dispatch('close')}>
   <div class="sgbox wide">
     <h3>บัญชีของฉัน</h3>
