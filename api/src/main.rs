@@ -1021,6 +1021,7 @@ async fn main() {
         .route("/api/forms/records/:id/submit", axum::routing::post(eform::record_submit))
         .route("/api/forms/records/:id/act", axum::routing::post(eform::record_act))
         .route("/api/forms/records/:id/cancel", axum::routing::post(eform::record_cancel))
+        .route("/api/forms/records/:id/delete", axum::routing::post(eform::record_delete))
         .route("/api/forms/records/:id/amend", axum::routing::post(eform::record_amend))
         .route("/api/forms/records/:id/upgrade", axum::routing::post(eform::record_upgrade))
         .route("/api/forms/records/:id/files", axum::routing::post(eform::file_add))

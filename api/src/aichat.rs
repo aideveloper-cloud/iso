@@ -491,7 +491,7 @@ async fn run_tool(st: &S, cfg: &Cfg, u: &AuthUser, turn: &mut Turn, name: &str, 
                     let fc = s(args, "form_code").trim().to_uppercase();
                     let admin = eform::is_admin(&u.role);
                     let sql = format!("SELECT ref_no, form_code, COALESCE(title,''), status, COALESCE(prepared_name,''), COALESCE(dept,''), LEFT(COALESCE(submitted_at, updated_at)::text,10)
-                        FROM form_records WHERE status NOT IN ('draft','cancelled') {} AND ($4='' OR form_code=$4) AND {} ORDER BY id DESC LIMIT 40",
+                        FROM form_records WHERE status NOT IN ('draft','cancelled','deleted') {} AND ($4='' OR form_code=$4) AND {} ORDER BY id DESC LIMIT 40",
                         if open { "AND status IN ('review','approve','returned')" } else { "" }, eform::VIEW_SCOPE);
                     c.query(&sql, &[&admin, &u.emp_code, &u.dept, &fc]).await.map(|rows| rows.iter().map(|r| {
                         let stt = match r.get::<_, String>(3).as_str() { "approve" => "รออนุมัติ", "approved" => "อนุมัติแล้ว", "returned" => "ตีกลับแก้ไข", "superseded" => "ถูกแทนที่", "imported" => "ไฟล์เอกสารเดิมที่นำเข้า", x => x }.to_string();
@@ -592,7 +592,7 @@ async fn doc_details(st: &S, c: &impl deadpool_postgres::GenericClient, u: &Auth
             || st.docs_root.join("eform").join(format!("{code}.json")).exists();
         let admin = eform::is_admin(&u.role);
         let sql = format!("SELECT COUNT(*) FILTER (WHERE status='approved'), COUNT(*) FILTER (WHERE status='approve'), COUNT(*) FILTER (WHERE status='returned'), COUNT(*) FILTER (WHERE status='imported'), LEFT(COALESCE(MAX(COALESCE(submitted_at, updated_at))::text,''),10)
-            FROM form_records WHERE form_code=$4 AND status NOT IN ('draft','cancelled') AND {}", eform::VIEW_SCOPE);
+            FROM form_records WHERE form_code=$4 AND status NOT IN ('draft','cancelled','deleted') AND {}", eform::VIEW_SCOPE);
         out.push_str(&format!("แบบฟอร์มออนไลน์: {}\n", if has_form { "มี — กรอกได้จากหน้าเอกสารปุ่ม \"กรอกแบบฟอร์มใหม่\"" } else { "ยังไม่มี (ใช้ไฟล์ต้นฉบับพิมพ์กรอกมือ)" }));
         if let Ok(r) = c.query_one(&sql, &[&admin, &u.emp_code, &u.dept, &code]).await {
             let (a, p, rt, im, last): (i64, i64, i64, i64, String) = (r.get(0), r.get(1), r.get(2), r.get(3), r.get(4));

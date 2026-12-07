@@ -870,7 +870,7 @@ fn record_summary(r: &tokio_postgres::Row) -> Value {
 
 pub async fn records_list(State(st): State<S>, Extension(u): Extension<AuthUser>, Query(q): Query<HashMap<String, String>>) -> Response {
     let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
-    let sql = format!("SELECT {RCOLS} FROM form_records WHERE {VIEW_SCOPE} ORDER BY updated_at DESC LIMIT 500");
+    let sql = format!("SELECT {RCOLS} FROM form_records WHERE status<>'deleted' AND {VIEW_SCOPE} ORDER BY updated_at DESC LIMIT 500");
     let admin = is_admin(&u.role);
     let rows = match client.query(&sql, &[&admin, &u.emp_code, &u.dept]).await {
         Ok(r) => r, Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
@@ -930,7 +930,7 @@ fn show_val(v: &Value) -> String {
 pub async fn records_browse(State(st): State<S>, Extension(u): Extension<AuthUser>, Query(q): Query<HashMap<String, String>>) -> Response {
     let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
     let all = is_admin(&u.role);
-    let scope = format!("status NOT IN ('draft','cancelled') AND {VIEW_SCOPE}");
+    let scope = format!("status NOT IN ('draft','cancelled','deleted') AND {VIEW_SCOPE}");
     let form = q.get("form").map(|x| x.trim().to_string()).unwrap_or_default();
     if form.is_empty() {
         let rows = match c.query(&format!("SELECT form_code, COUNT(*), MAX(COALESCE(NULLIF(submitted_at,''),updated_at)) FROM form_records WHERE {scope} GROUP BY form_code ORDER BY form_code"), &[&all, &u.emp_code, &u.dept]).await {
@@ -1360,6 +1360,28 @@ pub async fn record_cancel(State(st): State<S>, Extension(u): Extension<AuthUser
     record_detail_resp(&st, id, &u, "").await
 }
 
+/// POST /api/forms/records/:id/delete — ผู้ดูแลระบบลบบันทึกได้ทุกสถานะ (เช่น นำเข้าผิดแบบฟอร์ม) · ต้องระบุเหตุผล
+///   ไม่ลบข้อมูล/ไฟล์จริง: เปลี่ยนสถานะเป็น deleted (หายจากทุกรายการ) · ล้างประวัติอบรมที่มาจากใบนี้ · บันทึก audit
+pub async fn record_delete(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>, Json(b): Json<ReasonReq>) -> Response {
+    if !is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "ลบบันทึกได้เฉพาะผู้ดูแลระบบ"); }
+    let reason = b.reason.trim().to_string();
+    if reason.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุเหตุผลที่ลบ"); }
+    let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let cur = match load_row(&client, id).await { Some(v) => v, None => return err(StatusCode::NOT_FOUND, "ไม่พบบันทึก") };
+    let prev = cur["status"].as_str().unwrap_or("").to_string();
+    if prev == "deleted" { return err(StatusCode::BAD_REQUEST, "ใบนี้ถูกลบไปแล้ว"); }
+    let now = now_iso();
+    let note = format!("{reason} (สถานะเดิม {prev})");
+    if let Err(e) = client.execute("UPDATE form_records SET status='deleted',cancel_reason=$2,updated_at=$3 WHERE id=$1", &[&id, &note, &now]).await {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("ลบไม่สำเร็จ: {e}"));
+    }
+    let _ = client.execute("DELETE FROM training_log WHERE record_id=$1", &[&id]).await;
+    let _ = add_step(&client, id, "delete", "delete", &u, &note).await;
+    let ref_no = cur["refNo"].as_str().unwrap_or("");
+    let _ = audit(&client, &u, "record_delete", "form_record", &id.to_string(), &format!("{ref_no} · {note}")).await;
+    Json(json!({ "ok": true })).into_response()
+}
+
 /// ทิ้งใบร่างที่ยังไม่เคยส่ง (เปิดผิดฟอร์ม/ไม่ใช้แล้ว) — ลบจริง ไม่ทิ้งรายการ "ยกเลิก" ค้างไว้ในทะเบียน
 /// เฉพาะร่างครั้งแรกของผู้จัดทำเอง ที่ยังไม่มีขั้นตอนอนุมัติใด ๆ (ไม่มีเลขที่จริง ไม่มีประวัติให้ต้องเก็บ)
 pub async fn record_discard(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>) -> Response {
@@ -1452,7 +1474,7 @@ pub async fn training_list(State(st): State<S>, Query(q): Query<HashMap<String, 
 
 pub async fn form_stats(State(st): State<S>) -> Response {
     let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
-    let rows = client.query("SELECT status, created_at, submitted_at FROM form_records", &[]).await.unwrap_or_default();
+    let rows = client.query("SELECT status, created_at, submitted_at FROM form_records WHERE status<>'deleted'", &[]).await.unwrap_or_default();
     let mut pending = 0i64;
     let mut month = 0i64;
     let mut overdue = 0i64;
@@ -1944,7 +1966,7 @@ pub async fn seed(pool: &deadpool_postgres::Pool, docs_root: &PathBuf) {
 }
 
 async fn seed_imported(client: &tokio_postgres::Client, path: &PathBuf, now: &str) {
-    let existing: i64 = client.query_one("SELECT COUNT(*) FROM form_records WHERE status='imported'", &[]).await.map(|r| r.get(0)).unwrap_or(1);
+    let existing: i64 = client.query_one("SELECT COUNT(*) FROM form_records WHERE status='imported' OR ref_no LIKE '%-IMP-%'", &[]).await.map(|r| r.get(0)).unwrap_or(1);
     if existing > 0 { return; }
     let Ok(text) = std::fs::read_to_string(path) else { return };
     let Ok(v) = serde_json::from_str::<Value>(&text) else { return };

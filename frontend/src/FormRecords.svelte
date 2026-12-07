@@ -65,7 +65,17 @@
     await load()
     up = { ...up, finished: true }
   }
+  // ผู้ดูแลระบบ: ลบใบได้ทุกสถานะ (เช่น นำเข้าผิดแบบฟอร์ม) — ข้อมูลยังเก็บไว้ กู้คืนได้
+  async function deleteIt() {
+    const reason = prompt(`ลบ ${rec.refNo} ออกจากระบบ\nระบุเหตุผล (เช่น นำเข้าผิดแบบฟอร์ม):`)
+    if (reason === null) return
+    if (!reason.trim()) { err = 'กรุณาระบุเหตุผลที่ลบ'; return }
+    const { ok, body } = await api.formDelete(rec.id, reason.trim())
+    if (!ok) { err = body.error || 'ลบไม่สำเร็จ'; return }
+    rec = null; html = ''; await load()
+  }
   async function removeIt() {
+    if (me?.role === 'admin') return deleteIt()
     if (!confirm(`ลบ ${rec.refNo} (${rec.fileName}) ออกจากระบบ? — ใช้เมื่อเพิ่มไฟล์ผิด`)) return
     const { ok, body } = await api.formDiscard(rec.id)
     if (!ok) { err = body.error || 'ลบไม่สำเร็จ'; return }
@@ -133,6 +143,7 @@
         {:else}
           <button class="mbtn gh inline-flex items-center gap-1.5" disabled={!html} on:click={printIt}><Icon name="printer" size={14} /> พิมพ์</button>
           <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => dispatch('full', rec.refNo)}><Icon name="eye" size={14} /> เปิดเต็มหน้า</button>
+          {#if me?.role === 'admin'}<button class="mbtn gh text-danger" title="ผู้ดูแลระบบ: ลบใบนี้ออกจากระบบ (ข้อมูลยังเก็บไว้ กู้คืนได้)" on:click={deleteIt}>ลบ</button>{/if}
         {/if}
         <button class="mbtn gh inline-flex items-center" title="ปิด" on:click={() => { rec = null; html = '' }}><Icon name="x" size={14} /></button>
       </div>

@@ -2,7 +2,7 @@
   // แผ่นแบบฟอร์มสำหรับกรอก/ดู (ใช้ใน FormsRecord) + ตัวช่วยที่ใช้ร่วมกัน
   export const STATUS = {
     draft: 'ร่าง', approve: 'รออนุมัติ', approved: 'อนุมัติแล้ว',
-    returned: 'ตีกลับ', cancelled: 'ยกเลิก', imported: 'นำเข้าจากเอกสารเดิม', superseded: 'ถูกแทนที่',
+    returned: 'ตีกลับ', cancelled: 'ยกเลิก', imported: 'นำเข้าจากเอกสารเดิม', superseded: 'ถูกแทนที่', deleted: 'ลบแล้ว',
   }
   const MONTHS = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
   export const thDate = (iso) => {

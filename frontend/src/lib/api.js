@@ -219,6 +219,7 @@ export const api = {
   formSubmit: (id, signAs, pin) => postJson(`/api/forms/records/${id}/submit`, signAs ? { signAs, pin } : {}),
   formAct: (id, action, comment, pin, signAs) => postJson(`/api/forms/records/${id}/act`, { action, comment, pin, signAs: signAs || undefined }),
   formDiscard: (id) => postJson(`/api/forms/records/${id}`, {}, 'DELETE'),
+  formDelete: (id, reason) => postJson(`/api/forms/records/${id}/delete`, { reason }),
   formCancel: (id, reason) => postJson(`/api/forms/records/${id}/cancel`, { reason }),
   formAmend: (id, reason) => postJson(`/api/forms/records/${id}/amend`, { reason }),
   formUpgrade: (id) => postJson(`/api/forms/records/${id}/upgrade`, {}),
