@@ -1526,6 +1526,26 @@ pub async fn file_get(State(st): State<S>, Extension(u): Extension<AuthUser>, Pa
         .unwrap()
 }
 
+/// GET /api/forms/files/:id/pdf — ไฟล์ Word/Excel ที่แนบเข้ามา แปลงเป็น PDF เพื่อดูบนหน้าเว็บ (PDF ส่งตรง)
+pub async fn file_pdf(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(fid): Path<i64>) -> Response {
+    let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let row = match client.query_opt("SELECT filename,stored_name,record_id FROM form_files WHERE id=$1", &[&fid]).await { Ok(Some(r)) => r, _ => return err(StatusCode::NOT_FOUND, "ไม่พบไฟล์") };
+    if !can_view_record(&client, &u, row.get::<_, i64>(2)).await { return no_view(); }
+    let filename: String = row.get(0);
+    let stored: String = row.get(1);
+    let abs = st.docs_root.join("storage").join("eform").join(&stored);
+    let ext = stored.rsplit('.').next().unwrap_or("").to_lowercase();
+    if ext == "pdf" {
+        return match std::fs::read(&abs) { Ok(b) => crate::pdfview::pdf_response(b, &filename), Err(_) => err(StatusCode::NOT_FOUND, "อ่านไฟล์ไม่ได้") };
+    }
+    if !crate::pdfview::convertible(&ext) { return err(StatusCode::BAD_REQUEST, "ไฟล์ชนิดนี้เปิดอ่านบนหน้าเว็บไม่ได้"); }
+    let title = filename.rsplit_once('.').map(|x| x.0).unwrap_or(&filename).to_string();
+    match crate::pdfview::pdf_bytes(&st, &abs, &ext, &title).await {
+        Ok(p) => crate::pdfview::pdf_response(p, &filename),
+        Err(e) => err(StatusCode::BAD_GATEWAY, &e),
+    }
+}
+
 pub async fn record_print(State(st): State<S>, Extension(u): Extension<AuthUser>, Path(id): Path<i64>, Query(q): Query<HashMap<String, String>>) -> Response {
     if let Ok(c) = st.db.get().await { if !can_view_record(&c, &u, id).await { return no_view(); } }
     let origin = q.get("origin").cloned().unwrap_or_else(|| "http://localhost:5173".into());

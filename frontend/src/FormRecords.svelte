@@ -12,7 +12,7 @@
   const STATUS = { approve: 'รออนุมัติ', approved: 'อนุมัติแล้ว', returned: 'ตีกลับแก้ไข', superseded: 'ถูกแทนที่', imported: 'เอกสารเดิม' }
   let list = null, q = '', err = '', loading = false, rec = null, html = '', frame, qTimer
   // ไฟล์ของใบที่นำเข้า (สแกน/รูป/PDF) — แสดงไฟล์จริงแทนหน้าพิมพ์แบบฟอร์มว่าง
-  let fileUrl = '', fileKind = '', fileErr = ''
+  let fileUrl = '', fileKind = '', fileErr = '', viewUrl = '', viewErr = ''
   // เพิ่มเอกสารหลายไฟล์ — 1 ไฟล์ = 1 ใบ
   let picker, up = null, dragging = false
 
@@ -27,13 +27,20 @@
   async function view(r) {
     rec = r; html = ''
     if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = '' }
-    fileKind = ''
+    if (viewUrl) { URL.revokeObjectURL(viewUrl); viewUrl = '' }
+    fileKind = ''; viewErr = ''
     if (r.status === 'imported' && r.fileId) {
       const ext = (r.fileName || '').split('.').pop().toLowerCase()
-      fileKind = ext === 'pdf' ? 'pdf' : ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) ? 'img' : 'other'
+      fileKind = ext === 'pdf' ? 'pdf' : ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext) ? 'img' : ['doc', 'docx', 'xls', 'xlsx'].includes(ext) ? 'office' : 'other'
       fileErr = ''
       try { const b = await api.formFileBlob(r.fileId); fileUrl = URL.createObjectURL(fileKind === 'pdf' ? new Blob([b], { type: 'application/pdf' }) : b) } catch (e) { fileErr = 'เปิดไฟล์ไม่สำเร็จ — ไม่พบไฟล์ในระบบ หรือไฟล์เสียหาย (' + e.message + ')' }
       html = 'file'
+      // Word/Excel: ระบบแปลงเป็น PDF ให้ดูบนหน้าเว็บ (ไฟล์ใหญ่อาจใช้เวลาครู่หนึ่ง) — ปุ่มดาวน์โหลดยังให้ไฟล์ต้นฉบับ
+      if (fileKind === 'office' && fileUrl) {
+        const id = r.id
+        try { const pb = await api.formFilePdf(r.fileId); if (rec?.id === id) viewUrl = URL.createObjectURL(new Blob([pb], { type: 'application/pdf' })) }
+        catch (e) { if (rec?.id === id) viewErr = e.message }
+      }
       return
     }
     try { html = await api.formPrint(r.id) } catch (e) { html = '<p style="font-family:sans-serif;padding:20px">เปิดเอกสารไม่สำเร็จ</p>' }
@@ -130,6 +137,8 @@
         {#if fileErr}<div class="empty-state !py-10"><Icon name="alert-triangle" size={34} stroke={1.5} /><p>{fileErr}</p></div>
         {:else if !fileUrl}<div class="loadwrap !py-10"><span class="spin"></span></div>
         {:else if fileKind === 'pdf'}<iframe bind:this={frame} class="fr-frame" title={rec.refNo} src={fileUrl}></iframe>
+        {:else if fileKind === 'office' && viewUrl}<iframe class="fr-frame" title={rec.refNo} src={viewUrl}></iframe>
+        {:else if fileKind === 'office' && !viewErr}<div class="loadwrap !py-10"><span class="spin"></span><p class="mut text-[13px] mt-2">กำลังแปลงไฟล์เป็น PDF เพื่อแสดง…</p></div>
         {:else if fileKind === 'img'}<div class="fr-img"><img src={fileUrl} alt={rec.fileName} /></div>
         {:else}<div class="empty-state"><Icon name="file-text" size={34} stroke={1.5} /><p>{rec.fileName}<br />ดูตัวอย่างในหน้าเว็บไม่ได้ — ดาวน์โหลดเพื่อเปิด</p><a class="mbtn accent inline-flex items-center gap-1.5" href={fileUrl} download={rec.fileName}><Icon name="download" size={14} /> ดาวน์โหลด</a></div>{/if}
       {:else}<iframe bind:this={frame} class="fr-frame" title={rec.refNo} srcdoc={html}></iframe>{/if}

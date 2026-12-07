@@ -1022,6 +1022,7 @@ async fn main() {
         .route("/api/forms/records/:id/files", axum::routing::post(eform::file_add))
         .route("/api/forms/records/:id/print", get(eform::record_print))
         .route("/api/forms/files/:fid", get(eform::file_get))
+        .route("/api/forms/files/:fid/pdf", get(eform::file_pdf))
         .route("/api/forms/pending", get(eform::pending))
         .route("/api/forms/training", get(eform::training_list))
         .route("/api/forms/stats", get(eform::form_stats))

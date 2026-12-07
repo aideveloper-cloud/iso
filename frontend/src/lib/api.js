@@ -230,6 +230,7 @@ export const api = {
   formBrowse: (form, q) => send('/api/forms/browse?' + new URLSearchParams(form ? { form, q: q || '' } : {})).then((r) => r.json()),
   formImport: (formCode, filename, data) => postJson('/api/forms/import', { formCode, filename, data }),
   formFileBlob: async (fid) => { const r = await send(`/api/forms/files/${fid}`); if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob() },
+  formFilePdf: async (fid) => { const r = await send(`/api/forms/files/${fid}/pdf`); if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'HTTP ' + r.status) } return r.blob() },
   formPrint: async (id) => {
     const r = await send(`/api/forms/records/${id}/print?origin=${encodeURIComponent(location.origin)}`)
     return r.text()
