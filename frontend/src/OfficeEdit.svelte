@@ -31,12 +31,20 @@
   // ใส่ลายเซ็น: ได้รูปจากระบบ (ตามสิทธิ์ + PIN ถ้าเป็นของผู้อื่น) → คัดลอกลงคลิปบอร์ด → วางในเอกสารด้วย Ctrl+V
   let sigOpen = false, sigMsg = '', sigImg = '', sigName = ''
   async function onSig({ code: c, pin }) {
-    const { ok, body } = await api.signatureUse(c, pin, `${code || ovPath} · ตัวแก้ไขเอกสาร`)
+    // Safari/iPhone/iPad อนุญาตคัดลอกเฉพาะตอนกดเท่านั้น — เริ่มเขียนคลิปบอร์ดทันทีตอนกด แล้วส่งรูปตามไปเมื่อเซิร์ฟเวอร์ตอบ
+    const useP = api.signatureUse(c, pin, `${code || ovPath} · ตัวแก้ไขเอกสาร`)
+    const blobP = useP.then(async ({ ok, body }) => {
+      if (!ok) throw new Error(body.error || 'ใช้ลายเซ็นไม่ได้')
+      return (await fetch(body.image)).blob()
+    })
+    let clipP
+    try { clipP = navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })]) } catch (x) { clipP = Promise.reject(x) }
+    clipP.catch(() => {}); blobP.catch(() => {})
+    const { ok, body } = await useP
     if (!ok) return body.error || 'ใช้ลายเซ็นไม่ได้'
     sigOpen = false; sigImg = body.image; sigName = body.name || ''; sigMsg = ''
     try {
-      const blob = await (await fetch(sigImg)).blob()
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      await clipP
       sigMsg = `คัดลอกลายเซ็นของ ${sigName} แล้ว — คลิกตำแหน่งในเอกสาร แล้วกด Ctrl+V (Mac: ⌘V)`
     } catch (x) {
       sigMsg = `เบราว์เซอร์ไม่ให้คัดลอกรูปอัตโนมัติ — ดาวน์โหลดรูปลายเซ็นของ ${sigName} แล้วแทรกรูปในเอกสาร`
