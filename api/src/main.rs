@@ -73,6 +73,8 @@ fn mime_of(e: &str) -> &'static str {
         "pdf" => "application/pdf",
         "jpg" | "jpeg" => "image/jpeg",
         "png" => "image/png",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
         "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "xls" => "application/vnd.ms-excel",
@@ -565,7 +567,7 @@ async fn versions(Path(code): Path<String>, State(st): State<S>) -> Response {
 pub(crate) fn preview_abs(ext: &str) -> Value {
     match ext {
         e if pdfview::convertible(e) || e == "pdf" => json!({ "kind": "pdf", "ext": ext }),
-        "jpg" | "jpeg" | "png" => json!({ "kind": "embed", "ext": ext }),
+        "jpg" | "jpeg" | "png" | "webp" | "gif" => json!({ "kind": "embed", "ext": ext }),
         _ => json!({ "kind": "download", "ext": ext, "reason": "ไฟล์ชนิดนี้เปิดอ่านบนหน้าเว็บไม่ได้ — กดดาวน์โหลดเพื่อเปิดด้วยโปรแกรมในเครื่อง" }),
     }
 }

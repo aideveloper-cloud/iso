@@ -223,6 +223,21 @@
       setTimeout(() => URL.revokeObjectURL(u), 5000)
     } catch (e) { err = 'เปิดไฟล์ไม่ได้: ' + e.message }
   }
+  // เปิดดูไฟล์แนบในแท็บใหม่: PDF/รูป เปิดตรง · Word/Excel แปลงเป็น PDF ก่อน · ชนิดอื่นดาวน์โหลด
+  const VIEW_IMG = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' }
+  const OFFICE = ['doc', 'docx', 'xls', 'xlsx']
+  const canView = (f) => { const e = (f.filename || '').split('.').pop().toLowerCase(); return e === 'pdf' || !!VIEW_IMG[e] || OFFICE.includes(e) }
+  async function viewFile(f) {
+    const e = (f.filename || '').split('.').pop().toLowerCase()
+    const w = window.open('', '_blank') // เปิดหน้าต่างก่อน await — กันเบราว์เซอร์บล็อกป๊อปอัป
+    if (!w) { err = 'เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาตป๊อปอัปแล้วลองอีกครั้ง'; return }
+    w.document.write('<p style="font-family:sans-serif;padding:24px;color:#555">กำลังเปิด ' + (f.filename || '').replace(/[<>&]/g, '') + (OFFICE.includes(e) ? ' (แปลงเป็น PDF ครู่หนึ่ง)' : '') + '…</p>')
+    try {
+      const b = OFFICE.includes(e) ? await api.formFilePdf(f.id) : await api.formFileBlob(f.id)
+      const type = e === 'pdf' || OFFICE.includes(e) ? 'application/pdf' : VIEW_IMG[e]
+      w.location.href = URL.createObjectURL(new Blob([b], { type }))
+    } catch (x) { w.close(); err = 'เปิดไฟล์ไม่ได้: ' + x.message }
+  }
   async function printRec() {
     if (dirty) await save(true)
     const html = await api.formPrint(rec.id)
@@ -333,7 +348,7 @@
       <details class="dsec" open>
         <summary>ไฟล์แนบ{#if (rec.files || []).length}<span class="lt-n">{rec.files.length}</span>{/if}</summary>
         {#if (rec.files || []).length}
-          <ul class="rv-files">{#each rec.files as f}<li><button on:click={() => getFile(f)}><Icon name="download" size={14} /> <span>{f.filename}</span></button></li>{/each}</ul>
+          <ul class="rv-files">{#each rec.files as f}<li class="rv-f"><button title="ดาวน์โหลด" on:click={() => getFile(f)}><Icon name="download" size={14} /> <span>{f.filename}</span></button>{#if canView(f)}<button class="rv-view" title="เปิดดูในแท็บใหม่" on:click={() => viewFile(f)}><Icon name="eye" size={14} /> เปิดดู</button>{/if}</li>{/each}</ul>
         {:else}<p class="dtext text-mut">ไม่มีไฟล์แนบ</p>{/if}
         {#if editable}<button class="btn-sec mt-2" on:click={() => fileInput.click()}><Icon name="upload" size={15} /> แนบไฟล์</button><input bind:this={fileInput} type="file" class="hidden" on:change={onFile} />{/if}
       </details>
@@ -417,6 +432,9 @@
   .rv-files button { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; padding: 6px 4px; border-radius: 8px; font: inherit; font-size: 13.5px; color: var(--brand); text-align: left; cursor: pointer; }
   .rv-files button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .rv-files button:hover { background: var(--canvas); }
+  .rv-files .rv-f { display: flex; align-items: center; gap: 4px; }
+  .rv-files .rv-f > button:first-child { flex: 1; min-width: 0; }
+  .rv-files .rv-view { width: auto; flex-shrink: 0; white-space: nowrap; color: var(--mut); font-size: 13px; }
   .hist .h-return b, .hist .h-cancel b { color: var(--danger); }
   .hist .h-pass b { color: var(--ok); }
   .rv-sig { display: block; max-height: 40px; max-width: 150px; margin: 2px 0; }
