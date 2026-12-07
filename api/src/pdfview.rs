@@ -157,9 +157,11 @@ pub async fn doc_pdf(Path(code): Path<String>, Query(q): Query<HashMap<String, S
 pub async fn overview_pdf(Query(q): Query<HashMap<String, String>>, State(st): State<S>) -> Response {
     let rel = q.get("path").cloned().unwrap_or_default();
     let (abs, ext, name, _, _) = match crate::overview_live_file(&st, &rel, q.get("v").and_then(|v| v.parse().ok())).await { Ok(x) => x, Err(r) => return r };
-    if !convertible(&ext) { return err(StatusCode::BAD_REQUEST, "ไฟล์ชนิดนี้ไม่ต้องแปลงเป็น PDF"); }
+    if !convertible(&ext) && ext != "pdf" { return err(StatusCode::BAD_REQUEST, "ไฟล์ชนิดนี้ไม่ต้องแปลงเป็น PDF"); }
     let title = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(&name).to_string();
-    match pdf_bytes(&st, &abs, &ext, &title).await {
+    // PDF เดิมส่งตามไฟล์ (เช่น JD ที่เพิ่มเป็น PDF) — ไม่ต้องแปลง
+    let pdf = if ext == "pdf" { fs::read(&abs).map_err(|e| format!("อ่านไฟล์ไม่ได้: {e}")) } else { pdf_bytes(&st, &abs, &ext, &title).await };
+    match pdf {
         Ok(pdf) => pdf_response(pdf, &name),
         Err(e) => err(StatusCode::BAD_GATEWAY, &e),
     }
