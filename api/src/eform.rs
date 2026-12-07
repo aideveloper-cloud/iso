@@ -1069,7 +1069,7 @@ pub async fn records_browse(State(st): State<S>, Extension(u): Extension<AuthUse
     }
     Json(json!({
         "formCode": form, "title": schema["title"], "columns": cols.iter().map(|(_, l)| l.clone()).collect::<Vec<_>>(),
-        "records": out, "all": all, "formDept": form_dept(&form), "ownDept": form_dept(&form) == u.dept.as_str(), "canImport": u.role != "viewer" && (is_admin(&u.role) || form_dept(&form) == u.dept.as_str()),
+        "records": out, "all": all, "formDept": form_dept(&form), "ownDept": form_dept(&form) == u.dept.as_str(), "canImport": u.role != "viewer",
     })).into_response()
 }
 
@@ -1627,11 +1627,10 @@ pub async fn file_add(State(st): State<S>, Extension(u): Extension<AuthUser>, Pa
 pub struct ImportReq { formCode: String, filename: String, data: String, title: Option<String> }
 
 /// เพิ่มเอกสารเดิม (สแกน/ไฟล์) เข้าแบบฟอร์ม — 1 ไฟล์ = 1 ใบ สถานะ "นำเข้าจากเอกสารเดิม" (เช่น ใบสมัครงานกระดาษหลายใบ)
-/// ผู้ที่เพิ่มได้: ผู้ดูแลระบบ หรือผู้มีสิทธิ์เขียนของแผนกเจ้าของแบบฟอร์ม · หน้าเว็บส่งทีละไฟล์
+/// ผู้ที่เพิ่มได้: ทุกคนที่ไม่ใช่สิทธิ์ดูอย่างเดียว ทุกแบบฟอร์ม (บันทึกผู้เพิ่มไว้ในใบ) · หน้าเว็บส่งทีละไฟล์
 pub async fn record_import(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<ImportReq>) -> Response {
     if u.role == "viewer" { return err(StatusCode::FORBIDDEN, "สิทธิ์นี้ดูได้อย่างเดียว"); }
     let code = b.formCode.trim().to_string();
-    if !is_admin(&u.role) && form_dept(&code) != u.dept { return err(StatusCode::FORBIDDEN, &format!("เพิ่มเอกสารได้เฉพาะแผนก {} (เจ้าของแบบฟอร์ม)", form_dept(&code))); }
     let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
     // แบบฟอร์มที่ยังไม่มีแบบกรอกออนไลน์ (schema) ก็แนบไฟล์ที่กรอกนอกระบบได้ — ใช้ Rev. จากทะเบียนเอกสาร
     let rev = match load_schema(&c, &code).await {
