@@ -25,7 +25,17 @@
   let changes = [] // DCR ของเอกสารนี้ (ใหม่ → เก่า)
   let selChange = null // id ของ DCR ที่เปิดดู
   let statusAct = null // 'obsolete' | 'reinstate' | 'unregister' | 'delete' | 'vdelete'
-  let delVer = null // เวอร์ชันที่จะลบ (ผู้ดูแลระบบ)
+  let delVer = null // เวอร์ชันที่จะลบ/แก้ (ผู้ดูแลระบบ)
+  let amRev = '', amEff = '', amFile = null, amFileErr = '' // แก้ไขเวอร์ชัน: เลข Rev. · วันที่บังคับใช้ · ไฟล์แทนที่ (ถ้ามี)
+  function startAmend(v) { delVer = v; amRev = v.rev || ''; amEff = v.effectiveDate || v.effective_date || ''; amFile = null; amFileErr = ''; statusAct = 'vamend' }
+  function pickAmendFile(e) {
+    const f = e.target.files?.[0]; amFile = null; amFileErr = ''
+    if (!f) return
+    if (f.size > 40 * 1024 * 1024) { amFileErr = 'ไฟล์ใหญ่เกิน 40 MB'; return }
+    const rd = new FileReader()
+    rd.onload = () => { amFile = { name: f.name, ext: (f.name.split('.').pop() || '').toLowerCase(), b64: String(rd.result).split(',')[1] } }
+    rd.readAsDataURL(f)
+  }
   let ackData = null // การแจกจ่าย/รับทราบ (/api/docs/:code/acks)
   let acking = false
   async function loadAcks() { try { ackData = await api.docAcks(doc.code) } catch (e) { ackData = null } }
@@ -149,6 +159,19 @@
 
   async function onStatusAct(e) {
     const { comment, pin, fail } = e.detail
+    if (statusAct === 'vamend') {
+      if (!amRev.trim()) { fail('กรุณาระบุเลข Rev.'); return }
+      const payload = { rev: amRev.trim(), eff: amEff.trim(), reason: comment, pin }
+      if (amFile) Object.assign(payload, { dataBase64: amFile.b64, ext: amFile.ext, filename: amFile.name })
+      const r = await api.docVersionAmend(doc.code, delVer.version, payload)
+      if (!r.ok) { fail(r.body.error || 'บันทึกไม่สำเร็จ'); return }
+      savedMsg = `แก้ไข Ver ${delVer.version} แล้ว — ${amRev.trim()}${amFile ? ' · แทนที่ไฟล์แล้ว' : ''}`
+      const vv = delVer.version
+      statusAct = null; delVer = null
+      await load(vv)
+      dispatch('saved')
+      return
+    }
     if (statusAct === 'vdelete') {
       const r = await api.docVersionDelete(doc.code, delVer.version, comment, pin)
       if (!r.ok) { fail(r.body.error || 'ลบเวอร์ชันไม่สำเร็จ'); return }
@@ -468,6 +491,9 @@
               <button class="mbtn" on:click={() => uploadInput.click()}>แนบไฟล์ขอแก้ไข</button>
             {/if}
             {#if canDownload(v.version)}<a class="mbtn gh" href={fileUrl(doc.code, v.version, true)} download>ดาวน์โหลด</a>{/if}
+            {#if me?.role === 'admin'}
+              <button class="mbtn gh" title="ผู้ดูแลระบบ: แก้เลข Rev. / วันที่บังคับใช้ หรือแทนที่ไฟล์ของเวอร์ชันนี้" on:click={() => startAmend(v)}>แก้ไขเวอร์ชัน</button>
+            {/if}
             {#if me?.role === 'admin' && meta.versions.length > 1}
               <button class="mbtn gh" style="color:#B42318" title="ผู้ดูแลระบบ: ลบเวอร์ชันนี้ — เวอร์ชันถัดไปเลื่อนเลขลงมาแทน (ไฟล์ยังเก็บไว้)" on:click={() => { delVer = v; statusAct = 'vdelete' }}>ลบเวอร์ชัน</button>
             {/if}
@@ -583,16 +609,23 @@
 
     {#if statusAct}
       <DecisionDialog
-        title={statusAct === 'vdelete' ? `ลบเวอร์ชัน Ver ${delVer?.version}${delVer?.rev ? ` · ${delVer.rev}` : ''}` : statusAct === 'delete' ? 'ลบเอกสารออกจากทะเบียน' : statusAct === 'unregister' ? 'ถอนเอกสารจากทะเบียน (ขึ้นทะเบียนผิด)' : statusAct === 'obsolete' ? 'ประกาศยกเลิกใช้เอกสาร' : 'นำเอกสารกลับมาใช้'}
+        title={statusAct === 'vamend' ? `แก้ไขเวอร์ชัน Ver ${delVer?.version}` : statusAct === 'vdelete' ? `ลบเวอร์ชัน Ver ${delVer?.version}${delVer?.rev ? ` · ${delVer.rev}` : ''}` : statusAct === 'delete' ? 'ลบเอกสารออกจากทะเบียน' : statusAct === 'unregister' ? 'ถอนเอกสารจากทะเบียน (ขึ้นทะเบียนผิด)' : statusAct === 'obsolete' ? 'ประกาศยกเลิกใช้เอกสาร' : 'นำเอกสารกลับมาใช้'}
         message="{doc.code} · {doc.name} · {meta?.rev || doc.rev}"
         {me}
-        commentLabel={statusAct === 'vdelete' ? 'เหตุผลที่ลบ (เวอร์ชันถัดไปจะเลื่อนเลขลงมาแทน — ไฟล์ยังเก็บไว้ กู้คืนได้)' : statusAct === 'delete' ? 'เหตุผลที่ลบ (เอกสารจะหายจากทะเบียนและทุกหน้า — ไฟล์และประวัติยังเก็บไว้)' : statusAct === 'unregister' ? 'เหตุผล เช่น ใส่รหัสผิด / แนบไฟล์ผิด' : statusAct === 'obsolete' ? 'เหตุผลการยกเลิกใช้' : 'เหตุผลการนำกลับมาใช้'}
+        commentLabel={statusAct === 'vamend' ? 'เหตุผลที่แก้' : statusAct === 'vdelete' ? 'เหตุผลที่ลบ (เวอร์ชันถัดไปจะเลื่อนเลขลงมาแทน — ไฟล์ยังเก็บไว้ กู้คืนได้)' : statusAct === 'delete' ? 'เหตุผลที่ลบ (เอกสารจะหายจากทะเบียนและทุกหน้า — ไฟล์และประวัติยังเก็บไว้)' : statusAct === 'unregister' ? 'เหตุผล เช่น ใส่รหัสผิด / แนบไฟล์ผิด' : statusAct === 'obsolete' ? 'เหตุผลการยกเลิกใช้' : 'เหตุผลการนำกลับมาใช้'}
         commentRequired
-        confirmLabel={statusAct === 'vdelete' ? 'ลบเวอร์ชัน' : statusAct === 'delete' ? 'ลบเอกสาร' : statusAct === 'unregister' ? 'ถอนจากทะเบียน' : statusAct === 'obsolete' ? 'ยกเลิกใช้' : 'นำกลับมาใช้'}
-        danger={statusAct !== 'reinstate'}
+        confirmLabel={statusAct === 'vamend' ? 'บันทึก' : statusAct === 'vdelete' ? 'ลบเวอร์ชัน' : statusAct === 'delete' ? 'ลบเอกสาร' : statusAct === 'unregister' ? 'ถอนจากทะเบียน' : statusAct === 'obsolete' ? 'ยกเลิกใช้' : 'นำกลับมาใช้'}
+        danger={statusAct !== 'reinstate' && statusAct !== 'vamend'}
         on:confirm={onStatusAct}
         on:cancel={() => { statusAct = null; delVer = null }}
-      />
+      >
+        {#if statusAct === 'vamend'}
+          <div class="sgf"><label for="am-rev">เลข Rev. <em>*</em></label><input id="am-rev" bind:value={amRev} placeholder="เช่น Rev.0" /></div>
+          <div class="sgf"><label for="am-eff">วันที่บังคับใช้ (วว/ดด/ปปปป พ.ศ.)</label><input id="am-eff" bind:value={amEff} placeholder="เช่น 20/05/2565" /></div>
+          <div class="sgf"><label for="am-file">แทนที่ไฟล์ (ไม่บังคับ — PDF/Word/Excel)</label><input id="am-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" on:change={pickAmendFile} />
+            {#if amFileErr}<div class="merr">{amFileErr}</div>{:else if amFile}<div class="sgs">จะแทนที่ด้วย {amFile.name} (ไฟล์เดิมยังเก็บไว้)</div>{/if}</div>
+        {/if}
+      </DecisionDialog>
     {/if}
 
   </div>

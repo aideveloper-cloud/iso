@@ -258,7 +258,7 @@ async fn ensure_original_row(st: &S, code: &str, rel: &str, filename: &str, ext:
     // แช่แข็งต้นฉบับเป็นไฟล์ในคลังเวอร์ชันทันที — การแก้/อัปโหลด/แก้ในแฟ้มภายหลังจะไม่ทับเวอร์ชัน 1
     let (stored, size, sha) = match fs::read(&abs) {
         Ok(bytes) => {
-            let name = format!("{}__v1.{}", safe_stem(code), ext);
+            let name = unique_stored(st, &format!("{}__v1", safe_stem(code)), &ext);
             if fs::write(st.storage.join(&name), &bytes).is_ok() { (Some(name), bytes.len() as i64, sha256_hex(&bytes)) } else { (None, bytes.len() as i64, String::new()) }
         }
         Err(_) => (None, 0, String::new()),
@@ -296,7 +296,7 @@ async fn freeze_originals(st: &S) {
             let _ = c.execute("UPDATE versions SET stored_name=$2, note=$3 WHERE doc_code=$1 AND version=1", &[&code, &LOST, &msg]).await;
             lost += 1;
         } else {
-            let name = format!("{}__v1.{}", safe_stem(&code), ext);
+            let name = unique_stored(st, &format!("{}__v1", safe_stem(&code)), &ext);
             if fs::write(st.storage.join(&name), &bytes).is_ok() {
                 let size = bytes.len() as i64;
                 let _ = c.execute("UPDATE versions SET stored_name=$2, sha256=$3, size=$4 WHERE doc_code=$1 AND version=1", &[&code, &name, &sha, &size]).await;
@@ -331,6 +331,13 @@ pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// ชื่อไฟล์ในคลังเวอร์ชันที่ยังไม่มีอยู่ — หลังลบ/เลื่อนเลขเวอร์ชัน ชื่อ <code>__v<N> อาจเป็นไฟล์ของเวอร์ชันอื่นอยู่แล้ว ห้ามเขียนทับ
+pub(crate) fn unique_stored(st: &S, stem: &str, ext: &str) -> String {
+    let first = format!("{stem}.{ext}");
+    if !st.storage.join(&first).exists() { return first; }
+    (2..).map(|i| format!("{stem}-{i}.{ext}")).find(|n| !st.storage.join(n).exists()).unwrap()
+}
+
 /// บันทึกไฟล์เป็นเวอร์ชันใหม่ใน storage + PostgreSQL
 /// ถ้ามี `origin_sync` จะเขียนทับต้นฉบับด้วย (ให้เปิดจากดิสก์แล้วเห็นเวอร์ชันล่าสุด)
 pub(crate) async fn save_new_version(
@@ -350,7 +357,7 @@ pub(crate) async fn save_new_version(
         .map(|r| r.get::<_, i64>(0))
         .unwrap_or(0)
         + 1;
-    let stored = format!("{}__v{}.{}", safe_stem(code), version, nv.ext);
+    let stored = unique_stored(st, &format!("{}__v{}", safe_stem(code), version), nv.ext);
     if let Err(e) = fs::write(st.storage.join(&stored), bytes) {
         return Err(err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไฟล์ในระบบไม่ได้: {e}")));
     }
@@ -864,6 +871,7 @@ async fn main() {
         .route("/api/docs/:code/unregister", axum::routing::post(register::remove))
         .route("/api/docs/:code/delete", axum::routing::post(register::delete))
         .route("/api/docs/:code/versions/:v/delete", axum::routing::post(register::version_delete))
+        .route("/api/docs/:code/versions/:v/amend", axum::routing::post(register::version_amend))
         .route("/api/docs/:code/obsolete", axum::routing::post(doccontrol::obsolete))
         .route("/api/docs/:code/reinstate", axum::routing::post(doccontrol::reinstate))
         .route("/api/changes", get(doccontrol::list))

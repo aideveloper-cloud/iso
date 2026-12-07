@@ -50,6 +50,16 @@ CREATE TABLE IF NOT EXISTS version_deleted(
   by_name TEXT NOT NULL DEFAULT '',
   at TEXT NOT NULL,
   data JSONB NOT NULL DEFAULT '{}');
+-- ผู้ดูแลระบบแก้ข้อมูลเวอร์ชัน (เลข Rev./วันที่บังคับใช้/แทนที่ไฟล์): เก็บแถวก่อนแก้เป็น JSON — ไฟล์เดิมยังอยู่ในคลัง
+CREATE TABLE IF NOT EXISTS version_amended(
+  id BIGSERIAL PRIMARY KEY,
+  doc_code TEXT NOT NULL,
+  version BIGINT NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  by_code TEXT NOT NULL DEFAULT '',
+  by_name TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL,
+  before JSONB NOT NULL DEFAULT '{}');
 ";
 
 /// ค่าที่อ่านได้ตลอดโดยไม่ต้องล็อก และเปลี่ยนทั้งก้อนได้ระหว่างระบบทำงาน
@@ -256,6 +266,62 @@ pub async fn version_delete(Path((code, v)): Path<(String, i64)>, State(st): Sta
     if let Err(e) = tx.commit().await { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("ลบเวอร์ชันไม่สำเร็จ: {e}")); }
     let label = if rev.is_empty() { format!("Ver {v}") } else { format!("Ver {v} ({rev})") };
     let _ = eform::audit(&client, &u, "version_delete", "document", &code, &format!("{label} · {reason}")).await;
+    crate::aichat::reindex_soon(&st);
+    Json(json!({ "ok": true })).into_response()
+}
+
+#[derive(Deserialize)]
+#[allow(non_snake_case)]
+pub struct AmendReq { rev: Option<String>, eff: Option<String>, reason: Option<String>, pin: Option<String>, dataBase64: Option<String>, ext: Option<String>, filename: Option<String> }
+
+/// POST /api/docs/:code/versions/:v/amend — ผู้ดูแลระบบแก้เลข Rev. / วันที่บังคับใช้ และ (ถ้าแนบ) แทนที่ไฟล์ของเวอร์ชันนั้น (เหตุผล + PIN)
+///   ไม่สร้างเวอร์ชันใหม่ · ไฟล์เดิมยังอยู่ในคลัง · ข้อมูลก่อนแก้เก็บใน version_amended · เลข Rev. ในการรับทราบ/สำเนาของเวอร์ชันนั้นแก้ตาม
+pub async fn version_amend(Path((code, v)): Path<(String, i64)>, State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<AmendReq>) -> Response {
+    if !eform::is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "แก้ไขเวอร์ชันได้เฉพาะผู้ดูแลระบบ"); }
+    let reason = b.reason.clone().unwrap_or_default().trim().to_string();
+    if reason.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุเหตุผล"); }
+    let rev = b.rev.clone().unwrap_or_default().trim().to_string();
+    if rev.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุเลข Rev."); }
+    let eff = b.eff.clone().unwrap_or_default().trim().to_string();
+    let date_ok = |d: &str| { let p: Vec<&str> = d.split('/').collect(); p.len() == 3 && p.iter().all(|x| !x.is_empty() && x.chars().all(|c| c.is_ascii_digit())) && p[2].len() == 4 };
+    if !eff.is_empty() && !date_ok(&eff) { return err(StatusCode::BAD_REQUEST, "วันที่บังคับใช้ต้องเป็นรูปแบบ วว/ดด/ปปปป (พ.ศ.)"); }
+    let Ok(client) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
+    let _guard = WRITE.lock().await;
+    if !st.by_code.contains_key(&code) { return err(StatusCode::NOT_FOUND, "ไม่พบเอกสารในทะเบียน"); }
+    if client.query_opt("SELECT 1 FROM versions WHERE doc_code=$1 AND version=$2", &[&code, &v]).await.ok().flatten().is_none() {
+        return err(StatusCode::NOT_FOUND, "ไม่พบเวอร์ชันนี้");
+    }
+    // ไฟล์ใหม่ (ถ้าแนบ)
+    let file = if b.dataBase64.as_deref().map(|d| !d.is_empty()).unwrap_or(false) {
+        let bytes = match crate::decode_upload_bytes(b.dataBase64.clone()) { Ok(x) => x, Err(r) => return r };
+        let ext: String = b.ext.clone().unwrap_or_default().to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+        if !matches!(ext.as_str(), "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx") { return err(StatusCode::BAD_REQUEST, "รองรับไฟล์ PDF, Word, Excel, PowerPoint เท่านั้น"); }
+        let filename = b.filename.clone().filter(|f| !f.trim().is_empty()).unwrap_or_else(|| format!("{code}.{ext}"));
+        let stored = crate::unique_stored(&st, &format!("{}__v{v}", crate::safe_stem(&code)), &ext);
+        if let Err(e) = std::fs::write(st.storage.join(&stored), &bytes) { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไฟล์ไม่ได้: {e}")); }
+        Some((bytes, ext, filename, stored))
+    } else { None };
+    let now = now_iso();
+    let _ = client.execute(
+        "INSERT INTO version_amended(doc_code,version,reason,by_code,by_name,at,before) VALUES($1,$2,$3,$4,$5,$6,(SELECT to_jsonb(x) FROM versions x WHERE doc_code=$1 AND version=$2))",
+        &[&code, &v, &reason, &u.emp_code, &u.name, &now],
+    ).await;
+    let r = client.execute("UPDATE versions SET rev=$3, effective_date=$4 WHERE doc_code=$1 AND version=$2", &[&code, &v, &rev, &eff]).await;
+    if let Err(e) = r { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไม่สำเร็จ: {e}")); }
+    if let Some((bytes, ext, filename, stored)) = &file {
+        let size = bytes.len() as i64;
+        let sha = crate::sha256_hex(bytes);
+        if let Err(e) = client.execute(
+            "UPDATE versions SET filename=$3, ext=$4, stored_name=$5, origin_path=NULL, size=$6, sha256=$7 WHERE doc_code=$1 AND version=$2",
+            &[&code, &v, filename, ext, stored, &size, &sha],
+        ).await { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไม่สำเร็จ: {e}")); }
+        let _ = client.execute("UPDATE edit_sessions SET status='cancelled' WHERE doc_code=$1 AND status='open'", &[&code]).await;
+    }
+    let _ = client.execute("UPDATE doc_acks SET rev=$3 WHERE doc_code=$1 AND version=$2", &[&code, &v, &rev]).await;
+    let _ = client.execute("UPDATE doc_copies SET rev=$3 WHERE doc_code=$1 AND version=$2", &[&code, &v, &rev]).await;
+    let what = match &file { Some((_, _, f, _)) => format!("Ver {v} → {rev}{} · แทนที่ไฟล์ {f}", if eff.is_empty() { String::new() } else { format!(" ({eff})") }), None => format!("Ver {v} → {rev}{}", if eff.is_empty() { String::new() } else { format!(" ({eff})") }) };
+    let _ = eform::audit(&client, &u, "version_amend", "document", &code, &format!("{what} · {reason}")).await;
     crate::aichat::reindex_soon(&st);
     Json(json!({ "ok": true })).into_response()
 }

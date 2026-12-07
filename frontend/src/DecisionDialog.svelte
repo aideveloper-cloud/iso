@@ -34,6 +34,7 @@
   <div class="sgbox">
     <h3>{title}</h3>
     {#if message}<div class="sgs">{message}</div>{/if}
+    <slot />
     <div class="sgf">
       <label>{commentLabel}{#if commentRequired} <em>*</em>{/if}</label>
       <!-- svelte-ignore a11y-autofocus -->

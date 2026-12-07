@@ -57,7 +57,7 @@
     {:else}
       <h3>ออกสำเนา {issued.copyNo} แล้ว</h3>
       <div class="sgs">{issued.docCode} {issued.rev} · {issued.location}{#if issued.holderName} · {issued.holderName}{/if}</div>
-      <p class="text-[13px] m-0 mb-3">เปิดไฟล์แล้วสั่งพิมพ์จากหน้าต่างใหม่ — ทุกหน้ามีเลขสำเนาและ QR สำหรับสแกนตรวจว่ายังเป็นฉบับปัจจุบัน</p>
+      <p class="text-[13px] m-0 mb-3">เปิดไฟล์แล้วสั่งพิมพ์จากหน้าต่างใหม่ — ทุกหน้ามีเลขสำเนากำกับ</p>
       <div class="sgact">
         <button class="mbtn gh" on:click={() => dispatch('close')}>ปิด</button>
         <a class="mbtn accent inline-flex items-center gap-1.5" href={copyPdfUrl(issued.id)} target="_blank" rel="noopener"><Icon name="printer" size={14} /> เปิดไฟล์เพื่อพิมพ์</a>

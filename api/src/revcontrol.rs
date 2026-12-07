@@ -151,33 +151,29 @@ async fn doc_token(c: &impl deadpool_postgres::GenericClient, code: &str, v: i64
 // ---------- ตราประทับหน้าที่เปิดดู / ล็อกการดาวน์โหลด ----------
 
 /// ตราประทับของ PDF ที่เปิดดูในระบบ: ฉบับปัจจุบัน = "สำเนาไม่ควบคุมเมื่อพิมพ์" · ฉบับเก่า/ยกเลิกใช้ = แถบแดง + ลายน้ำ
-pub async fn view_stamp(st: &S, u: &AuthUser, code: &str, v: i64, h: &HeaderMap) -> Option<stamp::Stamp> {
+pub async fn view_stamp(st: &S, u: &AuthUser, code: &str, v: i64, _h: &HeaderMap) -> Option<stamp::Stamp> {
+    // ฉบับปัจจุบัน: ไม่ประทับอะไร — PDF ออกมาเหมือนต้นฉบับทุกหน้า (ไม่ย่อ ไม่มีแถบ/QR) ตามที่ผู้ใช้ต้องการ 2026-12-07
+    // ฉบับเก่า/ยกเลิกใช้: ยังมีแถบแดง + ลายน้ำกันนำไปใช้ผิด (ไม่มี QR)
     let c = st.db.get().await.ok()?;
-    let (latest, cur_rev, eff) = current(st, &c, code).await;
+    let (latest, cur_rev, _eff) = current(st, &c, code).await;
     let rev = rev_at(st, &c, code, v).await;
-    let qr = verify_url(&public_base(h), &doc_token(&c, code, v).await);
     let today = doccontrol::today_th();
     let who = &u.emp_code;
-    Some(if doccontrol::is_obsolete(&c, code).await {
-        stamp::Stamp {
+    if doccontrol::is_obsolete(&c, code).await {
+        Some(stamp::Stamp {
             headline: "OBSOLETE DOCUMENT - DO NOT USE".into(),
-            detail: format!("{code} {rev} | Withdrawn from use, for reference only | Viewed {today} by {who} | Scan QR for status"),
-            qr, watermark: "OBSOLETE".into(), alert: true,
-        }
+            detail: format!("{code} {rev} | Withdrawn from use, for reference only | Viewed {today} by {who}"),
+            qr: String::new(), watermark: "OBSOLETE".into(), alert: true,
+        })
     } else if v < latest {
-        stamp::Stamp {
+        Some(stamp::Stamp {
             headline: "SUPERSEDED VERSION - DO NOT USE".into(),
             detail: format!("{code} {rev} (version {v}) | Current revision: {cur_rev} | Viewed {today} by {who}"),
-            qr, watermark: "SUPERSEDED".into(), alert: true,
-        }
+            qr: String::new(), watermark: "SUPERSEDED".into(), alert: true,
+        })
     } else {
-        let eff = if eff.is_empty() { String::new() } else { format!(" | Eff. {eff}") };
-        stamp::Stamp {
-            headline: "UNCONTROLLED COPY WHEN PRINTED".into(),
-            detail: format!("{code} {cur_rev}{eff} | Printed/viewed {today} by {who} | Scan QR to check this is still the current revision"),
-            qr, watermark: String::new(), alert: false,
-        }
-    })
+        None
+    }
 }
 
 /// ไฟล์ต้นฉบับ (ไม่ว่าจะดาวน์โหลดหรือเปิด inline) ของฉบับเก่า/ยกเลิกใช้ ได้เฉพาะผู้ควบคุมเอกสาร
@@ -296,7 +292,7 @@ pub async fn issue(Path(code): Path<String>, State(st): State<S>, Extension(u): 
 }
 
 /// PDF ของสำเนาควบคุม (ประทับเลขสำเนา + QR ทุกหน้า) — พิมพ์ได้เฉพาะสำเนาที่ยังใช้งาน · นับจำนวนครั้งที่พิมพ์
-pub async fn copy_pdf(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extension<AuthUser>, headers: HeaderMap) -> Response {
+pub async fn copy_pdf(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extension<AuthUser>, _headers: HeaderMap) -> Response {
     let Ok(c) = st.db.get().await else { return db_err() };
     let Some(r) = load_copy(&c, id).await else { return err(StatusCode::NOT_FOUND, "ไม่พบสำเนา") };
     let cp = copy_json(&st, &r);
@@ -314,11 +310,11 @@ pub async fn copy_pdf(Path(id): Path<i64>, State(st): State<S>, Extension(u): Ex
     let (_, _, eff) = current(&st, &c, &code).await;
     let s = stamp::Stamp {
         headline: format!("CONTROLLED COPY No. {}", cp["copyNo"].as_str().unwrap_or("")),
-        detail: format!("{code} {}{} | Holder: {} | Issued {} | Scan QR to verify the current revision",
+        detail: format!("{code} {}{} | Holder: {} | Issued {} ",
             cp["rev"].as_str().unwrap_or(""), if eff.is_empty() { String::new() } else { format!(" | Eff. {eff}") },
             if cp["holderCode"].as_str().unwrap_or("").is_empty() { "-" } else { cp["holderCode"].as_str().unwrap_or("") },
             th_day(cp["issuedAt"].as_str().unwrap_or(""))),
-        qr: verify_url(&public_base(&headers), cp["token"].as_str().unwrap_or("")),
+        qr: String::new(), // ไม่ประทับ QR (ผู้ใช้ขอเอาออกทุกเอกสาร 2026-12-07) — ยังตรวจสำเนาได้จากเลขสำเนา
         watermark: String::new(),
         alert: false,
     };

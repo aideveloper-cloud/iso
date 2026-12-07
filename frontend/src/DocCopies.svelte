@@ -29,7 +29,7 @@
 <div class="flex flex-wrap items-center gap-2 mb-3">
   <span class="mnote !m-0">
     {#if approver()}สำเนาที่ใช้งาน {active.length} · ต้องเรียกคืน {recall.length}{:else}สำเนาของเอกสารนี้ที่คุณถืออยู่{/if}
-    — ทุกสำเนามี QR ให้สแกนตรวจว่ายังเป็นฉบับปัจจุบัน
+    — ทุกหน้าของสำเนามีเลขสำเนากำกับ
   </span>
   <span class="flex-1"></span>
   {#if approver() && canIssue}

@@ -103,6 +103,7 @@ export const api = {
   docRegister: (payload) => postJson('/api/docs/register', payload),
   docDelete: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/delete`, { reason, pin }),
   docVersionDelete: (code, v, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/versions/${v}/delete`, { reason, pin }),
+  docVersionAmend: (code, v, payload) => postJson(`/api/docs/${encodeURIComponent(code)}/versions/${v}/amend`, payload),
   docUnregister: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/unregister`, { reason, pin }),
   docObsolete: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/obsolete`, { reason, pin }),
   docReinstate: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/reinstate`, { reason, pin }),
