@@ -1,4 +1,5 @@
 <script>
+  import { toViewable } from './lib/heic.js'
   // ไฟล์ของแผนก (เดิม "คลังไฟล์") — แต่ละแผนกเก็บไฟล์ของตัวเอง อัปโหลดแล้วเก็บทันที
   //   ส่วนกลาง = ทุกคนเห็น · ไฟล์ของแผนกเห็นเฉพาะคนในแผนก + DCC + ผู้ดูแล · อัปได้เฉพาะแผนกตนเอง (DCC/ผู้ดูแลอัปให้ทุกแผนกได้)
   //   2 แบบ: ไฟล์ทั่วไป (ไม่ควบคุมฉบับ) · เอกสารควบคุมที่เสนอขึ้นทะเบียน → "รอขึ้นทะเบียน" จนผู้อนุมัติของแผนก/DCC กดขึ้นทะเบียน (PIN) หรือตีกลับ
@@ -170,7 +171,8 @@
     uploading = true
     pending = files.map((f, i) => [start + i, f, target])
     while (pending.length) {
-      const [i, f, d] = pending.shift()
+      let [i, f, d] = pending.shift()
+      f = await toViewable(f)
       const set = (st, text, id) => { queue[i] = { ...queue[i], st, text, id }; queue = queue }
       if (f.size > MAX) { set('fail', 'ใหญ่เกิน 40 MB'); continue }
       set('busy', 'กำลังเก็บ…')

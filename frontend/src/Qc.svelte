@@ -1,4 +1,5 @@
 <script>
+  import { toViewable } from './lib/heic.js'
   // QC — ใบตรวจสอบคุณภาพต่อ Lot (ISO 9001:2015 ข้อ 8.6 / 8.7 · QP-QC-001, QP-QC-002)
   //   รายการแบบตาราง + แท็บสถานะ + แผงขวา (ดู/บันทึกผล/สร้างใบใหม่/ตั้งค่า) ตามแบบหน้า CAR/PAR
   //   ขั้นตอน: บันทึกผล (สุ่ม 2 ตัวอย่าง) → ส่งตรวจทาน (ออกเลข FM-QC-xxx-ปี-ลำดับ) → อนุมัติ/ส่งกลับ · ไม่ผ่าน → ตรวจซ้ำ (ใบใหม่เชื่อมใบเดิม)
@@ -177,7 +178,8 @@
   async function upload(e, key, n) {
     const files = [...(e.target.files || [])]
     e.target.value = ''
-    for (const f of files) {
+    for (let f of files) {
+      f = await toViewable(f)
       if (f.size > 8 * 1024 * 1024) { dErr = `${f.name} ใหญ่เกิน 8MB`; continue }
       busy = true
       const data = bytesToB64(new Uint8Array(await f.arrayBuffer()))

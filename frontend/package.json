@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "fflate": "^0.8.3",
+    "heic2any": "0.0.4",
     "pdfjs-dist": "4.10.38",
     "xlsx": "^0.18.5"
   }

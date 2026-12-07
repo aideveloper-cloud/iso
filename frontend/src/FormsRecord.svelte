@@ -1,4 +1,5 @@
 <script>
+  import { toViewable } from './lib/heic.js'
   import PdfView from './PdfView.svelte'
   import { needPdfJs } from './lib/pdfmode.js'
   // ใบบันทึกที่เปิดอยู่ (หน้ากว้าง): หัวใบ + ขั้นตอน + "ขั้นถัดไปของคุณ" + แผ่นแบบฟอร์ม + ข้างขวา (ไฟล์แนบ/QR/ประวัติ)
@@ -205,9 +206,10 @@
 
   // ---- ไฟล์แนบ / พิมพ์ ----
   async function onFile(e) {
-    const f = e.target.files?.[0]
+    let f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
+    f = await toViewable(f)
     const buf = new Uint8Array(await f.arrayBuffer())
     const { ok, body: b } = await api.formFile(rec.id, f.name, bytesToB64(buf))
     if (!ok) { err = b.error || 'แนบไฟล์ไม่ได้'; return }

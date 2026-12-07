@@ -1,4 +1,5 @@
 <script>
+  import { toViewable } from './lib/heic.js'
   import PdfView from './PdfView.svelte'
   import { needPdfJs } from './lib/pdfmode.js'
   // แท็บ "ดูเอกสารทั้งหมด" ในหน้าเอกสาร FM — บันทึกที่กรอกแล้วของแบบฟอร์มนี้ทั้งหมด (เช่น FM-HR-001 ใบสมัครงานของผู้สมัครทุกคน)
@@ -51,8 +52,9 @@
     files = [...(files || [])]
     if (!files.length) return
     up = { total: files.length, done: 0, failed: [] }
-    for (const f of files) {
+    for (let f of files) {
       try {
+        f = await toViewable(f)
         if (f.size > 25 * 1024 * 1024) throw new Error('ใหญ่เกิน 25MB')
         const { ok, body } = await api.formImport(formCode, f.name, bytesToB64(new Uint8Array(await f.arrayBuffer())))
         if (!ok) throw new Error(body.error || 'เพิ่มไม่สำเร็จ')
