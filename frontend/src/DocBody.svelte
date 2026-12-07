@@ -1,4 +1,6 @@
 <script>
+  import PdfView from './PdfView.svelte'
+  import { needPdfJs } from './lib/pdfmode.js'
   // หน้าอ่านเอกสาร — ใช้ร่วมกันระหว่าง DocViewer (ทะเบียน), ChangePanel (ฉบับร่าง DCR) และ FilePreview (คลังภาพรวม)
   //   Word/Excel/PowerPoint/PDF : แสดง PDF ที่ API แปลง (Word ใช้ ONLYOFFICE ตัวเดียวกับตัวแก้ไข) พร้อมตราประทับ
   //   รูปภาพ : แสดงตรง · ไฟล์อื่น : ดาวน์โหลด
@@ -56,9 +58,9 @@
   <div class="pdfwrap" bind:this={pdfWrap}>
     <div class="pdfbar">
       {#if canFull}<button class="mbtn gh inline-flex items-center gap-1.5" on:click={toggleFull}><Icon name={full ? 'x' : 'maximize'} size={14} /> {full ? 'ออกจากเต็มจอ' : 'เต็มจอ'}</button>{/if}
-      <a class="mbtn gh inline-flex items-center gap-1.5" href={pdfSrc} target="_blank" rel="noopener"><Icon name="eye" size={14} /> เปิดในแท็บใหม่</a>
+      {#if !needPdfJs}<a class="mbtn gh inline-flex items-center gap-1.5" href={pdfSrc} target="_blank" rel="noopener"><Icon name="eye" size={14} /> เปิดในแท็บใหม่</a>{/if}
     </div>
-    <iframe class="docframe pdfframe" src={pdfSrc + '#navpanes=0&view=FitH'} title={name} allowfullscreen></iframe>
+    {#if needPdfJs}<PdfView src={pdfSrc} title={name} />{:else}<iframe class="docframe pdfframe" src={pdfSrc + '#navpanes=0&view=FitH'} title={name} allowfullscreen></iframe>{/if}
   </div>
 {:else if wantPdf && pdfState !== 'fail'}
   <div class="loadwrap"><span class="spin"></span><p class="mnote">กำลังเตรียมเอกสารให้เหมือนต้นฉบับ…</p></div>

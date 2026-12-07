@@ -1,4 +1,6 @@
 <script>
+  import PdfView from './PdfView.svelte'
+  import { needPdfJs } from './lib/pdfmode.js'
   // ใบบันทึกที่เปิดอยู่ (หน้ากว้าง): หัวใบ + ขั้นตอน + "ขั้นถัดไปของคุณ" + แผ่นแบบฟอร์ม + ข้างขวา (ไฟล์แนบ/QR/ประวัติ)
   //   กรอก → ส่งอนุมัติ → ลงนามตามขั้น (PIN) → อนุมัติแล้ว · ตีกลับ = ผู้จัดทำแก้แล้วส่งใหม่
   import { onDestroy, createEventDispatcher } from 'svelte'
@@ -227,8 +229,19 @@
   const VIEW_IMG = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' }
   const OFFICE = ['doc', 'docx', 'xls', 'xlsx']
   const canView = (f) => { const e = (f.filename || '').split('.').pop().toLowerCase(); return e === 'pdf' || !!VIEW_IMG[e] || OFFICE.includes(e) }
+  // มือถือ: แสดงในหน้าต่างซ้อนในระบบ (แท็บใหม่ของ PDF บน Android จะกลายเป็นดาวน์โหลด)
+  let pv = null // { name, url, img }
+  function closePv() { if (pv?.url) URL.revokeObjectURL(pv.url); pv = null }
   async function viewFile(f) {
     const e = (f.filename || '').split('.').pop().toLowerCase()
+    if (needPdfJs) {
+      closePv(); pv = { name: f.filename, url: '', img: !!VIEW_IMG[e] }
+      try {
+        const b = OFFICE.includes(e) ? await api.formFilePdf(f.id) : await api.formFileBlob(f.id)
+        if (pv?.name === f.filename) pv = { ...pv, url: URL.createObjectURL(new Blob([b], { type: VIEW_IMG[e] || 'application/pdf' })) }
+      } catch (x) { closePv(); err = 'เปิดไฟล์ไม่ได้: ' + x.message }
+      return
+    }
     const w = window.open('', '_blank') // เปิดหน้าต่างก่อน await — กันเบราว์เซอร์บล็อกป๊อปอัป
     if (!w) { err = 'เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาตป๊อปอัปแล้วลองอีกครั้ง'; return }
     w.document.write('<p style="font-family:sans-serif;padding:24px;color:#555">กำลังเปิด ' + (f.filename || '').replace(/[<>&]/g, '') + (OFFICE.includes(e) ? ' (แปลงเป็น PDF ครู่หนึ่ง)' : '') + '…</p>')
@@ -333,7 +346,8 @@
 
       {#if schema && origOk && !editable && showOriginal}
         {#key rec.id + ':' + rec.status + ':' + (rec.steps || []).length}
-          <iframe class="rv-iframe" title="เอกสารต้นฉบับ" src={`/api/forms/records/${rec.id}/original#view=FitH`}></iframe>
+          {#if needPdfJs}<div class="rv-pdfv"><PdfView src={`/api/forms/records/${rec.id}/original`} title="เอกสารต้นฉบับ" /></div>
+          {:else}<iframe class="rv-iframe" title="เอกสารต้นฉบับ" src={`/api/forms/records/${rec.id}/original#view=FitH`}></iframe>{/if}
         {/key}
       {:else if schema && hasTemplate && !orig && !editable}
         <div class="loadwrap"><span class="spin"></span><p class="text-mut text-[13px]">กำลังเตรียมเอกสารต้นฉบับ…</p></div>
@@ -416,6 +430,17 @@
     withPin={false} confirmLabel={dd.label} danger={!!dd.danger} on:confirm={onDecide} on:cancel={() => (deciding = '')} />
 {/if}
 
+{#if pv}
+  <div class="pv-bg" role="dialog" aria-modal="true" aria-label={pv.name}>
+    <div class="pv-h"><b>{pv.name}</b><button class="mbtn gh" on:click={closePv} aria-label="ปิด"><Icon name="x" size={16} /></button></div>
+    <div class="pv-body">
+      {#if !pv.url}<div class="loadwrap !py-10"><span class="spin"></span><p class="mnote">กำลังเปิดไฟล์…</p></div>
+      {:else if pv.img}<img src={pv.url} alt={pv.name} class="pv-img" />
+      {:else}<PdfView src={pv.url} title={pv.name} />{/if}
+    </div>
+  </div>
+{/if}
+
 <style>
   .rv-head { display: flex; align-items: flex-start; gap: 10px; }
   .rv-head .pg-title { margin-top: 2px; }
@@ -434,6 +459,13 @@
   .rv-files button:hover { background: var(--canvas); }
   .rv-files .rv-f { display: flex; align-items: center; gap: 4px; }
   .rv-files .rv-f > button:first-child { flex: 1; min-width: 0; }
+  .rv-pdfv { display: flex; flex-direction: column; min-height: 70vh; }
+  .pv-bg { position: fixed; inset: 0; z-index: 80; background: #fff; display: flex; flex-direction: column; }
+  .pv-h { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .pv-h b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
+  .pv-h .mbtn { margin: 0; padding: 8px 10px; }
+  .pv-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px; }
+  .pv-img { max-width: 100%; margin: 0 auto; }
   .rv-files .rv-view { width: auto; flex-shrink: 0; white-space: nowrap; color: var(--mut); font-size: 13px; }
   .hist .h-return b, .hist .h-cancel b { color: var(--danger); }
   .hist .h-pass b { color: var(--ok); }

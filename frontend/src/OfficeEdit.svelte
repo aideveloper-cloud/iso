@@ -1,4 +1,6 @@
 <script>
+  import PdfView from './PdfView.svelte'
+  import { needPdfJs } from './lib/pdfmode.js'
   // แก้ไขเอกสารบนเว็บด้วย ONLYOFFICE (ฝังในหน้าเอกสาร) — ดู api/src/editsession.rs
   // กดบันทึกในตัวแก้ไข → ไฟล์เข้าสำเนาทำงานของรอบแก้ไข → ดู PDF ได้ → ส่งขออนุมัติ (DCR)
   import { createEventDispatcher, onMount, onDestroy, tick } from 'svelte'
@@ -227,7 +229,7 @@
   {#if state === 'editing' && view === 'pdf'}
     <div class="oo-pdf">
       {#if pdfState === 'ok'}
-        <iframe class="docframe pdfframe" src={pdfSrc + '#navpanes=0&view=FitH'} title="ฉบับที่แก้ไข"></iframe>
+        {#if needPdfJs}<PdfView src={pdfSrc} title="ฉบับที่แก้ไข" />{:else}<iframe class="docframe pdfframe" src={pdfSrc + '#navpanes=0&view=FitH'} title="ฉบับที่แก้ไข"></iframe>{/if}
       {:else if pdfState === 'fail'}
         <div class="merr">แสดงตัวอย่างไม่สำเร็จ: {pdfErr}</div>
       {:else}

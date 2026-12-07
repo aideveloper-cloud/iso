@@ -1,4 +1,6 @@
 <script>
+  import PdfView from './PdfView.svelte'
+  import { needPdfJs } from './lib/pdfmode.js'
   // แท็บ "ดูเอกสารทั้งหมด" ในหน้าเอกสาร FM — บันทึกที่กรอกแล้วของแบบฟอร์มนี้ทั้งหมด (เช่น FM-HR-001 ใบสมัครงานของผู้สมัครทุกคน)
   // ค้นหาชื่อ/เลขที่/ข้อความในใบ → คลิกเปิดดูทีละใบ · ข้อมูลจาก /api/forms/browse (ไม่รวมร่าง/ยกเลิก · คนทั่วไปเห็นของแผนกตนเอง)
   import { onMount, createEventDispatcher } from 'svelte'
@@ -124,7 +126,7 @@
         <span class="flex-1"></span>
         {#if html === 'file'}
           {#if fileUrl}<a class="mbtn gh inline-flex items-center gap-1.5" href={fileUrl} download={rec.fileName}><Icon name="download" size={14} /> ดาวน์โหลด</a>
-          {#if fileKind === 'pdf' || fileKind === 'img' || viewUrl}<a class="mbtn gh inline-flex items-center gap-1.5" href={viewUrl || fileUrl} target="_blank" rel="noopener"><Icon name="eye" size={14} /> เปิดแท็บใหม่</a>{/if}{/if}
+          {#if fileKind === 'img' || (!needPdfJs && (fileKind === 'pdf' || viewUrl))}<a class="mbtn gh inline-flex items-center gap-1.5" href={viewUrl || fileUrl} target="_blank" rel="noopener"><Icon name="eye" size={14} /> เปิดแท็บใหม่</a>{/if}{/if}
           {#if rec.preparedBy === me?.empCode || me?.role === 'admin'}<button class="mbtn gh text-danger" on:click={removeIt}>ลบ</button>{/if}
         {:else}
           <button class="mbtn gh inline-flex items-center gap-1.5" disabled={!html} on:click={printIt}><Icon name="printer" size={14} /> พิมพ์</button>
@@ -136,7 +138,9 @@
       {:else if html === 'file'}
         {#if fileErr}<div class="empty-state !py-10"><Icon name="alert-triangle" size={34} stroke={1.5} /><p>{fileErr}</p></div>
         {:else if !fileUrl}<div class="loadwrap !py-10"><span class="spin"></span></div>
+        {:else if fileKind === 'pdf' && needPdfJs}<div class="fr-pdfv"><PdfView src={fileUrl} title={rec.refNo} /></div>
         {:else if fileKind === 'pdf'}<iframe bind:this={frame} class="fr-frame" title={rec.refNo} src={fileUrl}></iframe>
+        {:else if fileKind === 'office' && viewUrl && needPdfJs}<div class="fr-pdfv"><PdfView src={viewUrl} title={rec.refNo} /></div>
         {:else if fileKind === 'office' && viewUrl}<iframe class="fr-frame" title={rec.refNo} src={viewUrl}></iframe>
         {:else if fileKind === 'office' && !viewErr}<div class="loadwrap !py-10"><span class="spin"></span><p class="mut text-[13px] mt-2">กำลังแปลงไฟล์เป็น PDF เพื่อแสดง…</p></div>
         {:else if fileKind === 'img'}<div class="fr-img"><img src={fileUrl} alt={rec.fileName} /></div>
