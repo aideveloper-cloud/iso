@@ -4,7 +4,7 @@
   import { onMount } from 'svelte'
   import { api } from './lib/api.js'
   import { ROLES, PERMISSIONS } from './lib/mreview.js'
-  import { DEPTNAME } from './lib/const.js'
+  import { DEPTNAME, setDepts } from './lib/const.js'
   import EmpSignature from './EmpSignature.svelte'
   import DecisionDialog from './DecisionDialog.svelte'
   import Icon from './Icon.svelte'
@@ -13,7 +13,31 @@
 
   const ROLE_KEYS = Object.keys(ROLES)
   const ROLE_SHORT = { admin: 'ผู้ดูแล', approver: 'ผู้อนุมัติ', preparer: 'ผู้จัดทำ', viewer: 'ผู้ดู' }
-  const DEPTS = Object.keys(DEPTNAME)
+  let DEPTS = Object.keys(DEPTNAME)
+
+  // ---- แผนก: เพิ่มใหม่ / เปลี่ยนชื่อ (รหัสเปลี่ยนไม่ได้ — ผู้ใช้/เอกสารอ้างรหัส) ----
+  let deptOpen = false, deptRows = [], newCode = '', newName = '', deptErr = '', deptMsg = '', deptBusy = false
+  async function openDepts() {
+    deptErr = ''; deptMsg = ''; newCode = ''; newName = ''
+    const r = await api.departments().catch(() => null)
+    deptRows = (r?.items || DEPTS.map((code) => ({ code, name: DEPTNAME[code] }))).map((x) => ({ ...x, orig: x.name }))
+    deptOpen = true
+  }
+  async function saveDept(code, name) {
+    deptErr = ''; deptMsg = ''; deptBusy = true
+    const { ok, body } = await api.departmentSave(code, name)
+    deptBusy = false
+    if (!ok) { deptErr = body.error || 'บันทึกไม่สำเร็จ'; return false }
+    setDepts(body.items); DEPTS = Object.keys(DEPTNAME)
+    deptRows = body.items.map((x) => ({ ...x, orig: x.name }))
+    deptMsg = `บันทึกแผนก ${code.toUpperCase()} แล้ว`
+    return true
+  }
+  async function addDept() {
+    if (!newCode.trim() || !newName.trim()) { deptErr = 'กรอกรหัสและชื่อแผนก'; return }
+    if (DEPTS.includes(newCode.trim().toUpperCase())) { deptErr = 'มีรหัสแผนกนี้แล้ว — แก้ชื่อในรายการด้านบน'; return }
+    if (await saveDept(newCode.trim(), newName.trim())) { newCode = ''; newName = '' }
+  }
   const deptName = (dp) => DEPTNAME[dp] || dp || '—'
 
   let list = [], loading = true, err = ''
@@ -160,7 +184,7 @@
       <h1 class="pg-title">ผู้ใช้และสิทธิ์</h1>
       <p class="pg-sub pg-flow">เลือกพนักงานเพื่อกำหนดบทบาท แผนก PIN ลายเซ็น และเอกสารที่เห็นได้</p>
     </div>
-    {#if me?.role === 'admin'}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> เพิ่มผู้ใช้</button></div>{/if}
+    {#if me?.role === 'admin'}<div class="pg-act"><button class="btn-sec" on:click={openDepts}><Icon name="building" size={16} /> แผนก</button><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> เพิ่มผู้ใช้</button></div>{/if}
   </div>
 
   {#if me?.role !== 'admin'}
@@ -350,7 +374,40 @@
 {/if}
 {#if sigFor}<EmpSignature emp={sigFor} on:close={() => (sigFor = null)} on:saved={() => { const c = sigFor.empCode; sigFor = null; reselect(c, 'บันทึกลายเซ็นแล้ว') }} />{/if}
 
+{#if deptOpen}
+  <div class="sgbg" role="presentation" on:mousedown|self={() => (deptOpen = false)}>
+    <div class="sgbox wide" role="dialog" aria-label="แผนก">
+      <h3>แผนก</h3>
+      <div class="sgs">เพิ่มแผนกใหม่ หรือแก้ชื่อแผนก — รหัสแผนกเปลี่ยนไม่ได้ เพราะผู้ใช้และเอกสารอ้างอิงรหัส</div>
+      <div class="dp-list">
+        {#each deptRows as r (r.code)}
+          <div class="dp-row">
+            <span class="dp-code">{r.code}</span>
+            <input bind:value={r.name} aria-label="ชื่อแผนก {r.code}" maxlength="80" />
+            <button class="mbtn gh" disabled={deptBusy || !r.name.trim() || r.name.trim() === r.orig} on:click={() => saveDept(r.code, r.name)}>บันทึก</button>
+          </div>
+        {/each}
+      </div>
+      <div class="sg-sec mt-4">เพิ่มแผนกใหม่</div>
+      <div class="dp-row">
+        <input class="dp-new-code" bind:value={newCode} placeholder="รหัส เช่น IT" maxlength="10" aria-label="รหัสแผนกใหม่" />
+        <input bind:value={newName} placeholder="ชื่อแผนก เช่น IT เทคโนโลยีสารสนเทศ" maxlength="80" aria-label="ชื่อแผนกใหม่" on:keydown={(k) => k.key === 'Enter' && addDept()} />
+        <button class="mbtn accent" disabled={deptBusy} on:click={addDept}>เพิ่มแผนก</button>
+      </div>
+      {#if deptErr}<div class="merr mt-2">{deptErr}</div>{/if}
+      {#if deptMsg}<div class="dp-ok mt-2">{deptMsg}</div>{/if}
+      <div class="sgact"><button class="mbtn gh" on:click={() => (deptOpen = false)}>ปิด</button></div>
+    </div>
+  </div>
+{/if}
+
 <style>
+  .dp-list { display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow: auto; margin-top: 10px; }
+  .dp-row { display: flex; gap: 8px; align-items: center; }
+  .dp-row input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 14px; }
+  .dp-row .dp-new-code { flex: 0 0 120px; text-transform: uppercase; }
+  .dp-code { flex: 0 0 60px; font-weight: 600; font-size: 13px; color: var(--side-bg, #0A2454); }
+  .dp-ok { color: #1f7a3d; background: #e8f6ec; border: 1px solid #bfe3c9; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
   .stp.r-admin { background: #FDECEA; color: var(--danger); }
   .stp.r-approver { background: #EEE9FB; color: #5B3FB0; }
   .stp.r-preparer { background: #E8EEF8; color: var(--brand); }

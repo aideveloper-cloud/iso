@@ -24,9 +24,15 @@ CREATE TABLE IF NOT EXISTS form_list_items(
   item TEXT NOT NULL,
   sort BIGINT NOT NULL DEFAULT 0,
   PRIMARY KEY(list_key, item));
+-- แผนกของบริษัท: ค่าเริ่มต้น 9 แผนก (DEPTS) · ผู้ดูแลระบบเพิ่ม/เปลี่ยนชื่อได้จากหน้า ผู้ใช้และสิทธิ์
+CREATE TABLE IF NOT EXISTS departments(
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  sort BIGINT NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT '');
 ";
 
-/// แผนกของบริษัท (ตรงกับ frontend/src/lib/const.js)
+/// แผนกเริ่มต้น (ใส่ลงตาราง departments ตอนเริ่มระบบ) — รายการจริงอ่านจาก dept_list()
 pub const DEPTS: [(&str, &str); 9] = [
     ("MR", "QMR ฝ่ายบริหารคุณภาพ"), ("DCC", "DCC ควบคุมเอกสาร"), ("SA", "SALES ขายและการตลาด"), ("PU", "PU จัดซื้อ"), ("HR", "HR ทรัพยากรมนุษย์"),
     ("PD", "PD ผลิต"), ("QC", "QC ควบคุมคุณภาพ"), ("MN", "MN ซ่อมบำรุง"), ("WH", "WH คลังสินค้า"),
@@ -42,6 +48,11 @@ fn item(v: &str, extra: Value) -> Value { let mut o = json!({ "value": v, "label
 
 /// รายการค่าเริ่มต้นจาก data/eform/_lists.json — เพิ่มรายการที่ยังไม่มี (รายการที่มีแล้ว ผู้ดูแลแก้ไขเอง ไม่ทับ)
 pub async fn seed(pool: &deadpool_postgres::Pool, docs_root: &std::path::Path) {
+    if let Ok(c) = pool.get().await {
+        for (i, (code, name)) in DEPTS.iter().enumerate() {
+            let _ = c.execute("INSERT INTO departments(code,name,sort,created_at) VALUES($1,$2,$3,'') ON CONFLICT DO NOTHING", &[code, name, &(i as i64)]).await;
+        }
+    }
     let Ok(text) = std::fs::read_to_string(docs_root.join("eform").join("_lists.json")) else { return };
     let Ok(v) = serde_json::from_str::<Value>(&text) else { eprintln!("  ⚠ _lists.json เสียหาย"); return };
     let Ok(c) = pool.get().await else { return };
@@ -63,6 +74,45 @@ pub async fn seed(pool: &deadpool_postgres::Pool, docs_root: &std::path::Path) {
     }
 }
 
+/// แผนกทั้งหมด (รหัส, ชื่อ) ตามลำดับ
+pub async fn dept_list(c: &impl deadpool_postgres::GenericClient) -> Vec<(String, String)> {
+    let rows = c.query("SELECT code,name FROM departments ORDER BY sort, code", &[]).await.unwrap_or_default();
+    if rows.is_empty() { return DEPTS.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(); }
+    rows.iter().map(|r| (r.get(0), r.get(1))).collect()
+}
+
+/// GET /api/departments — รายการแผนก [{code,name}]
+pub async fn departments(State(st): State<S>) -> Response {
+    let Ok(c) = st.db.get().await else { return db_err() };
+    let list: Vec<Value> = dept_list(&c).await.into_iter().map(|(code, name)| json!({ "code": code, "name": name })).collect();
+    Json(json!({ "items": list })).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct DeptReq { code: String, name: String }
+
+/// POST /api/departments — ผู้ดูแลระบบเพิ่มแผนกใหม่ หรือเปลี่ยนชื่อแผนกที่มีอยู่ (รหัสเปลี่ยนไม่ได้ เพราะเอกสาร/ผู้ใช้อ้างรหัส)
+pub async fn department_save(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<DeptReq>) -> Response {
+    if !eform::is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "เพิ่ม/แก้แผนกได้เฉพาะผู้ดูแลระบบ"); }
+    let code = b.code.trim().to_uppercase();
+    if code.is_empty() || code.len() > 10 || !code.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) {
+        return err(StatusCode::BAD_REQUEST, "รหัสแผนกต้องเป็นอักษรอังกฤษ/ตัวเลข ไม่เกิน 10 ตัว เช่น IT, ACC");
+    }
+    let name = b.name.split_whitespace().collect::<Vec<_>>().join(" ");
+    if name.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณากรอกชื่อแผนก"); }
+    if name.chars().count() > 80 { return err(StatusCode::BAD_REQUEST, "ชื่อแผนกยาวเกินไป (ไม่เกิน 80 ตัวอักษร)"); }
+    let Ok(c) = st.db.get().await else { return db_err() };
+    let old: Option<String> = c.query_opt("SELECT name FROM departments WHERE code=$1", &[&code]).await.ok().flatten().map(|r| r.get(0));
+    let res = match &old {
+        Some(_) => c.execute("UPDATE departments SET name=$2 WHERE code=$1", &[&code, &name]).await,
+        None => c.execute("INSERT INTO departments(code,name,sort,created_at) VALUES($1,$2,(SELECT COALESCE(MAX(sort),0)+1 FROM departments),$3)", &[&code, &name, &now_iso()]).await,
+    };
+    if let Err(e) = res { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไม่สำเร็จ: {e}")); }
+    let (act, detail) = match old { Some(o) => ("dept_rename", format!("{code}: {o} → {name}")), None => ("dept_add", format!("{code} {name}")) };
+    let _ = eform::audit(&c, &u, act, "department", &code, &detail).await;
+    departments(State(st)).await
+}
+
 async fn custom_items(c: &impl deadpool_postgres::GenericClient, key: &str) -> Vec<String> {
     c.query("SELECT item FROM form_list_items WHERE list_key=$1 ORDER BY sort, item", &[&key.to_string()]).await
         .map(|rs| rs.iter().map(|r| r.get(0)).collect()).unwrap_or_default()
@@ -71,13 +121,13 @@ async fn custom_items(c: &impl deadpool_postgres::GenericClient, key: &str) -> V
 /// ตัวเลือกของแหล่งข้อมูลหนึ่ง: [{value,label,…ข้อมูลเสริม}] — value = ข้อความที่พิมพ์ลงแบบฟอร์ม
 pub async fn items_of(st: &S, c: &impl deadpool_postgres::GenericClient, source: &str) -> Result<Vec<Value>, String> {
     Ok(match source {
-        "dept" => DEPTS.iter().map(|(code, name)| item(name, json!({ "code": code }))).collect(),
-        "employee" => c.query("SELECT emp_code,name_th,position,dept FROM employees WHERE status='active' ORDER BY name_th", &[]).await.map_err(|e| e.to_string())?
+        "dept" => dept_list(c).await.iter().map(|(code, name)| item(name, json!({ "code": code }))).collect(),
+        "employee" => { let depts = dept_list(c).await; c.query("SELECT emp_code,name_th,position,dept FROM employees WHERE status='active' ORDER BY name_th", &[]).await.map_err(|e| e.to_string())?
             .iter().map(|r| {
                 let dept: String = r.get(3);
-                let dname = DEPTS.iter().find(|(k, _)| *k == dept).map(|(_, n)| n.to_string()).unwrap_or(dept.clone());
+                let dname = depts.iter().find(|(k, _)| *k == dept).map(|(_, n)| n.clone()).unwrap_or(dept.clone());
                 item(&r.get::<_, String>(1), json!({ "code": r.get::<_, String>(0), "position": r.get::<_, String>(2), "dept": dname, "label": format!("{} · {}", r.get::<_, String>(1), r.get::<_, String>(0)) }))
-            }).collect(),
+            }).collect() },
         "supplier" => c.query("SELECT code,name,vendor_code FROM suppliers WHERE status<>'blocked' ORDER BY name", &[]).await.map_err(|e| e.to_string())?
             .iter().map(|r| item(&r.get::<_, String>(1), json!({ "code": r.get::<_, String>(0), "vendorCode": r.get::<_, String>(2) }))).collect(),
         "equipment" => c.query("SELECT code,name,serial_no,maker,location,range_text,accuracy FROM equipment WHERE status<>'retired' ORDER BY code", &[]).await.map_err(|e| e.to_string())?

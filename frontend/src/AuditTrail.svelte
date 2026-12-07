@@ -56,7 +56,7 @@
     training_record: 'บันทึกการฝึกอบรม', training_req: 'กำหนดความต้องการฝึกอบรม', training_req_off: 'ยกเลิกความต้องการฝึกอบรม', training_req_edit: 'แก้ความต้องการฝึกอบรม',
     readiness_run: 'บันทึกผลความพร้อม', overview_save: 'แก้ไฟล์ภาพรวม', overview_add: 'เพิ่มไฟล์ภาพรวม', overview_remove: 'ลบไฟล์ภาพรวม', overview_rename: 'เปลี่ยนชื่อไฟล์ภาพรวม', overview_upload: 'อัปโหลดไฟล์ภาพรวม',
     store_add: 'เพิ่มไฟล์ในคลัง', store_remove: 'ลบไฟล์ในคลัง', store_rename: 'เปลี่ยนชื่อไฟล์ในคลัง',
-    employee_save: 'แก้ไขผู้ใช้/สิทธิ์', doc_scope: 'แก้สิทธิ์เห็นเอกสาร', pin_change: 'เปลี่ยน PIN', name_change: 'เปลี่ยนชื่อผู้ใช้', signature: 'ตั้ง/ลบลายเซ็น', signature_use: 'ใช้ลายเซ็นใส่เอกสาร', notify_settings: 'ตั้งค่าการแจ้งเตือน', menu_vis: 'ตั้งค่าเมนู',
+    employee_save: 'แก้ไขผู้ใช้/สิทธิ์', doc_scope: 'แก้สิทธิ์เห็นเอกสาร', pin_change: 'เปลี่ยน PIN', name_change: 'เปลี่ยนชื่อผู้ใช้', dept_add: 'เพิ่มแผนก', dept_rename: 'เปลี่ยนชื่อแผนก', signature: 'ตั้ง/ลบลายเซ็น', signature_use: 'ใช้ลายเซ็นใส่เอกสาร', notify_settings: 'ตั้งค่าการแจ้งเตือน', menu_vis: 'ตั้งค่าเมนู',
     links_save: 'แก้ลิงก์ภายนอก', mcp_connect: 'เชื่อมต่อผู้ช่วยภายนอก', mcp_revoke: 'ยกเลิกการเชื่อมต่อภายนอก',
   }
   const labelOf = (r) => LABEL[r.action] || r.action

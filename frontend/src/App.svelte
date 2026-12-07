@@ -38,7 +38,7 @@
   import DocViewer from './DocViewer.svelte'
   import FilePreview from './FilePreview.svelte'
   import Icon from './Icon.svelte'
-  import { MODULE_FORMS, deptsOf, deptLabel, DEPTS, DEPTNAME } from './lib/const.js'
+  import { MODULE_FORMS, deptsOf, deptLabel, DEPTS, DEPTNAME, setDepts } from './lib/const.js'
   import { visibleDepts } from './lib/deptFiles.js'
 
   const TABS = ['home', 'dash', 'stat', 'recs', 'ov', 'proc', 'reg', 'dcr', 'rev', 'act', 'mr', 'audit', 'forms', 'store', 'users', 'trail', 'ia', 'ack', 'tm', 'kpi', 'risk', 'cal', 'sup', 'qc']
@@ -180,7 +180,7 @@
   async function loadAll() {
     loadErr = ''
     try {
-      await Promise.all([loadDocs(), api.overview().then((o) => (overview = o))])
+      await Promise.all([loadDocs(), api.overview().then((o) => (overview = o)), api.departments().then((r) => setDepts(r.items)).catch(() => {})])
       api.aiStatus().then((a) => (aiEnabled = !!a?.enabled)).catch(() => {})
       api.links().then((l) => (links = l?.items || [])).catch(() => {})
       loadStore()

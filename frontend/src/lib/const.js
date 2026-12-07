@@ -4,6 +4,12 @@ export const DEPTNAME = {
   PU: 'PU จัดซื้อ', HR: 'HR ทรัพยากรมนุษย์', PD: 'PD ผลิต', QC: 'QC ควบคุมคุณภาพ',
   MN: 'MN ซ่อมบำรุง', WH: 'WH คลังสินค้า',
 }
+/** แผนกจากระบบ (ตาราง departments) — แก้ DEPTS/DEPTNAME ในที่เดิม เพื่อให้ทุกหน้าที่ import ไว้เห็นแผนกใหม่ */
+export function setDepts(items) {
+  if (!Array.isArray(items) || !items.length) return
+  DEPTS.splice(0, DEPTS.length, ...items.map((d) => d.code))
+  for (const d of items) DEPTNAME[d.code] = d.name
+}
 export const TYPE_ORDER = [
   ['QM', 'คู่มือคุณภาพ (QM)'], ['QP', 'ระเบียบปฏิบัติ (QP)'],
   ['WI', 'วิธีปฏิบัติงาน (WI)'], ['FM', 'แบบฟอร์ม (FM)'],

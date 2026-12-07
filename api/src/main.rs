@@ -950,6 +950,7 @@ async fn main() {
         .route("/api/forms/records/:id/original/status", get(formprint::record_original_status))
         .route("/api/forms/lookup", get(formlists::lookup))
         .route("/api/forms/lists", get(formlists::lists))
+        .route("/api/departments", get(formlists::departments).post(formlists::department_save))
         .route("/api/forms/lists/:key", axum::routing::put(formlists::save))
         .route("/api/forms/templates/:code/preview", get(formprint::template_preview))
         .route("/api/forms/templates/:code", get(formprint::template_status))
