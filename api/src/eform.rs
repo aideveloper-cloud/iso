@@ -1467,7 +1467,14 @@ pub async fn record_import(State(st): State<S>, Extension(u): Extension<AuthUser
     let code = b.formCode.trim().to_string();
     if !is_admin(&u.role) && form_dept(&code) != u.dept { return err(StatusCode::FORBIDDEN, &format!("เพิ่มเอกสารได้เฉพาะแผนก {} (เจ้าของแบบฟอร์ม)", form_dept(&code))); }
     let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
-    let schema = match load_schema(&c, &code).await { Ok(s) => s, Err(e) => return err(StatusCode::BAD_REQUEST, &e) };
+    // แบบฟอร์มที่ยังไม่มีแบบกรอกออนไลน์ (schema) ก็แนบไฟล์ที่กรอกนอกระบบได้ — ใช้ Rev. จากทะเบียนเอกสาร
+    let rev = match load_schema(&c, &code).await {
+        Ok(s) => s["form_rev"].as_str().unwrap_or("").to_string(),
+        Err(_) => match st.manifest.iter().find(|d| d["code"].as_str() == Some(code.as_str())) {
+            Some(d) => d["rev"].as_str().unwrap_or("").to_string(),
+            None => return err(StatusCode::BAD_REQUEST, &format!("ไม่พบแบบฟอร์ม {code} ในทะเบียน")),
+        },
+    };
     let bytes = match B64.decode(b.data.trim()) { Ok(v) if !v.is_empty() => v, _ => return err(StatusCode::BAD_REQUEST, "ไฟล์ไม่ถูกต้อง") };
     if bytes.len() > 25 * 1024 * 1024 { return err(StatusCode::BAD_REQUEST, "ไฟล์ใหญ่เกิน 25MB"); }
     let name = b.filename.chars().filter(|c| *c != '/' && *c != '\\' && !c.is_control()).take(120).collect::<String>();
@@ -1477,7 +1484,6 @@ pub async fn record_import(State(st): State<S>, Extension(u): Extension<AuthUser
     }
     let title = b.title.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(String::from)
         .unwrap_or_else(|| name.rsplit_once('.').map(|x| x.0).unwrap_or(&name).trim().to_string());
-    let rev = schema["form_rev"].as_str().unwrap_or("").to_string();
     let year = be_year_now();
     let key = format!("{code}#S");
     let seq: i64 = match c.query_one("INSERT INTO form_seq(form_code,year_be,last_seq) VALUES($1,$2,1) ON CONFLICT(form_code,year_be) DO UPDATE SET last_seq=form_seq.last_seq+1 RETURNING last_seq", &[&key, &year]).await {
