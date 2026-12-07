@@ -259,7 +259,7 @@
   {/if}
   {#if sigMsg}<div class="oo-sig"><Icon name="pen-line" size={15} /><span>{sigMsg}</span>{#if sigImg}<a class="mbtn gh" href={sigImg} download="ลายเซ็น-{sigName}.png">ดาวน์โหลดรูป</a>{/if}<button class="ibtn" aria-label="ปิด" on:click={() => { sigMsg = ''; sigImg = '' }}><Icon name="x" size={14} /></button></div>{/if}
   {#if sigOpen}<SignPad title="ใส่ลายเซ็นลงเอกสาร" subtitle="เลือกลายเซ็น → ระบบคัดลอกรูปให้ → คลิกตำแหน่งในเอกสาร แล้วกด Ctrl+V (Mac: ⌘V)"
-    confirmLabel={sigReady ? 'ใส่ลายเซ็น' : 'คัดลอกลายเซ็น'} onConfirm={onSig} on:close={() => (sigOpen = false)} />{/if}
+    confirmLabel={sigReady ? 'ใส่ลายเซ็น' : 'คัดลอกลายเซ็น'} onConfirm={onSig} withPending on:close={() => (sigOpen = false)} />{/if}
   {#if err}<div class="merr"><span>{err}</span>{#if state === 'error'}<button class="retry" on:click={open}>ลองใหม่</button>{/if}</div>{/if}
 
   {#if state === 'loading'}

@@ -202,6 +202,8 @@ export const api = {
   // ลายเซ็นที่เลือกใช้ได้ (ผู้ดูแล/ผู้อนุมัติ = ทุกคนที่มีลายเซ็น · ทั่วไป = ของตนเอง) และขอรูปเพื่อใส่เอกสาร (บันทึก audit)
   signatures: () => send('/api/signatures').then((r) => r.json()),
   signatureUse: (code, pin, target) => postJson('/api/signatures/use', { code, pin, target }),
+  signatureUpload: (b) => postJson('/api/signatures/upload', b),
+  signaturePendingDelete: (code, pin) => postJson('/api/signatures/pending/delete', { code, pin }),
   employees: (q, dept, all) => {
     const p = new URLSearchParams()
     if (q) p.set('q', q)

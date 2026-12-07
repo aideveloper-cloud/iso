@@ -1020,6 +1020,8 @@ async fn main() {
         .route("/api/auth/signature", get(eform::signature_get).put(eform::signature_save))
         .route("/api/signatures", get(eform::signatures_list))
         .route("/api/signatures/use", axum::routing::post(eform::signature_use))
+        .route("/api/signatures/upload", axum::routing::post(eform::signature_upload))
+        .route("/api/signatures/pending/delete", axum::routing::post(eform::signature_pending_delete))
         .route("/api/employees", get(eform::employees_list).post(eform::employees_save))
         .route("/api/employees/:code/doc-scope", put(eform::employee_doc_scope_save))
         .route("/api/employees/:code/signature", get(eform::emp_signature_get).put(eform::emp_signature_save))

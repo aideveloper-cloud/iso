@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS signature_pending(
   image TEXT NOT NULL,
   source TEXT NOT NULL DEFAULT '',
   added_at TEXT NOT NULL);
+ALTER TABLE IF EXISTS signature_pending ADD COLUMN IF NOT EXISTS label TEXT NOT NULL DEFAULT '';
 -- สิทธิ์เห็นเอกสารที่ผู้ดูแลกำหนดรายคน (JSON คีย์ แผนก:ประเภท เช่น QC:WI -> true=เห็น, false=ไม่เห็น) ไม่มีคีย์ = ตามรายชื่อแจกจ่าย/แผนกเดิม
 ALTER TABLE IF EXISTS employees ADD COLUMN IF NOT EXISTS doc_scope TEXT NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS sessions(
@@ -449,7 +450,79 @@ pub async fn signatures_list(State(st): State<S>, Extension(u): Extension<AuthUs
         let code: String = r.get(0);
         json!({ "code": code, "name": r.get::<_, String>(1), "position": r.get::<_, String>(2), "dept": r.get::<_, String>(3), "image": r.get::<_, String>(4), "mine": code == u.emp_code })
     }).collect();
-    Json(json!({ "canPickOthers": others, "people": people, "mySignature": signature_of(&c, &u.emp_code).await })).into_response()
+    // ลายเซ็นของคนที่ยังไม่มีบัญชี (ใช้ใส่ในตัวแก้ไขเอกสารได้) + รายชื่อผู้ใช้ที่ยังไม่มีลายเซ็น (ให้อัปโหลดแทนได้)
+    let (pending, no_sig): (Vec<Value>, Vec<Value>) = if others {
+        let p = c.query("SELECT first_name,label,image FROM signature_pending ORDER BY first_name", &[]).await.unwrap_or_default().iter().map(|r| {
+            let f: String = r.get(0); let l: String = r.get(1);
+            json!({ "code": format!("p:{f}"), "name": if l.trim().is_empty() { f.clone() } else { l }, "image": r.get::<_, String>(2), "pending": true })
+        }).collect();
+        let n = c.query("SELECT emp_code,name_th FROM employees WHERE signature='' AND status='active' ORDER BY name_th", &[]).await.unwrap_or_default().iter()
+            .map(|r| json!({ "code": r.get::<_, String>(0), "name": r.get::<_, String>(1) })).collect();
+        (p, n)
+    } else { (vec![], vec![]) };
+    Json(json!({ "canPickOthers": others, "canUpload": others, "people": people, "pending": pending, "noSignature": no_sig, "canRemovePending": is_admin(&u.role), "mySignature": signature_of(&c, &u.emp_code).await })).into_response()
+}
+
+#[derive(Deserialize)]
+#[allow(non_snake_case)]
+pub struct SigUploadReq { empCode: Option<String>, name: Option<String>, image: String, pin: String }
+
+/// POST /api/signatures/upload — ผู้ดูแล/ผู้อนุมัติอัปโหลดลายเซ็นให้คนที่ยังไม่มี (PIN ของผู้อัปโหลด)
+///   empCode = ผู้ใช้ที่ยังไม่มีลายเซ็น · name = คนที่ยังไม่มีบัญชี (เก็บไว้ ใช้ในตัวแก้ไขเอกสารได้ทันที และผูกกับบัญชีอัตโนมัติเมื่อสร้างบัญชี)
+///   เปลี่ยนลายเซ็นที่มีอยู่แล้วของผู้ใช้ ต้องทำที่ ผู้ใช้และสิทธิ์ (ผู้ดูแลระบบ) หรือเจ้าของเองที่ บัญชีของฉัน
+pub async fn signature_upload(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<SigUploadReq>) -> Response {
+    if !can_sign_for_others(&u.role) { return err(StatusCode::FORBIDDEN, "อัปโหลดลายเซ็นให้ผู้อื่นได้เฉพาะผู้ดูแลระบบ/ผู้อนุมัติ"); }
+    let img = b.image.trim().to_string();
+    if img.is_empty() { return err(StatusCode::BAD_REQUEST, "อัปโหลดรูปหรือเซ็นในกรอบก่อน"); }
+    if let Err(e) = check_signature(&img) { return err(StatusCode::BAD_REQUEST, e); }
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    let code = b.empCode.unwrap_or_default().trim().to_string();
+    let name = b.name.unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ");
+    // ชื่อที่พิมพ์ตรงกับผู้ใช้ที่ยังใช้งานคนเดียว → ใส่ให้บัญชีนั้นเลย
+    let code = if code.is_empty() && !name.is_empty() {
+        let key = name_key(&name);
+        let hits: Vec<String> = c.query("SELECT emp_code,name_th FROM employees WHERE status='active'", &[]).await.unwrap_or_default().iter()
+            .filter(|r| name_key(&r.get::<_, String>(1)) == key).map(|r| r.get(0)).collect();
+        if hits.len() == 1 { hits[0].clone() } else { code }
+    } else { code };
+    if !code.is_empty() {
+        let row = c.query_opt("SELECT name_th,signature FROM employees WHERE emp_code=$1 AND status='active'", &[&code]).await.ok().flatten();
+        let Some(row) = row else { return err(StatusCode::BAD_REQUEST, "ไม่พบผู้ใช้ที่เลือก") };
+        let (ename, cur): (String, String) = (row.get(0), row.get(1));
+        if !cur.is_empty() { return err(StatusCode::CONFLICT, &format!("{ename} มีลายเซ็นในระบบแล้ว — เปลี่ยนได้ที่ ผู้ใช้และสิทธิ์ หรือเจ้าของเปลี่ยนเองที่ บัญชีของฉัน")); }
+        if let Err(r) = verify_pin(&st, &c, &u, &b.pin).await { return r; }
+        if c.execute("UPDATE employees SET signature=$2 WHERE emp_code=$1 AND signature=''", &[&code, &img]).await.unwrap_or(0) != 1 {
+            return err(StatusCode::INTERNAL_SERVER_ERROR, "บันทึกลายเซ็นไม่ได้");
+        }
+        let _ = audit(&c, &u, "signature", "employee", &code, &format!("อัปโหลดลายเซ็นให้ {ename} (จากหน้าต่างเลือกลายเซ็น)")).await;
+        return Json(json!({ "ok": true, "code": code, "name": ename, "pending": false })).into_response();
+    }
+    let key = first_name(&name);
+    if key.chars().count() < 2 || name.chars().count() > 100 { return err(StatusCode::BAD_REQUEST, "เลือกผู้ใช้ หรือพิมพ์ชื่อ-นามสกุลของเจ้าของลายเซ็น"); }
+    if let Err(r) = verify_pin(&st, &c, &u, &b.pin).await { return r; }
+    let replaced = c.query_opt("SELECT label FROM signature_pending WHERE first_name=$1", &[&key]).await.ok().flatten().is_some();
+    if c.execute(
+        "INSERT INTO signature_pending(first_name,image,source,added_at,label) VALUES($1,$2,$3,$4,$5) ON CONFLICT(first_name) DO UPDATE SET image=EXCLUDED.image,source=EXCLUDED.source,added_at=EXCLUDED.added_at,label=EXCLUDED.label",
+        &[&key, &img, &format!("อัปโหลดโดย {}", u.name), &now_iso(), &name],
+    ).await.is_err() { return err(StatusCode::INTERNAL_SERVER_ERROR, "บันทึกลายเซ็นไม่ได้"); }
+    let _ = audit(&c, &u, "signature_pending_add", "signature_pending", &key, &format!("{}ลายเซ็นของ {name} (ยังไม่มีบัญชี)", if replaced { "แทนที่" } else { "อัปโหลด" })).await;
+    let applied = apply_pending_signatures(&c).await;
+    Json(json!({ "ok": true, "code": format!("p:{key}"), "name": name, "pending": applied == 0, "replaced": replaced })).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct SigPendDelReq { code: String, pin: String }
+
+/// POST /api/signatures/pending/delete — ผู้ดูแลระบบลบลายเซ็นของคนที่ยังไม่มีบัญชี (เช่น อัปโหลดผิดคน)
+pub async fn signature_pending_delete(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<SigPendDelReq>) -> Response {
+    if !is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "เฉพาะผู้ดูแลระบบ"); }
+    let key = b.code.strip_prefix("p:").unwrap_or(&b.code).to_string();
+    let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    if let Err(r) = verify_pin(&st, &c, &u, &b.pin).await { return r; }
+    let label: Option<String> = c.query_opt("DELETE FROM signature_pending WHERE first_name=$1 RETURNING label", &[&key]).await.ok().flatten().map(|r| r.get(0));
+    let Some(label) = label else { return err(StatusCode::NOT_FOUND, "ไม่พบลายเซ็นนี้") };
+    let _ = audit(&c, &u, "signature_pending_delete", "signature_pending", &key, &format!("ลบลายเซ็นของ {} (ยังไม่มีบัญชี)", if label.is_empty() { &key } else { &label })).await;
+    Json(json!({ "ok": true })).into_response()
 }
 
 #[derive(Deserialize)]
@@ -460,6 +533,17 @@ pub struct SigUseReq { code: String, pin: Option<String>, target: Option<String>
 pub async fn signature_use(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<SigUseReq>) -> Response {
     let Ok(c) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
     let target = b.target.unwrap_or_default().chars().take(120).collect::<String>();
+    // ลายเซ็นของคนที่ยังไม่มีบัญชี (p:<ชื่อจริง>) — ใช้ได้เฉพาะผู้มีสิทธิ์ใช้ลายเซ็นผู้อื่น + PIN
+    if let Some(key) = b.code.strip_prefix("p:") {
+        if !can_sign_for_others(&u.role) { return err(StatusCode::FORBIDDEN, "ใช้ได้เฉพาะลายเซ็นของตนเอง"); }
+        let row = c.query_opt("SELECT label,image FROM signature_pending WHERE first_name=$1", &[&key]).await.ok().flatten();
+        let Some(row) = row else { return err(StatusCode::BAD_REQUEST, "ไม่พบลายเซ็นที่เลือก") };
+        let (label, image): (String, String) = (row.get(0), row.get(1));
+        if let Err(r) = verify_pin(&st, &c, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
+        let name = if label.trim().is_empty() { key.to_string() } else { label };
+        let _ = audit(&c, &u, "signature_use", "signature_pending", key, &format!("ใช้ลายเซ็นของ {name} (ยังไม่มีบัญชี) · {target}")).await;
+        return Json(json!({ "code": b.code, "name": name, "position": "", "image": image })).into_response();
+    }
     let (code, name, position, image) = match resolve_signer(&st, &c, &u, Some(&b.code), b.pin.as_deref().unwrap_or("")).await {
         Err(r) => return r,
         Ok(Some(s)) => (s.code, s.name, s.position, s.image),
