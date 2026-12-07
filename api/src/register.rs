@@ -31,6 +31,14 @@ CREATE TABLE IF NOT EXISTS doc_registry(
   added_name TEXT NOT NULL,
   added_at TEXT NOT NULL,
   removed_at TEXT NOT NULL DEFAULT '');
+-- เอกสารที่ผู้ดูแลระบบลบออกจากทะเบียน (ไฟล์/เวอร์ชัน/ประวัติยังเก็บไว้ — ลบแถวนี้แล้วเริ่มระบบใหม่ = กู้คืน)
+CREATE TABLE IF NOT EXISTS doc_deleted(
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL DEFAULT '',
+  by_code TEXT NOT NULL DEFAULT '',
+  by_name TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL);
 ";
 
 /// ค่าที่อ่านได้ตลอดโดยไม่ต้องล็อก และเปลี่ยนทั้งก้อนได้ระหว่างระบบทำงาน
@@ -68,15 +76,19 @@ const COLS: &str = "code,name,type,dept,dept_name,rev,eff,file,path,ext,added_by
 /// ตอนเริ่มระบบ: ต่อเอกสารที่ขึ้นทะเบียนจากหน้าเว็บเข้ากับ manifest.json
 pub async fn load(st: &S) {
     let Ok(c) = st.db.get().await else { return };
-    let Ok(rows) = c.query(&format!("SELECT {COLS} FROM doc_registry WHERE removed_at='' ORDER BY added_at"), &[]).await else { return };
-    if rows.is_empty() { return; }
+    let rows = c.query(&format!("SELECT {COLS} FROM doc_registry WHERE removed_at='' ORDER BY added_at"), &[]).await.unwrap_or_default();
+    let deleted: std::collections::HashSet<String> = c.query("SELECT code FROM doc_deleted", &[]).await.unwrap_or_default()
+        .iter().map(|r| r.get(0)).collect();
+    if rows.is_empty() && deleted.is_empty() { return; }
     let mut m: Vec<Value> = st.manifest.clone();
     for r in &rows {
         let d = row_doc(r);
         if !st.by_code.contains_key(d["code"].as_str().unwrap_or("")) { m.push(d); }
     }
+    m.retain(|d| !deleted.contains(d["code"].as_str().unwrap_or("")));
     publish(st, m);
-    println!("  📒 เอกสารที่ขึ้นทะเบียนจากหน้าเว็บ {} ฉบับ", rows.len());
+    if !rows.is_empty() { println!("  📒 เอกสารที่ขึ้นทะเบียนจากหน้าเว็บ {} ฉบับ", rows.len()); }
+    if !deleted.is_empty() { println!("  🗑  เอกสารที่ผู้ดูแลลบออกจากทะเบียน {} ฉบับ", deleted.len()); }
 }
 
 /// รหัสเอกสาร: ตัวอักษรอังกฤษ/ตัวเลข คั่นด้วย - อย่างน้อย 2 ส่วน เช่น SD-HR-002, WI-PD-010
@@ -192,6 +204,34 @@ pub async fn remove(Path(code): Path<String>, State(st): State<S>, Extension(u):
     let m: Vec<Value> = st.manifest.iter().filter(|d| d["code"].as_str() != Some(code.as_str())).cloned().collect();
     publish(&st, m);
     let _ = eform::audit(&client, &u, "doc_unregister", "document", &code, &reason).await;
+    crate::aichat::reindex_soon(&st);
+    Json(json!({ "ok": true })).into_response()
+}
+
+/// POST /api/docs/:code/delete — ผู้ดูแลระบบลบเอกสารออกจากทะเบียน (ทุกฉบับ ทุกประเภท) · ต้องใส่ PIN และเหตุผล
+///   ไม่ลบไฟล์ เวอร์ชัน และประวัติ (ตรวจย้อนหลังได้ · กู้คืนได้) · มีคำขอแก้ไขค้างอยู่ต้องยกเลิกคำขอก่อน
+pub async fn delete(Path(code): Path<String>, State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<RemoveReq>) -> Response {
+    if !eform::is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "ลบเอกสารได้เฉพาะผู้ดูแลระบบ"); }
+    let reason = b.reason.unwrap_or_default().trim().to_string();
+    if reason.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุเหตุผล"); }
+    let Ok(client) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
+    let _guard = WRITE.lock().await;
+    let Some(doc) = st.by_code.get(&code).cloned() else { return err(StatusCode::NOT_FOUND, "ไม่พบเอกสารในทะเบียน") };
+    if let Ok(Some(r)) = client.query_opt("SELECT ref_no FROM doc_changes WHERE doc_code=$1 AND status IN ('review','approve','returned')", &[&code]).await {
+        return err(StatusCode::CONFLICT, &format!("มีคำขอแก้ไข {} ค้างอยู่ — ยกเลิกคำขอก่อนจึงลบเอกสารได้", r.get::<_, String>(0)));
+    }
+    let name = doc["name"].as_str().unwrap_or("").to_string();
+    let now = now_iso();
+    if let Err(e) = client.execute(
+        "INSERT INTO doc_deleted(code,name,reason,by_code,by_name,at) VALUES($1,$2,$3,$4,$5,$6)
+         ON CONFLICT(code) DO UPDATE SET name=$2,reason=$3,by_code=$4,by_name=$5,at=$6",
+        &[&code, &name, &reason, &u.emp_code, &u.name, &now],
+    ).await { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไม่สำเร็จ: {e}")); }
+    let _ = client.execute("UPDATE doc_registry SET removed_at=$2 WHERE code=$1 AND removed_at=''", &[&code, &now]).await;
+    let m: Vec<Value> = st.manifest.iter().filter(|d| d["code"].as_str() != Some(code.as_str())).cloned().collect();
+    publish(&st, m);
+    let _ = eform::audit(&client, &u, "doc_delete", "document", &code, &format!("{name} · {reason}")).await;
     crate::aichat::reindex_soon(&st);
     Json(json!({ "ok": true })).into_response()
 }

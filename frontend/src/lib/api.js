@@ -101,6 +101,7 @@ export const api = {
   aiApply: (reviewId, ids) => postJson(`/api/ai/reviews/${reviewId}/apply`, { ids }),
   verify: (token) => fetch('/api/public/verify/' + encodeURIComponent(token)).then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) })),
   docRegister: (payload) => postJson('/api/docs/register', payload),
+  docDelete: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/delete`, { reason, pin }),
   docUnregister: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/unregister`, { reason, pin }),
   docObsolete: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/obsolete`, { reason, pin }),
   docReinstate: (code, reason, pin) => postJson(`/api/docs/${encodeURIComponent(code)}/reinstate`, { reason, pin }),

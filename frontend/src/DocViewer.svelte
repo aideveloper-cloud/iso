@@ -73,6 +73,7 @@
   $: forApproval = instant ? '' : 'เพื่อขออนุมัติ'
   // เอกสารที่ขึ้นทะเบียนจากหน้าเว็บแล้วยังไม่เคยออกฉบับใหม่ ถอนออกได้ (กรณีขึ้นทะเบียนผิด)
   $: canUnregister = doc.added && isDcc && (meta?.versions?.length || 0) <= 1 && !openChange
+  $: canDelete = me?.role === 'admin' && !openChange // ผู้ดูแลระบบลบเอกสารออกจากทะเบียนได้ทุกฉบับ (ไฟล์/ประวัติยังเก็บไว้)
   $: canDownload = (v) => isDcc || (v === latestVer && !obsolete)
   $: canIssueCopy = isDcc && isLatest && !obsolete && !!content
   const DL_TITLE = 'ไฟล์ที่ดาวน์โหลดถูกบันทึกเป็นสำเนาของคุณ — เมื่อออกฉบับใหม่ ระบบจะแจ้งให้ลบไฟล์เก่า'
@@ -147,8 +148,8 @@
 
   async function onStatusAct(e) {
     const { comment, pin, fail } = e.detail
-    if (statusAct === 'unregister') {
-      const r = await api.docUnregister(doc.code, comment, pin)
+    if (statusAct === 'unregister' || statusAct === 'delete') {
+      const r = statusAct === 'delete' ? await api.docDelete(doc.code, comment, pin) : await api.docUnregister(doc.code, comment, pin)
       if (!r.ok) { fail(r.body.error || 'บันทึกไม่สำเร็จ'); return }
       statusAct = null
       dispatch('saved')
@@ -381,6 +382,9 @@
             {:else if canObsolete}
               <button class="mbtn gh inline-flex items-center gap-1.5" on:click={() => (statusAct = 'obsolete')}><Icon name="x" size={14} /> ยกเลิกใช้เอกสาร</button>
             {/if}
+            {#if canDelete}
+              <button class="mbtn gh inline-flex items-center gap-1.5" style="color:#B42318" title="ผู้ดูแลระบบ: ลบเอกสารออกจากทะเบียน (ไฟล์และประวัติยังเก็บไว้ กู้คืนได้)" on:click={() => (statusAct = 'delete')}><Icon name="trash-2" size={14} /> ลบเอกสาร</button>
+            {/if}
             {#if content && canDownload(ver)}<a class="mbtn gh inline-flex items-center gap-1.5" href={fileUrl(doc.code, ver, true)} download title={DL_TITLE}><Icon name="download" size={14} /> ดาวน์โหลดเอกสาร</a>{/if}
             {#if doc.type === 'FM'}
               <button class="mbtn accent inline-flex items-center gap-1.5" on:click={() => dispatch('eform', { code: doc.code, mode: 'new' })}><Icon name="plus" size={14} /> {MODULE_FORMS[doc.code] ? `บันทึกในเมนู ${MODULE_FORMS[doc.code][1]}` : 'กรอกแบบฟอร์มใหม่'}</button>
@@ -566,12 +570,12 @@
 
     {#if statusAct}
       <DecisionDialog
-        title={statusAct === 'unregister' ? 'ถอนเอกสารจากทะเบียน (ขึ้นทะเบียนผิด)' : statusAct === 'obsolete' ? 'ประกาศยกเลิกใช้เอกสาร' : 'นำเอกสารกลับมาใช้'}
+        title={statusAct === 'delete' ? 'ลบเอกสารออกจากทะเบียน' : statusAct === 'unregister' ? 'ถอนเอกสารจากทะเบียน (ขึ้นทะเบียนผิด)' : statusAct === 'obsolete' ? 'ประกาศยกเลิกใช้เอกสาร' : 'นำเอกสารกลับมาใช้'}
         message="{doc.code} · {doc.name} · {meta?.rev || doc.rev}"
         {me}
-        commentLabel={statusAct === 'unregister' ? 'เหตุผล เช่น ใส่รหัสผิด / แนบไฟล์ผิด' : statusAct === 'obsolete' ? 'เหตุผลการยกเลิกใช้' : 'เหตุผลการนำกลับมาใช้'}
+        commentLabel={statusAct === 'delete' ? 'เหตุผลที่ลบ (เอกสารจะหายจากทะเบียนและทุกหน้า — ไฟล์และประวัติยังเก็บไว้)' : statusAct === 'unregister' ? 'เหตุผล เช่น ใส่รหัสผิด / แนบไฟล์ผิด' : statusAct === 'obsolete' ? 'เหตุผลการยกเลิกใช้' : 'เหตุผลการนำกลับมาใช้'}
         commentRequired
-        confirmLabel={statusAct === 'unregister' ? 'ถอนจากทะเบียน' : statusAct === 'obsolete' ? 'ยกเลิกใช้' : 'นำกลับมาใช้'}
+        confirmLabel={statusAct === 'delete' ? 'ลบเอกสาร' : statusAct === 'unregister' ? 'ถอนจากทะเบียน' : statusAct === 'obsolete' ? 'ยกเลิกใช้' : 'นำกลับมาใช้'}
         danger={statusAct !== 'reinstate'}
         on:confirm={onStatusAct}
         on:cancel={() => (statusAct = null)}

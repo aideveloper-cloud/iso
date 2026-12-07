@@ -38,7 +38,7 @@
     login: 'เข้าสู่ระบบ', ai_change: 'แก้ไขผ่านผู้ช่วย AI', ai_change_failed: 'สั่งผ่านผู้ช่วย AI (ไม่สำเร็จ)', ai_apply: 'ใช้ข้อแนะนำ AI', ai_decide: 'ตัดสินข้อแนะนำ AI', ai_review: 'ให้ AI ตรวจทาน',
     dcr_submit: 'ส่ง DCR', dcr_resubmit: 'ส่ง DCR ใหม่', dcr_review_pass: 'ตรวจสอบ DCR ผ่าน', dcr_review_return: 'ตีกลับ DCR (ตรวจสอบ)', dcr_approve_pass: 'อนุมัติ DCR', dcr_approve_return: 'ตีกลับ DCR (อนุมัติ)',
     dcr_cancel: 'ยกเลิก DCR', dcr_self_approve: 'อนุมัติ DCR (ผู้อนุมัติจัดทำเอง)',
-    doc_obsolete: 'ยกเลิกใช้เอกสาร', doc_reinstate: 'นำเอกสารกลับมาใช้', doc_register: 'ลงทะเบียนเอกสาร', doc_unregister: 'ถอดเอกสารจากทะเบียน', edit_start: 'เริ่มแก้ไขเอกสาร', edit_cancel: 'ยกเลิกการแก้ไขเอกสาร',
+    doc_obsolete: 'ยกเลิกใช้เอกสาร', doc_reinstate: 'นำเอกสารกลับมาใช้', doc_register: 'ลงทะเบียนเอกสาร', doc_unregister: 'ถอดเอกสารจากทะเบียน', doc_delete: 'ลบเอกสาร (ผู้ดูแลระบบ)', edit_start: 'เริ่มแก้ไขเอกสาร', edit_cancel: 'ยกเลิกการแก้ไขเอกสาร',
     ack_request: 'ขอให้รับทราบ', ack_sign: 'ลงนามรับทราบ', ack_distribution: 'แก้รายชื่อแจกจ่าย', copy_issue: 'ออกสำเนาควบคุม', copy_close: 'เรียกคืนสำเนา', copy_print: 'พิมพ์สำเนา',
     plan_add: 'เพิ่มในแผนเอกสาร', plan_remove: 'ถอดจากแผนเอกสาร',
     create: 'สร้างบันทึก', submit: 'ส่งบันทึก', pass: 'ตรวจผ่าน/อนุมัติบันทึก', discard: 'ทิ้งฉบับร่าง', import: 'นำเข้าบันทึก', amend: 'แก้ไขบันทึก', cancel: 'ยกเลิกบันทึก',
@@ -63,7 +63,7 @@
 
   // แท็บ: แยกชนิดการกระทำฝั่งหน้าเว็บ
   const ACCOUNT = /^(employee_save|doc_scope|pin_change|signature(?!_use)|ia_auditor|notify_settings|menu_vis|links_save|mcp_)/
-  const SIGN = /(signature_use|approve|pass|return|verify|submit|close|cancel|retire|discard|obsolete|reinstate|ack_sign|unregister|fail)/
+  const SIGN = /(signature_use|approve|pass|return|verify|submit|close|cancel|retire|discard|obsolete|reinstate|ack_sign|unregister|delete|fail)/
   const kindOf = (r) => (r.action === 'login' ? 'login' : ACCOUNT.test(r.action) ? 'account' : SIGN.test(r.action) ? 'sign' : 'edit')
   const KIND_LABEL = { sign: 'ลงนาม/อนุมัติ', edit: 'สร้าง/แก้ไข', account: 'บัญชีและสิทธิ์', login: 'เข้าสู่ระบบ' }
   const TABS = [['all', 'ทั้งหมด'], ['sign', 'ลงนาม/อนุมัติ'], ['edit', 'สร้าง/แก้ไข'], ['account', 'บัญชีและสิทธิ์'], ['login', 'เข้าสู่ระบบ']]
