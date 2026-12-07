@@ -623,19 +623,20 @@ async fn store_saved(st: &S, s: &Sess, body: &[u8]) -> Result<(), String> {
 ///   status 2 = ปิดตัวแก้ไขแล้วมีการแก้, 6 = กดบันทึก (forcesave) → ดึงไฟล์จาก url มาเป็นสำเนาทำงาน
 pub async fn office_callback(Path(token): Path<String>, State(st): State<S>, headers: HeaderMap, body: Bytes) -> Response {
     let reply = |code: i32| Json(json!({ "error": code })).into_response();
-    let s = match by_token(&st, &token).await { Ok(s) => s, Err(_) => return reply(1) };
+    let fail = |why: &str| { crate::errlog::note(&st, "office_callback", why); reply(1) };
+    let s = match by_token(&st, &token).await { Ok(s) => s, Err(_) => return fail("ไม่พบเซสชันแก้ไข (ปิดไปแล้วหรือหมดอายุ)") };
     let secret = std::env::var("ONLYOFFICE_JWT_SECRET").unwrap_or_default();
-    if secret.is_empty() { return reply(1); }
+    if secret.is_empty() { return fail("ไม่ได้ตั้ง ONLYOFFICE_JWT_SECRET"); }
     // ข้อมูลที่เชื่อได้คือ payload ใน JWT เท่านั้น (ใน body หรือ header Authorization: Bearer)
     let raw: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
     let jwt = raw["token"].as_str().map(String::from).or_else(|| {
         headers.get("authorization").and_then(|h| h.to_str().ok()).and_then(|h| h.strip_prefix("Bearer ")).map(String::from)
     });
-    let Some(claims) = jwt.as_deref().and_then(|t| jwt_verify(&secret, t)) else { return reply(1) };
+    let Some(claims) = jwt.as_deref().and_then(|t| jwt_verify(&secret, t)) else { return fail(&format!("JWT ไม่ถูกต้อง · เซสชัน {}", s.id)) };
     let cb = if claims.get("payload").is_some() { claims["payload"].clone() } else { claims };
     let status = cb["status"].as_i64().unwrap_or(0);
     if status != 2 && status != 6 { return reply(0); }
-    let Some(url) = cb["url"].as_str() else { return reply(1) };
+    let Some(url) = cb["url"].as_str() else { return fail(&format!("callback ไม่มี url · เซสชัน {}", s.id)) };
     // url ชี้ไปที่อยู่สาธารณะของ ONLYOFFICE — ดึงผ่านที่อยู่ภายในแทน และรับเฉพาะไฟล์จาก ONLYOFFICE เท่านั้น
     let (public, internal) = (env_url("ONLYOFFICE_URL"), env_url("ONLYOFFICE_INTERNAL_URL"));
     let under = |base: &str| !base.is_empty() && url.starts_with(&format!("{base}/"));
@@ -644,16 +645,16 @@ pub async fn office_callback(Path(token): Path<String>, State(st): State<S>, hea
     } else if under(&internal) || under(&public) {
         url.to_string()
     } else {
-        eprintln!("  ⚠ ONLYOFFICE callback: url นอกเหนือที่อนุญาต {url}");
-        return reply(1);
+        return fail(&format!("url นอกเหนือที่อนุญาต {url} · เซสชัน {}", s.id));
     };
     let bytes = match reqwest::Client::new().get(&fetch_url).timeout(std::time::Duration::from_secs(60)).send().await {
-        Ok(r) if r.status().is_success() => match r.bytes().await { Ok(b) => b, Err(_) => return reply(1) },
-        _ => return reply(1),
+        Ok(r) if r.status().is_success() => match r.bytes().await { Ok(b) => b, Err(e) => return fail(&format!("อ่านไฟล์จาก ONLYOFFICE ไม่ได้: {e} · เซสชัน {}", s.id)) },
+        Ok(r) => return fail(&format!("ดึงไฟล์จาก ONLYOFFICE ได้ HTTP {} · เซสชัน {}", r.status(), s.id)),
+        Err(e) => return fail(&format!("ดึงไฟล์จาก ONLYOFFICE ไม่ได้: {e} · เซสชัน {}", s.id)),
     };
     match store_saved(&st, &s, &bytes).await {
         Ok(()) => reply(0),
-        Err(e) => { eprintln!("  ⚠ บันทึกจาก ONLYOFFICE ไม่สำเร็จ: {e}"); reply(1) }
+        Err(e) => fail(&format!("บันทึกจาก ONLYOFFICE ไม่สำเร็จ: {e} · เซสชัน {}", s.id)),
     }
 }
 

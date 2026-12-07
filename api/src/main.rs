@@ -45,6 +45,7 @@ mod readiness;
 mod register;
 mod revcontrol;
 mod revscan;
+mod errlog;
 mod risks;
 mod stamp;
 mod suppliers;
@@ -1045,7 +1046,10 @@ async fn main() {
         .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
         // ทำงานหลังตรวจ login (ชั้นในของ require_auth) — กันเปิดเอกสารของแผนกอื่นด้วยลิงก์ตรง
         .layer(axum::middleware::from_fn_with_state(state.clone(), doc_guard))
+        .layer(axum::middleware::from_fn(errlog::tag_user))
         .layer(axum::middleware::from_fn_with_state(state.clone(), eform::require_auth))
+        // ชั้นนอกสุด: บันทึกทุกคำตอบที่ผิดพลาด (status >= 400) ลง docker logs + data/logs/
+        .layer(axum::middleware::from_fn_with_state(state.clone(), errlog::log_errors))
         .with_state(state);
 
     let port = std::env::var("API_PORT").unwrap_or_else(|_| "8085".into());
