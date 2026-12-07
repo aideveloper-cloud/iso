@@ -124,7 +124,7 @@
         <span class="flex-1"></span>
         {#if html === 'file'}
           {#if fileUrl}<a class="mbtn gh inline-flex items-center gap-1.5" href={fileUrl} download={rec.fileName}><Icon name="download" size={14} /> ดาวน์โหลด</a>
-          <a class="mbtn gh inline-flex items-center gap-1.5" href={fileUrl} target="_blank" rel="noopener"><Icon name="eye" size={14} /> เปิดแท็บใหม่</a>{/if}
+          {#if fileKind === 'pdf' || fileKind === 'img' || viewUrl}<a class="mbtn gh inline-flex items-center gap-1.5" href={viewUrl || fileUrl} target="_blank" rel="noopener"><Icon name="eye" size={14} /> เปิดแท็บใหม่</a>{/if}{/if}
           {#if rec.preparedBy === me?.empCode || me?.role === 'admin'}<button class="mbtn gh text-danger" on:click={removeIt}>ลบ</button>{/if}
         {:else}
           <button class="mbtn gh inline-flex items-center gap-1.5" disabled={!html} on:click={printIt}><Icon name="printer" size={14} /> พิมพ์</button>
