@@ -32,7 +32,7 @@
   //   ปลั๊กอินยังไม่พร้อม → คัดลอกลงคลิปบอร์ด → วางในเอกสารด้วย Ctrl+V
   let sigOpen = false, sigMsg = '', sigImg = '', sigName = ''
   let sigReady = false // ปลั๊กอินลายเซ็นในตัวแก้ไขพร้อมแล้ว
-  const onSigPlugin = () => (sigReady = !!window.__isoSigPlugin)
+  const onSigPlugin = () => (sigReady = ['word', 'cell'].includes(window.__isoSigPlugin?.editorType))
   // รูปลายเซ็น → data URL + ขนาด EMU (กว้าง 4 ซม. สูงไม่เกิน 1.6 ซม. ตามสัดส่วน)
   async function sigForInsert(src) {
     const blob = await (await fetch(src)).blob()
@@ -46,7 +46,7 @@
   async function onSig({ code: c, pin }) {
     // มีปลั๊กอินลายเซ็นในตัวแก้ไข → วางรูปที่ตำแหน่งเคอร์เซอร์ทันที (ไม่ใช้คลิปบอร์ด) · ตัดสินตอนกดเลย ไม่รอเซิร์ฟเวอร์
     const plugin = window.__isoSigPlugin
-    if (plugin && typeof plugin.insert === 'function') {
+    if (plugin && typeof plugin.insert === 'function' && ['word', 'cell'].includes(plugin.editorType)) {
       const { ok, body } = await api.signatureUse(c, pin, `${code || ovPath} · ตัวแก้ไขเอกสาร`)
       if (!ok) return body.error || 'ใช้ลายเซ็นไม่ได้'
       sigOpen = false; sigImg = body.image; sigName = body.name || ''; sigMsg = ''

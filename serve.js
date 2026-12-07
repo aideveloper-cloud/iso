@@ -38,7 +38,7 @@ Bun.serve({
     const ext = extOf(target)
     const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' }
     // ปลั๊กอินลายเซ็นของ ONLYOFFICE: ตัวแก้ไข (iso-office.kgarden.co.th) อ่าน config.json ข้ามโดเมน
-    if (path.startsWith('/office-plugins/')) headers['Access-Control-Allow-Origin'] = '*'
+    if (path.startsWith('/office-plugins/')) { headers['Access-Control-Allow-Origin'] = '*'; headers['Cache-Control'] = 'no-cache' }
     return new Response(file, { headers })
   },
 })

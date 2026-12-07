@@ -17,7 +17,7 @@
       window.Asc.scope.w = w
       window.Asc.scope.h = h
       var t = setTimeout(function () { reject(new Error('ตัวแก้ไขไม่ตอบ')) }, 8000)
-      var done = function (r) { clearTimeout(t); r === false ? reject(new Error('วางรูปไม่ได้')) : resolve(true) }
+      var done = function (r) { clearTimeout(t); r === true ? resolve(true) : reject(new Error('วางรูปไม่ได้')) }
       if (type === 'word' || type === 'pdf') {
         run(function () {
           var d = Api.GetDocument()
