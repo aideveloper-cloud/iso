@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS employees(
   signature TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL);
 ALTER TABLE IF EXISTS employees ADD COLUMN IF NOT EXISTS must_change_pin BOOLEAN NOT NULL DEFAULT false;
+-- ลายเซ็นที่รอบัญชี: ใส่ให้อัตโนมัติเมื่อมีพนักงานชื่อจริงตรงคนเดียวและยังไม่มีลายเซ็น
+CREATE TABLE IF NOT EXISTS signature_pending(
+  first_name TEXT PRIMARY KEY,
+  image TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',
+  added_at TEXT NOT NULL);
 -- สิทธิ์เห็นเอกสารที่ผู้ดูแลกำหนดรายคน (JSON คีย์ แผนก:ประเภท เช่น QC:WI -> true=เห็น, false=ไม่เห็น) ไม่มีคีย์ = ตามรายชื่อแจกจ่าย/แผนกเดิม
 ALTER TABLE IF EXISTS employees ADD COLUMN IF NOT EXISTS doc_scope TEXT NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS sessions(
@@ -460,6 +466,41 @@ pub(crate) fn name_key(n: &str) -> String {
     t
 }
 
+/// ชื่อจริง (ตัดคำนำหน้า/จุด แล้วเอาคำแรก) — ใช้จับคู่ลายเซ็นที่รอบัญชี
+pub(crate) fn first_name(n: &str) -> String {
+    let t = n.replace('.', "");
+    let mut t = t.trim();
+    for p in ["นางสาว", "นส", "นาง", "นาย", "ดร", "คุณ"] {
+        if let Some(r) = t.strip_prefix(p) { if !r.trim().is_empty() { t = r.trim_start(); } break; }
+    }
+    t.split_whitespace().next().unwrap_or("").to_string()
+}
+
+/// ใส่ลายเซ็นที่รอบัญชีให้พนักงานที่ยังไม่มีลายเซ็น — ชื่อจริงต้องตรงพนักงานคนเดียว · บันทึก audit แล้วลบออกจากที่รอ
+pub(crate) async fn apply_pending_signatures(c: &impl deadpool_postgres::GenericClient) -> usize {
+    let pend: Vec<(String, String, String)> = c.query("SELECT first_name,image,source FROM signature_pending", &[]).await.unwrap_or_default()
+        .iter().map(|r| (r.get(0), r.get(1), r.get(2))).collect();
+    if pend.is_empty() { return 0; }
+    let emps: Vec<(String, String, String)> = c.query("SELECT emp_code,name_th,signature FROM employees WHERE status='active'", &[]).await.unwrap_or_default()
+        .iter().map(|r| (r.get(0), r.get(1), r.get(2))).collect();
+    let mut n = 0;
+    for (fname, img, src) in pend {
+        let hits: Vec<&(String, String, String)> = emps.iter().filter(|e| first_name(&e.1) == fname).collect();
+        if hits.len() != 1 || !hits[0].2.is_empty() { continue; }
+        let (code, name, _) = hits[0];
+        let ok = c.execute("UPDATE employees SET signature=$2 WHERE emp_code=$1 AND signature=''", &[code, &img]).await.unwrap_or(0);
+        if ok == 1 {
+            let _ = c.execute("DELETE FROM signature_pending WHERE first_name=$1", &[&fname]).await;
+            let _ = c.execute(
+                "INSERT INTO audit_log(actor_code,actor_name,action,entity,entity_id,detail,at) VALUES('system','ระบบ','signature_auto_apply','employee',$1,$2,$3)",
+                &[code, &format!("ใส่ลายเซ็นที่เก็บไว้ ({src}) ให้ {name}"), &now_iso()],
+            ).await;
+            n += 1;
+        }
+    }
+    n
+}
+
 /// iso-api import-signatures <โฟลเดอร์> [--dry-run] — นำเข้ารูปลายเซ็น ชื่อไฟล์ "<ลำดับ>. <ชื่อ นามสกุล>.png" จับคู่กับชื่อพนักงาน (ต้องตรงคนเดียว)
 pub async fn cli_import_signatures(pool: &deadpool_postgres::Pool, args: &[String]) -> i32 {
     use base64::Engine;
@@ -710,7 +751,8 @@ pub async fn employees_save(State(st): State<S>, Extension(u): Extension<AuthUse
         None => format!("{n} ราย"),
     };
     let _ = audit(&client, &u, "employee_save", "employee", b.empCode.as_deref().unwrap_or(""), &detail).await;
-    Json(json!({ "ok": true, "count": n })).into_response()
+    let sig = apply_pending_signatures(&client).await;
+    Json(json!({ "ok": true, "count": n, "signaturesApplied": sig })).into_response()
 }
 
 pub(crate) async fn audit(c: &impl deadpool_postgres::GenericClient, u: &AuthUser, action: &str, entity: &str, id: &str, detail: &str) -> Result<(), String> {
@@ -1872,6 +1914,8 @@ pub async fn seed(pool: &deadpool_postgres::Pool, docs_root: &PathBuf) {
             }
         }
     }
+    let sig = apply_pending_signatures(&client).await;
+    if sig > 0 { println!("  ✍️  ใส่ลายเซ็นที่เก็บไว้ให้พนักงาน {sig} คน"); }
     // schema จากไฟล์ data/eform/FM-*.json — เพิ่มถ้ายังไม่มี · ปรับปรุงเมื่อไฟล์มี "schema_seq" ใหม่กว่าในฐานข้อมูล (แก้ตำแหน่งช่องบนต้นฉบับ)
     let mut files: Vec<PathBuf> = std::fs::read_dir(docs_root.join("eform")).map(|d| d.filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.file_name().and_then(|n| n.to_str()).map(|n| n.starts_with("FM-") && n.ends_with(".json")).unwrap_or(false)).collect()).unwrap_or_default();
@@ -2002,7 +2046,7 @@ mod flow_tests {
 
 #[cfg(test)]
 mod sig_import_tests {
-    use super::name_key;
+    use super::{first_name, name_key};
 
     #[test]
     fn name_key_ignores_titles_and_spaces() {
@@ -2010,5 +2054,14 @@ mod sig_import_tests {
         assert_eq!(name_key("นาย กวิน ตัณฑพฤกษ์ผล"), name_key("กวิน ตัณฑพฤกษ์ผล"));
         assert_ne!(name_key("กวิน ตัณฑพฤกษ์ผล"), name_key("วิธิชัย ตัณฑพฤกษ์ผล"));
         assert_eq!(name_key("น.ส. ทัศนีย์ ปานทอง"), name_key("ทัศนีย์ ปานทอง"));
+    }
+
+    #[test]
+    fn first_name_strips_titles() {
+        assert_eq!(first_name("นาย กวิน ตัณฑพฤกษ์ผล"), "กวิน");
+        assert_eq!(first_name("นายจักรี ใจดี"), "จักรี");
+        assert_eq!(first_name("น.ส. ลลิตา สมใจ"), "ลลิตา");
+        assert_eq!(first_name("นางสาวพิมพ์พลอย ก"), "พิมพ์พลอย");
+        assert_eq!(first_name("เฉลิม"), "เฉลิม");
     }
 }
