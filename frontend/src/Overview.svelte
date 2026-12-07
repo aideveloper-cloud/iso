@@ -161,7 +161,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">ข้อมูลองค์กร</h1>
-      <p class="pg-sub">ข้อมูลบริษัท บทบาทองค์กร SWOT และเอกสารทั่วไป · คลิกแถวเพื่อเปิดดูไฟล์บนหน้าเว็บ</p>
+      <p class="pg-sub pg-flow">ข้อมูลบริษัท บทบาทองค์กร SWOT และเอกสารทั่วไป · คลิกแถวเพื่อเปิดดูไฟล์บนหน้าเว็บ</p>
     </div>
     {#if canAdd}<div class="pg-act"><button class="btn-pri" on:click={() => startAdd()}><Icon name="plus" size={16} /> เพิ่มไฟล์</button></div>{/if}
   </div>

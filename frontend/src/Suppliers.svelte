@@ -164,7 +164,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">ผู้ขายและการประเมิน</h1>
-      <p class="pg-sub">ขึ้นทะเบียน → ประเมินตามรอบ (ให้คะแนน 4 หัวข้อ → เกรด A–D) → อนุมัติ / มีเงื่อนไข / ระงับ</p>
+      <p class="pg-sub pg-flow">ขึ้นทะเบียน → ประเมินตามรอบ (ให้คะแนน 4 หัวข้อ → เกรด A–D) → อนุมัติ / มีเงื่อนไข / ระงับ</p>
     </div>
     {#if writer}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> ขึ้นทะเบียนผู้ขาย</button></div>{/if}
   </div>

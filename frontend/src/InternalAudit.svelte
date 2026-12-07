@@ -106,7 +106,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">ตรวจติดตามภายใน</h1>
-      <p class="pg-sub">วางแผน → ตรวจตาม checklist → ลงนามรายงาน → ติดตามปิด CAR</p>
+      <p class="pg-sub pg-flow">วางแผน → ตรวจตาม checklist → ลงนามรายงาน → ติดตามปิด CAR</p>
     </div>
     {#if data?.canPlan}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> วางแผนการตรวจ</button></div>{/if}
   </div>

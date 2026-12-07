@@ -121,7 +121,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">ทะเบียนเอกสาร</h1>
-      <p class="pg-sub">Master List เอกสารที่ใช้งาน · คลิกเพื่อดูสรุป ดับเบิลคลิกเพื่อเปิดเอกสาร</p>
+      <p class="pg-sub pg-flow">Master List เอกสารที่ใช้งาน · คลิกเพื่อดูสรุป ดับเบิลคลิกเพื่อเปิดเอกสาร</p>
     </div>
     {#if canRegister}<div class="pg-act"><button class="btn-pri" on:click={startRegister}><Icon name="plus" size={16} /> ขึ้นทะเบียนใหม่</button></div>{/if}
   </div>

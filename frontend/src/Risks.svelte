@@ -206,7 +206,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">ความเสี่ยงและโอกาส</h1>
-      <p class="pg-sub">ประเมิน (โอกาสเกิด × ผลกระทบ) → วางแผนจัดการ → ทบทวนผลตามกำหนด · ISO 9001 ข้อ 6.1</p>
+      <p class="pg-sub pg-flow">ประเมิน (โอกาสเกิด × ผลกระทบ) → วางแผนจัดการ → ทบทวนผลตามกำหนด · ISO 9001 ข้อ 6.1</p>
     </div>
     {#if writer}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> บันทึกความเสี่ยง/โอกาส</button></div>{/if}
   </div>

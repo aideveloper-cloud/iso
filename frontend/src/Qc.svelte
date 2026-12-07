@@ -244,7 +244,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">ตรวจสอบคุณภาพ (QC)</h1>
-      <p class="pg-sub">เลือก Lot → กรอกผล 2 ตัวอย่าง → ส่งตรวจทาน → อนุมัติ</p>
+      <p class="pg-sub pg-flow">เลือก Lot → กรอกผล 2 ตัวอย่าง → ส่งตรวจทาน → อนุมัติ</p>
     </div>
     <div class="pg-act">
       {#if meta?.canAdmin}<button class="btn-sec" on:click={() => { if (mode !== 'view' || !dirty || confirm('ทิ้งการแก้ไขที่ยังไม่บันทึก?')) { d = null; dirty = false; mode = 'settings' } }}><Icon name="settings" size={16} /> ตั้งค่า</button>{/if}

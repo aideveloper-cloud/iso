@@ -144,7 +144,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">บันทึกการใช้งาน</h1>
-      <p class="pg-sub">ใคร ทำอะไร เมื่อไร — ระบบบันทึกเอง แก้หรือลบจากหน้าเว็บไม่ได้ ใช้แสดงต่อ Auditor ได้</p>
+      <p class="pg-sub pg-flow">ใคร ทำอะไร เมื่อไร — ระบบบันทึกเอง แก้หรือลบจากหน้าเว็บไม่ได้ ใช้แสดงต่อ Auditor ได้</p>
     </div>
     {#if allowed}<div class="pg-act"><button class="btn-sec" disabled={!rows.length} on:click={exportCsv}><Icon name="download" size={16} /> ส่งออก CSV</button></div>{/if}
   </div>

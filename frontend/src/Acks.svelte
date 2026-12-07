@@ -130,7 +130,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">รับทราบเอกสาร</h1>
-      <p class="pg-sub">เอกสารออกฉบับใหม่ → เปิดอ่าน → ลงนาม “อ่านและเข้าใจแล้ว” ด้วย PIN (เก็บเป็นหลักฐานในประวัติการอบรม)</p>
+      <p class="pg-sub pg-flow">เอกสารออกฉบับใหม่ → เปิดอ่าน → ลงนาม “อ่านและเข้าใจแล้ว” ด้วย PIN (เก็บเป็นหลักฐานในประวัติการอบรม)</p>
     </div>
     {#if approver}<div class="pg-act"><button class="btn-pri" on:click={openBulk}><Icon name="send" size={16} /> ส่งให้รับทราบ</button></div>{/if}
   </div>

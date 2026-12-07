@@ -216,7 +216,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">เครื่องมือวัดและการสอบเทียบ</h1>
-      <p class="pg-sub">ขึ้นทะเบียน → สอบเทียบตามรอบ → ไม่ผ่าน = หยุดใช้ ประเมินผลกระทบ (ISO 9001 ข้อ 7.1.5)</p>
+      <p class="pg-sub pg-flow">ขึ้นทะเบียน → สอบเทียบตามรอบ → ไม่ผ่าน = หยุดใช้ ประเมินผลกระทบ (ISO 9001 ข้อ 7.1.5)</p>
     </div>
     {#if writer}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> ขึ้นทะเบียนเครื่องมือ</button></div>{/if}
   </div>

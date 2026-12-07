@@ -130,7 +130,7 @@
     <div class="pg-head">
       <div class="min-w-0">
         <h1 class="pg-title">ทบทวนฝ่ายบริหาร</h1>
-        <p class="pg-sub">ISO 9001 ข้อ 9.3 · ประชุม → มอบหมายงาน → ลงนามอนุมัติ → ติดตามจนปิด</p>
+        <p class="pg-sub pg-flow">ISO 9001 ข้อ 9.3 · ประชุม → มอบหมายงาน → ลงนามอนุมัติ → ติดตามจนปิด</p>
       </div>
       {#if data?.canCreate}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> สร้างการประชุม</button></div>{/if}
     </div>

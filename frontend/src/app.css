@@ -1316,3 +1316,31 @@ body { font-family: 'IBM Plex Sans Thai', 'Segoe UI', Tahoma, sans-serif; font-s
   .dv-act > * { flex: 1 1 auto; justify-content: center; min-height: 42px; }
   .dv .mbody { padding: 12px; }
 }
+
+/* =====================================================================
+   v7 — ลดความลายตา (ผู้ใช้แจ้ง 2026-12-07): ป้ายไม่มีพื้นสี (จุดสี + ตัวอักษร) · ป้ายประเภทเป็นสีเทา
+   ตัวเลขในแท็บไม่มีพื้น · ตัวหนาในตารางเบาลง · เส้นแบ่งแถวจางลง · ไอคอนการ์ดหน้าหลักสีเดียว
+   ซ่อนคำอธิบายขั้นตอนใต้หัวข้อหน้า (.pg-flow) — ข้อมูลที่เปลี่ยนตามจริงยังแสดง (.pg-sub)
+   ใช้ !important เฉพาะพื้น/ระยะของป้าย เพราะสีของป้ายแต่ละสถานะถูกกำหนดแยกในไฟล์ของแต่ละหน้า
+   ===================================================================== */
+:root { --line-soft: #EDF0F4; }
+.stp, .status-badge, .due-pill, .dv-st {
+  display: inline-flex !important; align-items: center; gap: 6px;
+  background: transparent !important; padding: 0 !important; border-radius: 0 !important;
+  font-size: 13px; font-weight: 500 !important; white-space: nowrap;
+}
+.stp::before, .status-badge::before, .dv-st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.due-pill { color: var(--mut); }
+.due-pill.d-overdue, .due-pill.d-soon { font-weight: 600 !important; }
+.kind-badge, .rg-tb, .pc-tb { background: transparent !important; color: var(--mut) !important; border: 1px solid #D9DEE6; font-weight: 600 !important; }
+.new-tag { background: transparent !important; color: var(--brand) !important; padding: 0 !important; font-weight: 600; }
+.lt-n, .ltabs button.on .lt-n { background: transparent !important; color: var(--faint); font-weight: 400; min-width: 0; padding: 0; margin-left: 5px; }
+.ltabs button.on .lt-n { color: inherit; }
+.pg-flow { display: none; }
+.dtable .ref { font-weight: 500; }
+.dtable .c-title .t { font-weight: 400; }
+.dtable th { background: #fff; }
+.dtable td, .dtable th, .tlist li + li, .llist li + li { border-color: var(--line-soft); }
+.kc-ic, .kcard.k-red .kc-ic, .kcard.k-amber .kc-ic { background: var(--canvas); color: var(--mut); }
+.sn-n { background: rgba(255,255,255,.16); color: #fff; }
+@media (max-width: 760px) { .dtable tr { border-bottom-color: var(--line-soft); } }

@@ -158,7 +158,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">ผู้ใช้และสิทธิ์</h1>
-      <p class="pg-sub">เลือกพนักงานเพื่อกำหนดบทบาท แผนก PIN ลายเซ็น และเอกสารที่เห็นได้</p>
+      <p class="pg-sub pg-flow">เลือกพนักงานเพื่อกำหนดบทบาท แผนก PIN ลายเซ็น และเอกสารที่เห็นได้</p>
     </div>
     {#if me?.role === 'admin'}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> เพิ่มผู้ใช้</button></div>{/if}
   </div>

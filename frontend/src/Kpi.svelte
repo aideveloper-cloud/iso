@@ -195,7 +195,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">วัตถุประสงค์คุณภาพ (KPI)</h1>
-      <p class="pg-sub">ตั้งเป้า → บันทึกผลทุกงวด → ไม่ถึงเป้าเปิด CAR · ผลเข้าการทบทวนฝ่ายบริหารอัตโนมัติ</p>
+      <p class="pg-sub pg-flow">ตั้งเป้า → บันทึกผลทุกงวด → ไม่ถึงเป้าเปิด CAR · ผลเข้าการทบทวนฝ่ายบริหารอัตโนมัติ</p>
     </div>
     {#if canCreate}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> เพิ่มตัวชี้วัด</button></div>{/if}
   </div>

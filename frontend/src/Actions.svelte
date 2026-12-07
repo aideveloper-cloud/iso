@@ -146,7 +146,7 @@
   <div class="pg-head">
     <div class="min-w-0">
       <h1 class="pg-title">CAR / PAR</h1>
-      <p class="pg-sub">แจ้ง → แก้ไขและหาสาเหตุ → ทวนสอบ → ปิด</p>
+      <p class="pg-sub pg-flow">แจ้ง → แก้ไขและหาสาเหตุ → ทวนสอบ → ปิด</p>
     </div>
     {#if writer}<div class="pg-act"><button class="btn-pri" on:click={openCreate}><Icon name="plus" size={16} /> แจ้งปัญหา</button></div>{/if}
   </div>
