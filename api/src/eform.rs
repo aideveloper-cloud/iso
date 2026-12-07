@@ -376,6 +376,24 @@ pub(crate) async fn verify_pin(st: &S, c: &impl deadpool_postgres::GenericClient
 #[derive(Deserialize)]
 pub struct PinReq { old: String, new: String }
 
+#[derive(Deserialize)]
+pub struct NameReq { name: String, pin: String }
+
+/// POST /api/auth/name — ผู้ใช้เปลี่ยนชื่อ-นามสกุลของตนเอง (ยืนยัน PIN) · ชื่อใหม่ใช้กับการลงนามต่อจากนี้ ประวัติเดิมคงชื่อตอนที่ลงนาม
+pub async fn change_name(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<NameReq>) -> Response {
+    let name: String = b.name.split_whitespace().collect::<Vec<_>>().join(" ");
+    if name.chars().count() < 2 { return err(StatusCode::BAD_REQUEST, "กรุณากรอกชื่อ-นามสกุล"); }
+    if name.chars().count() > 100 { return err(StatusCode::BAD_REQUEST, "ชื่อยาวเกินไป (ไม่เกิน 100 ตัวอักษร)"); }
+    if name == u.name { return err(StatusCode::BAD_REQUEST, "ชื่อใหม่เหมือนชื่อเดิม"); }
+    let client = match st.db.get().await { Ok(c) => c, Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    if let Err(r) = verify_pin(&st, &client, &u, &b.pin).await { return r; }
+    if let Err(e) = client.execute("UPDATE employees SET name_th=$2 WHERE emp_code=$1", &[&u.emp_code, &name]).await {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไม่สำเร็จ: {e}"));
+    }
+    let _ = audit(&client, &u, "name_change", "employee", &u.emp_code, &format!("{} → {name}", u.name)).await;
+    Json(json!({ "ok": true, "name": name })).into_response()
+}
+
 pub(crate) async fn signature_of(c: &impl deadpool_postgres::GenericClient, code: &str) -> String {
     c.query_opt("SELECT signature FROM employees WHERE emp_code=$1", &[&code]).await.ok().flatten().map(|r| r.get::<_, String>(0)).unwrap_or_default()
 }

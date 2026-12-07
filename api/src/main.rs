@@ -1015,6 +1015,7 @@ async fn main() {
         .route("/api/auth/logout", axum::routing::post(eform::logout))
         .route("/api/auth/me", get(eform::me))
         .route("/api/auth/pin", axum::routing::post(eform::change_pin))
+        .route("/api/auth/name", axum::routing::post(eform::change_name))
         .route("/api/auth/signature", get(eform::signature_get).put(eform::signature_save))
         .route("/api/signatures", get(eform::signatures_list))
         .route("/api/signatures/use", axum::routing::post(eform::signature_use))

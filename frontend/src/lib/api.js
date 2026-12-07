@@ -192,6 +192,7 @@ export const api = {
   logout: () => postJson('/api/auth/logout', {}),
   me: () => send('/api/auth/me').then((r) => r.json()),
   changePin: (oldPin, newPin) => postJson('/api/auth/pin', { old: oldPin, new: newPin }),
+  changeName: (name, pin) => postJson('/api/auth/name', { name, pin }),
   signatureGet: () => send('/api/auth/signature').then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) })),
   empSignatureGet: (code) => send(`/api/employees/${encodeURIComponent(code)}/signature`).then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) })),
   empSignatureSave: (code, image, pin) => postJson(`/api/employees/${encodeURIComponent(code)}/signature`, { image, pin }, 'PUT'),

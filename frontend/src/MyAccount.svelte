@@ -1,5 +1,5 @@
 <script>
-  // บัญชีของฉัน: ลายเซ็นประจำตัว + เปลี่ยน PIN
+  // บัญชีของฉัน: ชื่อ-นามสกุล + ลายเซ็นประจำตัว + เปลี่ยน PIN
   import { createEventDispatcher, onMount } from 'svelte'
   import { api } from './lib/api.js'
   import SignaturePad from './SignaturePad.svelte'
@@ -11,6 +11,21 @@
   const dispatch = createEventDispatcher()
   let current = '', editing = focusSign, removing = false, drawn = '', pin = '', err = '', msg = '', busy = false
   let pinOld = '', pinNew = '', pinNew2 = '', pinErr = '', pinMsg = ''
+  let nameNew = me?.name || '', namePin = '', nameErr = '', nameMsg = '', nameBusy = false
+
+  async function changeName() {
+    nameErr = ''; nameMsg = ''
+    if (nameNew.trim().length < 2) { nameErr = 'กรุณากรอกชื่อ-นามสกุล'; return }
+    if (nameNew.trim() === me?.name) { nameErr = 'ชื่อใหม่เหมือนชื่อเดิม'; return }
+    if (!/^\d{6}$/.test(namePin.trim())) { nameErr = 'กรอก PIN 6 หลักเพื่อยืนยัน'; return }
+    nameBusy = true
+    const { ok, body } = await api.changeName(nameNew.trim(), namePin.trim())
+    nameBusy = false
+    if (!ok) { nameErr = body.error || 'เปลี่ยนชื่อไม่ได้'; return }
+    namePin = ''; nameNew = body.name
+    nameMsg = 'เปลี่ยนชื่อแล้ว — ใช้กับเอกสารที่ลงนามต่อจากนี้ (ประวัติเดิมยังเป็นชื่อตอนที่ลงนาม)'
+    dispatch('renamed', { name: body.name })
+  }
 
   onMount(async () => {
     const { ok, body } = await api.signatureGet()
@@ -49,7 +64,16 @@
     <h3>บัญชีของฉัน</h3>
     <div class="sgs">{me?.name} ({me?.empCode}){#if me?.position} · {me.position}{/if}</div>
 
-    <div class="sg-sec">ลายเซ็นของฉัน</div>
+    <div class="sg-sec">ชื่อ-นามสกุล</div>
+    <div class="flex flex-wrap items-end gap-2">
+      <div class="sgf !m-0 grow"><label for="ma-name">ชื่อที่แสดงในระบบ</label><input id="ma-name" bind:value={nameNew} maxlength="100" placeholder="เช่น นางสาว ทัศนีย์ ปานทอง" /></div>
+      <div class="sgf !m-0"><label for="ma-npin">PIN ยืนยัน</label><input id="ma-npin" bind:value={namePin} type="password" maxlength="6" inputmode="numeric" placeholder="PIN 6 หลัก" class="!w-[140px]" on:keydown={(e) => e.key === 'Enter' && changeName()} /></div>
+      <button class="mbtn gh" disabled={nameBusy} on:click={changeName}>เปลี่ยนชื่อ</button>
+    </div>
+    {#if nameErr}<div class="merr mt-2">{nameErr}</div>{/if}
+    {#if nameMsg}<div class="okmsg mt-2">{nameMsg}</div>{/if}
+
+    <div class="sg-sec mt-5">ลายเซ็นของฉัน</div>
     <p class="note mt-0">ใช้วางในช่องลงนามของแบบฟอร์มที่คุณส่งหรืออนุมัติ — ทุกครั้งที่ลงนามต้องยืนยันด้วย PIN</p>
     {#if current && !editing}
       <div class="sig-cur"><img src={current} alt="ลายเซ็นปัจจุบัน" /></div>

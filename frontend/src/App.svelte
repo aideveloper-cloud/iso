@@ -511,7 +511,7 @@
             <div class="um-bg" on:click={() => (userMenu = false)} aria-hidden="true"></div>
             <div class="um-panel" role="menu">
               <div class="um-who"><b>{me.name}</b><small>{me.empCode || me.code || ''} · {({ admin: 'ผู้ดูแลระบบ', approver: 'ผู้อนุมัติ', preparer: 'ผู้จัดทำ', viewer: 'ดูอย่างเดียว' })[me.role] || me.role}</small></div>
-              <button role="menuitem" on:click={() => { userMenu = false; showAccount = true }}><Icon name="pen-line" size={16} /> ลายเซ็น / เปลี่ยน PIN</button>
+              <button role="menuitem" on:click={() => { userMenu = false; showAccount = true }}><Icon name="pen-line" size={16} /> ชื่อ / ลายเซ็น / เปลี่ยน PIN</button>
               <button role="menuitem" class="danger" on:click={() => { userMenu = false; logout() }}><Icon name="log-out" size={16} /> ออกจากระบบ</button>
             </div>
           {/if}
@@ -606,5 +606,5 @@
     <FilePreview file={ovFile} {me} on:close={() => (ovFile = null)} on:saved={onSaved} />
   {/key}
 {/if}
-{#if showAccount}<MyAccount {me} on:close={() => (showAccount = false)} on:relogin={() => { localStorage.removeItem('isoToken'); location.reload() }} />{/if}
+{#if showAccount}<MyAccount {me} on:renamed={(e) => (me = { ...me, name: e.detail.name })} on:close={() => (showAccount = false)} on:relogin={() => { localStorage.removeItem('isoToken'); location.reload() }} />{/if}
 {/if}
