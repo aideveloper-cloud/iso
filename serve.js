@@ -36,7 +36,10 @@ Bun.serve({
     let file = Bun.file(target)
     if (!(await file.exists())) file = Bun.file(resolve(DIST_ABS, 'index.html')) // SPA fallback
     const ext = extOf(target)
-    return new Response(file, { headers: { 'Content-Type': MIME[ext] || 'application/octet-stream' } })
+    const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' }
+    // ปลั๊กอินลายเซ็นของ ONLYOFFICE: ตัวแก้ไข (iso-office.kgarden.co.th) อ่าน config.json ข้ามโดเมน
+    if (path.startsWith('/office-plugins/')) headers['Access-Control-Allow-Origin'] = '*'
+    return new Response(file, { headers })
   },
 })
 

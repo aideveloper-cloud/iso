@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>ISO Signature</title>
+  <script>
+    // ตัวโหลดปลั๊กอิน (plugins.js) อยู่บน ONLYOFFICE ตัวที่เปิดหน้านี้ — หาจากต้นทางของกรอบแม่
+    (function () {
+      var o = (location.ancestorOrigins && location.ancestorOrigins[0]) || ''
+      if (!o && document.referrer) { try { o = new URL(document.referrer).origin } catch (e) {} }
+      if (o) document.write('<script src="' + o + '/sdkjs-plugins/v1/plugins.js"><\/script>')
+    })()
+  </script>
+  <script src="sig.js"></script>
+</head>
+<body></body>
+</html>

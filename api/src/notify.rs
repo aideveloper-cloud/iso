@@ -258,7 +258,7 @@ fn smtp_config() -> Option<Smtp> {
     Some(Smtp { host, port, user, pass: std::env::var("SMTP_PASS").unwrap_or_default(), from, tls })
 }
 
-fn app_url() -> String {
+pub fn app_url() -> String {
     std::env::var("APP_URL").ok().filter(|u| !u.trim().is_empty()).unwrap_or_else(|| "https://iso.kgarden.co.th".into()).trim_end_matches('/').to_string()
 }
 

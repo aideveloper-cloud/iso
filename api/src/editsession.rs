@@ -311,6 +311,8 @@ fn jwt_verify(secret: &str, jwt: &str) -> Option<Value> {
     serde_json::from_slice(&base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(b).ok()?).ok()
 }
 
+const SIG_PLUGIN: &str = "asc.{35FABAD6-8F72-4353-9A05-67C27A850D03}";
+
 /// ค่าตั้งของ DocsAPI.DocEditor (null = ยังไม่ได้ตั้งค่า ONLYOFFICE บน server นี้)
 fn office_config(st: &S, u: &AuthUser, s: &Sess, token: &str) -> Value {
     let (public, internal_api) = (env_url("ONLYOFFICE_URL"), env_url("ISO_INTERNAL_URL"));
@@ -333,6 +335,11 @@ fn office_config(st: &S, u: &AuthUser, s: &Sess, token: &str) -> Value {
             "user": { "id": u.emp_code, "name": u.name },
             // กดบันทึก = ส่งไฟล์เข้าสำเนาทำงานทันที (ไม่ต้องรอปิดตัวแก้ไข)
             "customization": { "forcesave": true, "autosave": true, "compactHeader": true, "feedback": false, "help": false, "uiTheme": "theme-light" },
+            // ปลั๊กอินลายเซ็น (frontend/public/office-plugins/signature) — เสิร์ฟจากเว็บ ISO เอง หน้าเว็บสั่งวางรูปที่เคอร์เซอร์ผ่านปลั๊กอินนี้
+            "plugins": {
+                "autostart": [SIG_PLUGIN],
+                "pluginsData": [format!("{}/office-plugins/signature/config.json", crate::notify::app_url())],
+            },
         },
         "height": "100%", "width": "100%", "type": "desktop",
     });

@@ -1,0 +1,19 @@
+{
+  "name": "ISO Signature",
+  "guid": "asc.{35FABAD6-8F72-4353-9A05-67C27A850D03}",
+  "version": "1.0.0",
+  "minVersion": "8.2.0",
+  "variations": [
+    {
+      "description": "ใส่ลายเซ็นจากระบบ ISO ที่ตำแหน่งเคอร์เซอร์",
+      "url": "index.html",
+      "icons": [],
+      "isViewer": false,
+      "EditorsSupport": ["word", "cell", "slide", "pdf"],
+      "type": "background",
+      "initDataType": "none",
+      "buttons": [],
+      "events": []
+    }
+  ]
+}

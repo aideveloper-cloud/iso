@@ -28,9 +28,38 @@
   let busy = false
   let timer
   let root
-  // ใส่ลายเซ็น: ได้รูปจากระบบ (ตามสิทธิ์ + PIN ถ้าเป็นของผู้อื่น) → คัดลอกลงคลิปบอร์ด → วางในเอกสารด้วย Ctrl+V
+  // ใส่ลายเซ็น: ได้รูปจากระบบ (ตามสิทธิ์ + PIN ถ้าเป็นของผู้อื่น) → วางที่เคอร์เซอร์ผ่านปลั๊กอิน (public/office-plugins/signature)
+  //   ปลั๊กอินยังไม่พร้อม → คัดลอกลงคลิปบอร์ด → วางในเอกสารด้วย Ctrl+V
   let sigOpen = false, sigMsg = '', sigImg = '', sigName = ''
+  let sigReady = false // ปลั๊กอินลายเซ็นในตัวแก้ไขพร้อมแล้ว
+  const onSigPlugin = () => (sigReady = !!window.__isoSigPlugin)
+  // รูปลายเซ็น → data URL + ขนาด EMU (กว้าง 4 ซม. สูงไม่เกิน 1.6 ซม. ตามสัดส่วน)
+  async function sigForInsert(src) {
+    const blob = await (await fetch(src)).blob()
+    const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob) })
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url })
+    const EMU = 360000 // ต่อ 1 ซม.
+    let w = 4 * EMU, h = Math.round(w * (im.naturalHeight || 1) / (im.naturalWidth || 1))
+    if (h > 1.6 * EMU) { w = Math.round(w * 1.6 * EMU / h); h = Math.round(1.6 * EMU) }
+    return { url, w, h }
+  }
   async function onSig({ code: c, pin }) {
+    // มีปลั๊กอินลายเซ็นในตัวแก้ไข → วางรูปที่ตำแหน่งเคอร์เซอร์ทันที (ไม่ใช้คลิปบอร์ด) · ตัดสินตอนกดเลย ไม่รอเซิร์ฟเวอร์
+    const plugin = window.__isoSigPlugin
+    if (plugin && typeof plugin.insert === 'function') {
+      const { ok, body } = await api.signatureUse(c, pin, `${code || ovPath} · ตัวแก้ไขเอกสาร`)
+      if (!ok) return body.error || 'ใช้ลายเซ็นไม่ได้'
+      sigOpen = false; sigImg = body.image; sigName = body.name || ''; sigMsg = ''
+      try {
+        const { url, w, h } = await sigForInsert(body.image)
+        await plugin.insert(url, w, h)
+        sigImg = ''
+        sigMsg = `ใส่ลายเซ็นของ ${sigName} ที่ตำแหน่งเคอร์เซอร์แล้ว — ลากย้าย/ย่อขยายได้ แล้วกดบันทึกในตัวแก้ไข`
+      } catch (x) {
+        sigMsg = `วางลายเซ็นในเอกสารไม่สำเร็จ (${x.message || x}) — ดาวน์โหลดรูปลายเซ็นของ ${sigName} แล้วแทรกรูปในเอกสาร`
+      }
+      return ''
+    }
     // Safari/iPhone/iPad อนุญาตคัดลอกเฉพาะตอนกดเท่านั้น — เริ่มเขียนคลิปบอร์ดทันทีตอนกด แล้วส่งรูปตามไปเมื่อเซิร์ฟเวอร์ตอบ
     const useP = api.signatureUse(c, pin, `${code || ovPath} · ตัวแก้ไขเอกสาร`)
     const blobP = useP.then(async ({ ok, body }) => {
@@ -61,6 +90,7 @@
 
   onMount(async () => {
     document.addEventListener('fullscreenchange', onFsChange)
+    window.addEventListener('iso-sig-plugin', onSigPlugin)
     window.addEventListener('keydown', onEsc, true)
     window.addEventListener('focus', poll)
     timer = setInterval(() => { if (!document.hidden) poll() }, 4000)
@@ -68,11 +98,13 @@
   })
   onDestroy(() => {
     document.removeEventListener('fullscreenchange', onFsChange)
+    window.removeEventListener('iso-sig-plugin', onSigPlugin)
     window.removeEventListener('keydown', onEsc, true)
     if (document.fullscreenElement === root) document.exitFullscreen?.().catch(() => {})
     clearInterval(timer)
     window.removeEventListener('focus', poll)
     try { editor?.destroyEditor() } catch (e) { /* ปิดไปแล้ว */ }
+    delete window.__isoSigPlugin
     if (pdfSrc) URL.revokeObjectURL(pdfSrc)
   })
 
@@ -126,6 +158,7 @@
       view = 'edit'
       await tick()
       try { editor?.destroyEditor() } catch (e) { /* ตัวเก่า */ }
+      delete window.__isoSigPlugin; sigReady = false
       editor = new window.DocsAPI.DocEditor(holderId, {
         ...body.office.config,
         events: {
@@ -226,7 +259,7 @@
   {/if}
   {#if sigMsg}<div class="oo-sig"><Icon name="pen-line" size={15} /><span>{sigMsg}</span>{#if sigImg}<a class="mbtn gh" href={sigImg} download="ลายเซ็น-{sigName}.png">ดาวน์โหลดรูป</a>{/if}<button class="ibtn" aria-label="ปิด" on:click={() => { sigMsg = ''; sigImg = '' }}><Icon name="x" size={14} /></button></div>{/if}
   {#if sigOpen}<SignPad title="ใส่ลายเซ็นลงเอกสาร" subtitle="เลือกลายเซ็น → ระบบคัดลอกรูปให้ → คลิกตำแหน่งในเอกสาร แล้วกด Ctrl+V (Mac: ⌘V)"
-    confirmLabel="คัดลอกลายเซ็น" onConfirm={onSig} on:close={() => (sigOpen = false)} />{/if}
+    confirmLabel={sigReady ? 'ใส่ลายเซ็น' : 'คัดลอกลายเซ็น'} onConfirm={onSig} on:close={() => (sigOpen = false)} />{/if}
   {#if err}<div class="merr"><span>{err}</span>{#if state === 'error'}<button class="retry" on:click={open}>ลองใหม่</button>{/if}</div>{/if}
 
   {#if state === 'loading'}
