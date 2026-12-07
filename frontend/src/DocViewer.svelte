@@ -24,7 +24,8 @@
 
   let changes = [] // DCR ของเอกสารนี้ (ใหม่ → เก่า)
   let selChange = null // id ของ DCR ที่เปิดดู
-  let statusAct = null // 'obsolete' | 'reinstate' | 'unregister'
+  let statusAct = null // 'obsolete' | 'reinstate' | 'unregister' | 'delete' | 'vdelete'
+  let delVer = null // เวอร์ชันที่จะลบ (ผู้ดูแลระบบ)
   let ackData = null // การแจกจ่าย/รับทราบ (/api/docs/:code/acks)
   let acking = false
   async function loadAcks() { try { ackData = await api.docAcks(doc.code) } catch (e) { ackData = null } }
@@ -148,6 +149,15 @@
 
   async function onStatusAct(e) {
     const { comment, pin, fail } = e.detail
+    if (statusAct === 'vdelete') {
+      const r = await api.docVersionDelete(doc.code, delVer.version, comment, pin)
+      if (!r.ok) { fail(r.body.error || 'ลบเวอร์ชันไม่สำเร็จ'); return }
+      savedMsg = `ลบ Ver ${delVer.version}${delVer.rev ? ` (${delVer.rev})` : ''} แล้ว — เวอร์ชันถัดไปเลื่อนเลขลงมาแทน`
+      statusAct = null; delVer = null
+      await load(undefined)
+      dispatch('saved')
+      return
+    }
     if (statusAct === 'unregister' || statusAct === 'delete') {
       const r = statusAct === 'delete' ? await api.docDelete(doc.code, comment, pin) : await api.docUnregister(doc.code, comment, pin)
       if (!r.ok) { fail(r.body.error || 'บันทึกไม่สำเร็จ'); return }
@@ -458,6 +468,9 @@
               <button class="mbtn" on:click={() => uploadInput.click()}>แนบไฟล์ขอแก้ไข</button>
             {/if}
             {#if canDownload(v.version)}<a class="mbtn gh" href={fileUrl(doc.code, v.version, true)} download>ดาวน์โหลด</a>{/if}
+            {#if me?.role === 'admin' && meta.versions.length > 1}
+              <button class="mbtn gh" style="color:#B42318" title="ผู้ดูแลระบบ: ลบเวอร์ชันนี้ — เวอร์ชันถัดไปเลื่อนเลขลงมาแทน (ไฟล์ยังเก็บไว้)" on:click={() => { delVer = v; statusAct = 'vdelete' }}>ลบเวอร์ชัน</button>
+            {/if}
           </svelte:fragment>
         </ChangeHistory>
 
@@ -570,15 +583,15 @@
 
     {#if statusAct}
       <DecisionDialog
-        title={statusAct === 'delete' ? 'ลบเอกสารออกจากทะเบียน' : statusAct === 'unregister' ? 'ถอนเอกสารจากทะเบียน (ขึ้นทะเบียนผิด)' : statusAct === 'obsolete' ? 'ประกาศยกเลิกใช้เอกสาร' : 'นำเอกสารกลับมาใช้'}
+        title={statusAct === 'vdelete' ? `ลบเวอร์ชัน Ver ${delVer?.version}${delVer?.rev ? ` · ${delVer.rev}` : ''}` : statusAct === 'delete' ? 'ลบเอกสารออกจากทะเบียน' : statusAct === 'unregister' ? 'ถอนเอกสารจากทะเบียน (ขึ้นทะเบียนผิด)' : statusAct === 'obsolete' ? 'ประกาศยกเลิกใช้เอกสาร' : 'นำเอกสารกลับมาใช้'}
         message="{doc.code} · {doc.name} · {meta?.rev || doc.rev}"
         {me}
-        commentLabel={statusAct === 'delete' ? 'เหตุผลที่ลบ (เอกสารจะหายจากทะเบียนและทุกหน้า — ไฟล์และประวัติยังเก็บไว้)' : statusAct === 'unregister' ? 'เหตุผล เช่น ใส่รหัสผิด / แนบไฟล์ผิด' : statusAct === 'obsolete' ? 'เหตุผลการยกเลิกใช้' : 'เหตุผลการนำกลับมาใช้'}
+        commentLabel={statusAct === 'vdelete' ? 'เหตุผลที่ลบ (เวอร์ชันถัดไปจะเลื่อนเลขลงมาแทน — ไฟล์ยังเก็บไว้ กู้คืนได้)' : statusAct === 'delete' ? 'เหตุผลที่ลบ (เอกสารจะหายจากทะเบียนและทุกหน้า — ไฟล์และประวัติยังเก็บไว้)' : statusAct === 'unregister' ? 'เหตุผล เช่น ใส่รหัสผิด / แนบไฟล์ผิด' : statusAct === 'obsolete' ? 'เหตุผลการยกเลิกใช้' : 'เหตุผลการนำกลับมาใช้'}
         commentRequired
-        confirmLabel={statusAct === 'delete' ? 'ลบเอกสาร' : statusAct === 'unregister' ? 'ถอนจากทะเบียน' : statusAct === 'obsolete' ? 'ยกเลิกใช้' : 'นำกลับมาใช้'}
+        confirmLabel={statusAct === 'vdelete' ? 'ลบเวอร์ชัน' : statusAct === 'delete' ? 'ลบเอกสาร' : statusAct === 'unregister' ? 'ถอนจากทะเบียน' : statusAct === 'obsolete' ? 'ยกเลิกใช้' : 'นำกลับมาใช้'}
         danger={statusAct !== 'reinstate'}
         on:confirm={onStatusAct}
-        on:cancel={() => (statusAct = null)}
+        on:cancel={() => { statusAct = null; delVer = null }}
       />
     {/if}
 

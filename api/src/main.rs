@@ -863,6 +863,7 @@ async fn main() {
         .route("/api/docs/register", axum::routing::post(register::add))
         .route("/api/docs/:code/unregister", axum::routing::post(register::remove))
         .route("/api/docs/:code/delete", axum::routing::post(register::delete))
+        .route("/api/docs/:code/versions/:v/delete", axum::routing::post(register::version_delete))
         .route("/api/docs/:code/obsolete", axum::routing::post(doccontrol::obsolete))
         .route("/api/docs/:code/reinstate", axum::routing::post(doccontrol::reinstate))
         .route("/api/changes", get(doccontrol::list))

@@ -39,6 +39,17 @@ CREATE TABLE IF NOT EXISTS doc_deleted(
   by_code TEXT NOT NULL DEFAULT '',
   by_name TEXT NOT NULL DEFAULT '',
   at TEXT NOT NULL);
+-- เวอร์ชันที่ผู้ดูแลระบบลบทีละฉบับ: เก็บแถวเดิม (versions + การรับทราบ/คำขอแก้ไข/ลิงก์ตรวจสอบของฉบับนั้น) เป็น JSON — ไฟล์ในคลังไม่ลบ
+CREATE TABLE IF NOT EXISTS version_deleted(
+  id BIGSERIAL PRIMARY KEY,
+  doc_code TEXT NOT NULL,
+  version BIGINT NOT NULL,
+  rev TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL DEFAULT '',
+  by_code TEXT NOT NULL DEFAULT '',
+  by_name TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL,
+  data JSONB NOT NULL DEFAULT '{}');
 ";
 
 /// ค่าที่อ่านได้ตลอดโดยไม่ต้องล็อก และเปลี่ยนทั้งก้อนได้ระหว่างระบบทำงาน
@@ -183,6 +194,71 @@ pub async fn add(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b)
 
 #[derive(Deserialize)]
 pub struct RemoveReq { reason: Option<String>, pin: Option<String> }
+
+/// POST /api/docs/:code/versions/:v/delete — ผู้ดูแลระบบลบเวอร์ชันเดียว (เหตุผล + PIN)
+///   เวอร์ชันถัดไปเลื่อนเลขลงมาแทน (ลบ Ver 1 → Ver 2 กลายเป็น Ver 1) พร้อมการรับทราบ/สำเนา/ลิงก์ตรวจสอบ/คำขอแก้ไขที่อ้างเลขเวอร์ชัน
+///   ไม่ให้ลบ: เวอร์ชันเดียวที่เหลือ (ใช้ "ลบเอกสาร"), มีคำขอแก้ไขค้าง, มีสำเนาควบคุมที่ยังแจกอยู่ของฉบับนั้น
+///   ข้อมูลเดิมเก็บใน version_deleted · ไฟล์ในคลังเวอร์ชันไม่ลบ · รอบแก้ไขที่เปิดค้างถูกยกเลิก
+pub async fn version_delete(Path((code, v)): Path<(String, i64)>, State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<RemoveReq>) -> Response {
+    if !eform::is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "ลบเวอร์ชันได้เฉพาะผู้ดูแลระบบ"); }
+    let reason = b.reason.unwrap_or_default().trim().to_string();
+    if reason.is_empty() { return err(StatusCode::BAD_REQUEST, "กรุณาระบุเหตุผล"); }
+    let Ok(mut client) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
+    if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
+    let _guard = WRITE.lock().await;
+    if !st.by_code.contains_key(&code) { return err(StatusCode::NOT_FOUND, "ไม่พบเอกสารในทะเบียน"); }
+    let (count, maxv): (i64, i64) = match client.query_one("SELECT COUNT(*), COALESCE(MAX(version),0) FROM versions WHERE doc_code=$1", &[&code]).await {
+        Ok(r) => (r.get(0), r.get(1)),
+        Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    };
+    let Ok(Some(row)) = client.query_opt("SELECT rev FROM versions WHERE doc_code=$1 AND version=$2", &[&code, &v]).await else {
+        return err(StatusCode::NOT_FOUND, "ไม่พบเวอร์ชันนี้");
+    };
+    let rev: Option<String> = row.get(0);
+    let rev = rev.unwrap_or_default();
+    if count <= 1 { return err(StatusCode::CONFLICT, "เหลือเวอร์ชันเดียว — ถ้าต้องการเอาออกทั้งหมดให้ใช้ \"ลบเอกสาร\""); }
+    if let Ok(Some(r)) = client.query_opt("SELECT ref_no FROM doc_changes WHERE doc_code=$1 AND status IN ('review','approve','returned')", &[&code]).await {
+        return err(StatusCode::CONFLICT, &format!("มีคำขอแก้ไข {} ค้างอยู่ — ยกเลิกคำขอก่อนจึงลบเวอร์ชันได้", r.get::<_, String>(0)));
+    }
+    if let Ok(r) = client.query_one("SELECT COUNT(*) FROM doc_copies WHERE doc_code=$1 AND version=$2 AND status='active'", &[&code, &v]).await {
+        let n: i64 = r.get(0);
+        if n > 0 { return err(StatusCode::CONFLICT, &format!("มีสำเนาควบคุมของเวอร์ชันนี้แจกอยู่ {n} ชุด — เรียกคืนสำเนาก่อนจึงลบได้")); }
+    }
+    let now = now_iso();
+    let tx = match client.transaction().await { Ok(t) => t, Err(e) => return err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()) };
+    let res: Result<(), tokio_postgres::Error> = async {
+        // เก็บข้อมูลเดิมไว้กู้
+        tx.execute(
+            "INSERT INTO version_deleted(doc_code,version,rev,reason,by_code,by_name,at,data) VALUES($1,$2,$3,$4,$5,$6,$7, jsonb_build_object(
+               'version', (SELECT to_jsonb(x) FROM versions x WHERE doc_code=$1 AND version=$2),
+               'acks', COALESCE((SELECT jsonb_agg(to_jsonb(x)) FROM doc_acks x WHERE doc_code=$1 AND version=$2), '[]'),
+               'changes', COALESCE((SELECT jsonb_agg(to_jsonb(x)) FROM doc_changes x WHERE doc_code=$1 AND version=$2), '[]'),
+               'verify', COALESCE((SELECT jsonb_agg(to_jsonb(x)) FROM doc_verify x WHERE doc_code=$1 AND version=$2), '[]')))",
+            &[&code, &v, &rev, &reason, &u.emp_code, &u.name, &now],
+        ).await?;
+        for t in ["versions", "doc_acks", "doc_changes", "doc_verify"] {
+            tx.execute(&format!("DELETE FROM {t} WHERE doc_code=$1 AND version=$2"), &[&code, &v]).await?;
+        }
+        // ลบฉบับล่าสุด → การรับทราบของฉบับก่อนหน้าที่ถูกแทนที่ระหว่างรอ กลับมารอรับทราบ
+        if v == maxv {
+            tx.execute("UPDATE doc_acks SET status='pending' WHERE doc_code=$1 AND status='superseded' AND version=(SELECT MAX(version) FROM versions WHERE doc_code=$1)", &[&code]).await?;
+        }
+        // เลื่อนเลขเวอร์ชันที่ใหม่กว่าลงมา 1 (ผ่านค่าติดลบ กันชนกับคีย์ซ้ำระหว่างอัปเดต)
+        for t in ["versions", "doc_acks", "doc_copies", "doc_verify", "doc_changes"] {
+            tx.execute(&format!("UPDATE {t} SET version=-version WHERE doc_code=$1 AND version>$2"), &[&code, &v]).await?;
+            tx.execute(&format!("UPDATE {t} SET version=-version-1 WHERE doc_code=$1 AND version<0"), &[&code]).await?;
+        }
+        tx.execute("UPDATE doc_changes SET base_version=GREATEST(base_version-1,0) WHERE doc_code=$1 AND base_version>=$2", &[&code, &v]).await?;
+        tx.execute("UPDATE edit_sessions SET status='cancelled' WHERE doc_code=$1 AND status='open'", &[&code]).await?;
+        Ok(())
+    }.await;
+    if let Err(e) = res { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("ลบเวอร์ชันไม่สำเร็จ: {e}")); }
+    if let Err(e) = tx.commit().await { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("ลบเวอร์ชันไม่สำเร็จ: {e}")); }
+    let label = if rev.is_empty() { format!("Ver {v}") } else { format!("Ver {v} ({rev})") };
+    let _ = eform::audit(&client, &u, "version_delete", "document", &code, &format!("{label} · {reason}")).await;
+    crate::aichat::reindex_soon(&st);
+    Json(json!({ "ok": true })).into_response()
+}
 
 /// POST /api/docs/:code/unregister — ถอนเอกสารที่ขึ้นทะเบียนผิด (เฉพาะที่เพิ่มจากหน้าเว็บ และยังไม่เคยออกฉบับใหม่)
 /// เอกสารที่ใช้งานจริงแล้วให้ใช้ "ยกเลิกใช้ (Obsolete)" แทน เพื่อเก็บประวัติ
