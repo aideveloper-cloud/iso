@@ -33,6 +33,7 @@ mod eform;
 mod formfill;
 mod formhtml;
 mod formlists;
+mod gsheet;
 mod formprint;
 mod internalaudit;
 mod kpi;
@@ -959,6 +960,7 @@ async fn main() {
         .route("/api/forms/lookup", get(formlists::lookup))
         .route("/api/forms/lists", get(formlists::lists))
         .route("/api/departments", get(formlists::departments).post(formlists::department_save))
+        .route("/api/production-sheet", get(gsheet::get_sheet))
         .route("/api/forms/lists/:key", axum::routing::put(formlists::save))
         .route("/api/forms/templates/:code/preview", get(formprint::template_preview))
         .route("/api/forms/templates/:code", get(formprint::template_status))

@@ -19,6 +19,7 @@
   import InternalAudit from './InternalAudit.svelte'
   import Acks from './Acks.svelte'
   import TrainingMatrix from './TrainingMatrix.svelte'
+  import Production from './Production.svelte'
   import AiChat from './AiChat.svelte'
   import Users from './Users.svelte'
   import Kpi from './Kpi.svelte'
@@ -80,6 +81,7 @@
     { key: 'car', icon: 'flag', label: 'CAR / PAR', pages: [['act', 'CAR / PAR']] },
     { key: 'insp', icon: 'badge-check', label: 'การตรวจและประเมิน', pages: [['qc', 'ตรวจ QC'], ['ia', 'ตรวจติดตามภายใน'], ['cal', 'สอบเทียบเครื่องมือ'], ['sup', 'ประเมินผู้ขาย']] },
     { key: 'plan', icon: 'target', label: 'เป้าหมายและความเสี่ยง', pages: [['kpi', 'KPI'], ['risk', 'ความเสี่ยงและโอกาส'], ['mr', 'ทบทวนฝ่ายบริหาร']] },
+    { key: 'prod', icon: 'package', label: 'สต็อก/สั่งผลิต', pages: [['prodsheet', 'สต็อกและสั่งผลิต']] },
     { key: 'train', icon: 'graduation-cap', label: 'การอบรม', pages: [['tm', 'Training matrix']] },
     { key: 'report', icon: 'trending-up', label: 'รายงาน', pages: [['dash', 'แดชบอร์ด'], ['audit', 'เตรียม Audit']] },
     { key: 'admin', icon: 'settings', label: 'ตั้งค่า', bottom: true, pages: [['users', 'ผู้ใช้และสิทธิ์'], ['trail', 'บันทึกการใช้งาน'], ['links', 'ลิงก์ภายนอก']] },
@@ -545,6 +547,8 @@
       {#key tabKey}<Changes {me} focus={focus.dcr} refresh={dcrRefresh} on:open={openChange} />{/key}
     {:else if tab === 'rev'}
       {#key tabKey}<RevControl {me} refresh={dcrRefresh} on:open={open} />{/key}
+    {:else if tab === 'prodsheet'}
+      <Production />
     {:else if tab === 'tm'}
       <TrainingMatrix {me} {docs} on:open={open} />
     {:else if tab === 'ack'}
