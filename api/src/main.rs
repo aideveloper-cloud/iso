@@ -843,6 +843,10 @@ async fn main() {
         login_hits: Mutex::new(HashMap::new()),
     });
     register::load(&state).await;
+    // ทดสอบคำแนะนำ AI ของเอกสาร (ไม่บันทึก): iso-api ai-review-test <รหัส> [--no-checklist]
+    if args.get(1).map(|a| a == "ai-review-test").unwrap_or(false) {
+        std::process::exit(aiassist::cli_review_test(&state, &args[2..]).await);
+    }
     // ขึ้นทะเบียนเอกสารใหม่จากโฟลเดอร์: iso-api import-docs <โฟลเดอร์> [--dry-run] (แล้วรีสตาร์ต iso-api)
     if args.get(1).map(|a| a == "import-docs").unwrap_or(false) {
         std::process::exit(register::cli_import(&state, &args[2..]).await);
