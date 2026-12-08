@@ -228,6 +228,7 @@ async fn init_db(pool: &Pool) {
                 client.batch_execute(register::SCHEMA).await.expect("สร้างตารางทะเบียนเอกสารไม่สำเร็จ");
                 client.batch_execute(links::SCHEMA).await.expect("สร้างตารางลิงก์เมนูไม่สำเร็จ");
                 client.batch_execute(docplan::SCHEMA).await.expect("สร้างตารางเอกสารที่ต้องทำไม่สำเร็จ");
+                client.batch_execute(gsheet::SCHEMA).await.expect("สร้างตารางสิทธิ์สต็อก/สั่งผลิตไม่สำเร็จ");
                 return;
             }
             Err(e) => {
@@ -961,6 +962,7 @@ async fn main() {
         .route("/api/forms/lists", get(formlists::lists))
         .route("/api/departments", get(formlists::departments).post(formlists::department_save))
         .route("/api/production-sheet", get(gsheet::get_sheet))
+        .route("/api/production-sheet/access", get(gsheet::access_get).put(gsheet::access_save))
         .route("/api/forms/lists/:key", axum::routing::put(formlists::save))
         .route("/api/forms/templates/:code/preview", get(formprint::template_preview))
         .route("/api/forms/templates/:code", get(formprint::template_status))

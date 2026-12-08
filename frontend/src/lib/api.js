@@ -194,6 +194,8 @@ export const api = {
   changePin: (oldPin, newPin) => postJson('/api/auth/pin', { old: oldPin, new: newPin }),
   changeName: (name, pin) => postJson('/api/auth/name', { name, pin }),
   departments: () => send('/api/departments').then((r) => r.json()),
+  productionAccess: () => send('/api/production-sheet/access').then((r) => r.json()),
+  productionAccessSave: (depts, users) => postJson('/api/production-sheet/access', { depts, users }, 'PUT'),
   productionSheet: (refresh) => send('/api/production-sheet' + (refresh ? '?refresh=1' : '')).then((r) => r.json()),
   departmentSave: (code, name) => postJson('/api/departments', { code, name }),
   signatureGet: () => send('/api/auth/signature').then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) })),

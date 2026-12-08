@@ -335,14 +335,16 @@ pub async fn me(State(st): State<S>, Extension(u): Extension<AuthUser>, headers:
     let pending = pending_count(&st, &u).await;
     let pending_docs = crate::doccontrol::pending_count(&st, &u).await;
     let pending_acks = crate::acks::pending_count(&st, &u).await;
-    let (has_sig, auditor) = match st.db.get().await {
+    let (has_sig, auditor, prod_sheet) = match st.db.get().await {
         Ok(c) => (
             !signature_of(&c, &u.emp_code).await.is_empty(),
             c.query_opt("SELECT internal_auditor FROM employees WHERE emp_code=$1", &[&u.emp_code]).await.ok().flatten().map(|r| r.get::<_, bool>(0)).unwrap_or(false),
+            crate::gsheet::can_view(&c, &u).await,
         ),
-        Err(_) => (false, false),
+        Err(_) => (false, false, false),
     };
     let mut user = user_json(&u);
+    user["prodSheet"] = json!(prod_sheet); // เมนูสต็อก/สั่งผลิต: คลังสินค้า + ผู้ดูแล + ที่ผู้ดูแลให้สิทธิ์
     user["internalAuditor"] = json!(auditor); // ใช้แสดงเมนูตรวจติดตามภายในให้ผู้ตรวจที่ไม่ใช่ผู้อนุมัติ
     let body = Json(json!({ "user": user, "pending": pending, "pendingDocs": pending_docs, "pendingAcks": pending_acks, "hasSignature": has_sig }));
     // เซสชันที่ login ก่อนเปลี่ยนมาใช้คุกกี้: ออกคุกกี้ให้จาก Bearer token เดิม (อายุไม่เกินเวลาที่เหลือของเซสชัน)

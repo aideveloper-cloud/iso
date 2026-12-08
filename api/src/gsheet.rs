@@ -1,8 +1,9 @@
 //! สต็อก/สถานะการสั่งผลิต — ดึงจาก Google Sheets (แชร์แบบใครมีลิงก์ดูได้) มาแสดงในระบบแบบอ่านอย่างเดียว
 //! แก้ข้อมูลที่ชีตเหมือนเดิม ระบบดึงใหม่ทุก 5 นาที (หรือกด "ดึงใหม่") — ไม่เก็บลงฐานข้อมูล
 //! ชีตตั้งได้ด้วย env PRODUCTION_SHEET_ID (ค่าเริ่มต้น = "รายงานสถานะการสั่งผลิต")
+use crate::eform::{self, AuthUser};
 use crate::{err, now_iso, S};
-use axum::{extract::{Query, State}, http::StatusCode, response::{IntoResponse, Response}, Json};
+use axum::{extract::{Query, State}, http::StatusCode, response::{IntoResponse, Response}, Extension, Json};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::sync::OnceLock;
@@ -10,6 +11,21 @@ use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
 const DEFAULT_SHEET: &str = "1_7qqZCkTQI13ljPfIqOpra1KnUx2KfGGuDDczQXoRMU";
+/// ผู้เห็นเมนู: ผู้ดูแลระบบ + แผนกคลังสินค้า (WH) เห็นเสมอ · แผนก/บุคคลอื่นผู้ดูแลกำหนดเพิ่ม (kind = dept | user)
+pub const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS prodsheet_access(
+  kind TEXT NOT NULL,
+  value TEXT NOT NULL,
+  PRIMARY KEY(kind, value));
+";
+const ALWAYS_DEPT: &str = "WH";
+
+pub async fn can_view(c: &impl deadpool_postgres::GenericClient, u: &AuthUser) -> bool {
+    if eform::is_admin(&u.role) || u.dept == ALWAYS_DEPT { return true; }
+    c.query_opt("SELECT 1 FROM prodsheet_access WHERE (kind='dept' AND value=$1) OR (kind='user' AND value=$2) LIMIT 1", &[&u.dept, &u.emp_code])
+        .await.ok().flatten().is_some()
+}
+
 const TTL: Duration = Duration::from_secs(300);
 
 fn sheet_id() -> String {
@@ -154,7 +170,10 @@ async fn fetch_all() -> Result<Value, String> {
 pub struct Q { refresh: Option<String> }
 
 /// GET /api/production-sheet[?refresh=1] — ทุกคนที่ login ดูได้ · เก็บไว้ 5 นาที · ดึงไม่ได้ส่งข้อมูลรอบก่อนพร้อมคำเตือน
-pub async fn get_sheet(State(_st): State<S>, Query(q): Query<Q>) -> Response {
+pub async fn get_sheet(State(st): State<S>, Extension(u): Extension<AuthUser>, Query(q): Query<Q>) -> Response {
+    let Ok(db) = st.db.get().await else { return err(StatusCode::SERVICE_UNAVAILABLE, "ฐานข้อมูลไม่พร้อม") };
+    if !can_view(&db, &u).await { return err(StatusCode::FORBIDDEN, "ยังไม่มีสิทธิ์ดูสต็อก/สั่งผลิต — ติดต่อผู้ดูแลระบบ"); }
+    drop(db);
     let force = q.refresh.is_some();
     let mut c = cache().lock().await;
     if let Some(ca) = c.as_ref() {
@@ -173,6 +192,37 @@ pub async fn get_sheet(State(_st): State<S>, Query(q): Query<Q>) -> Response {
             None => err(StatusCode::BAD_GATEWAY, &e),
         },
     }
+}
+
+/// GET /api/production-sheet/access — ผู้ดูแลระบบ: แผนก/บุคคลที่ให้สิทธิ์เห็นเพิ่ม
+pub async fn access_get(State(st): State<S>, Extension(u): Extension<AuthUser>) -> Response {
+    if !eform::is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "กำหนดสิทธิ์ได้เฉพาะผู้ดูแลระบบ"); }
+    let Ok(c) = st.db.get().await else { return err(StatusCode::SERVICE_UNAVAILABLE, "ฐานข้อมูลไม่พร้อม") };
+    let rows = c.query("SELECT a.kind, a.value, COALESCE(e.name_th,''), COALESCE(e.dept,'') FROM prodsheet_access a LEFT JOIN employees e ON a.kind='user' AND e.emp_code=a.value ORDER BY a.kind, a.value", &[]).await.unwrap_or_default();
+    let depts: Vec<String> = rows.iter().filter(|r| r.get::<_, String>(0) == "dept").map(|r| r.get(1)).collect();
+    let users: Vec<Value> = rows.iter().filter(|r| r.get::<_, String>(0) == "user")
+        .map(|r| json!({ "empCode": r.get::<_, String>(1), "name": r.get::<_, String>(2), "dept": r.get::<_, String>(3) })).collect();
+    Json(json!({ "always": ALWAYS_DEPT, "depts": depts, "users": users })).into_response()
+}
+
+#[derive(Deserialize)]
+pub struct AccessReq { depts: Vec<String>, users: Vec<String> }
+
+/// PUT /api/production-sheet/access — ผู้ดูแลระบบบันทึกรายการสิทธิ์ทั้งชุด
+pub async fn access_save(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<AccessReq>) -> Response {
+    if !eform::is_admin(&u.role) { return err(StatusCode::FORBIDDEN, "กำหนดสิทธิ์ได้เฉพาะผู้ดูแลระบบ"); }
+    let Ok(mut c) = st.db.get().await else { return err(StatusCode::SERVICE_UNAVAILABLE, "ฐานข้อมูลไม่พร้อม") };
+    let mut depts: Vec<String> = b.depts.iter().map(|d| d.trim().to_uppercase()).filter(|d| !d.is_empty() && d != ALWAYS_DEPT).collect();
+    let mut users: Vec<String> = b.users.iter().map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect();
+    depts.sort(); depts.dedup(); users.sort(); users.dedup();
+    let Ok(tx) = c.transaction().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "บันทึกไม่ได้") };
+    let _ = tx.execute("DELETE FROM prodsheet_access", &[]).await;
+    for d in &depts { let _ = tx.execute("INSERT INTO prodsheet_access(kind,value) VALUES('dept',$1) ON CONFLICT DO NOTHING", &[d]).await; }
+    for e in &users { let _ = tx.execute("INSERT INTO prodsheet_access(kind,value) VALUES('user',$1) ON CONFLICT DO NOTHING", &[e]).await; }
+    let detail = format!("แผนก: {} · บุคคล: {}", if depts.is_empty() { "-".into() } else { depts.join(", ") }, if users.is_empty() { "-".into() } else { users.join(", ") });
+    let _ = eform::audit(&tx, &u, "prodsheet_access", "prodsheet", "access", &detail).await;
+    if tx.commit().await.is_err() { return err(StatusCode::INTERNAL_SERVER_ERROR, "บันทึกไม่ได้"); }
+    access_get(State(st), Extension(u)).await
 }
 
 #[cfg(test)]

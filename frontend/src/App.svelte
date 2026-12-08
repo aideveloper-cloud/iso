@@ -93,6 +93,7 @@
     ...(isApprover || me?.internalAuditor ? [] : ['ia']),
     ...(me?.role === 'viewer' ? ['mr', 'forms'] : []),
     ...(me?.role === 'admin' ? [] : ['users', 'links']),
+    ...(me?.prodSheet ? [] : ['prodsheet']),
   ])
   $: sections = SECTIONS.map((s) => ({ ...s, pages: s.pages.filter(([k]) => !hidden.has(k)) })).filter((s) => s.pages.length)
   const sectionOf = (k) => SECTIONS.find((s) => s.pages.some(([p]) => p === k)) || SECTIONS[0]
@@ -548,7 +549,7 @@
     {:else if tab === 'rev'}
       {#key tabKey}<RevControl {me} refresh={dcrRefresh} on:open={open} />{/key}
     {:else if tab === 'prodsheet'}
-      <Production />
+      <Production {me} />
     {:else if tab === 'tm'}
       <TrainingMatrix {me} {docs} on:open={open} />
     {:else if tab === 'ack'}

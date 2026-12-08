@@ -3,6 +3,42 @@
   import { onMount, onDestroy } from 'svelte'
   import { api } from './lib/api.js'
   import Icon from './Icon.svelte'
+  import { DEPTS, DEPTNAME } from './lib/const.js'
+
+  export let me = null
+  $: isAdmin = me?.role === 'admin'
+  // ---- สิทธิ์การเห็นเมนู (ผู้ดูแลระบบ) — คลังสินค้า (WH) เห็นเสมอ ----
+  let acc = null // { always, depts[], users[{empCode,name,dept}] }
+  let accOpen = false
+  let accMsg = ''
+  let empQ = ''
+  let empHits = []
+  async function openAccess() {
+    accOpen = !accOpen
+    accMsg = ''
+    if (accOpen) acc = await api.productionAccess()
+  }
+  let empT
+  function searchEmp() {
+    clearTimeout(empT)
+    const q = empQ.trim()
+    if (!q) { empHits = []; return }
+    empT = setTimeout(async () => {
+      const r = await api.employees(q)
+      empHits = (Array.isArray(r) ? r : []).filter((e) => !acc.users.some((u) => u.empCode === e.empCode)).slice(0, 8)
+    }, 250)
+  }
+  function addUser(e) {
+    acc.users = [...acc.users, { empCode: e.empCode, name: e.nameTh, dept: e.dept }]
+    empQ = ''; empHits = []
+  }
+  function toggleDept(d) {
+    acc.depts = acc.depts.includes(d) ? acc.depts.filter((x) => x !== d) : [...acc.depts, d]
+  }
+  async function saveAccess() {
+    const r = await api.productionAccessSave(acc.depts, acc.users.map((u) => u.empCode))
+    if (r.ok) { acc = r.body; accMsg = 'บันทึกสิทธิ์แล้ว' } else accMsg = r.body.error || 'บันทึกไม่ได้'
+  }
 
   let data = null
   let fetchedAt = ''
@@ -85,12 +121,46 @@
       </div>
     </div>
     <div class="ps-act">
+      {#if isAdmin}<button class="btn-sec" id="ps-access" on:click={openAccess}>สิทธิ์การเห็น</button>{/if}
       <button class="btn-sec" id="ps-refresh" on:click={() => load(true)} disabled={loading}>{loading ? 'กำลังดึง…' : 'ดึงใหม่'}</button>
       {#if data?.url}
         <a class="btn-sec" href={data.url} target="_blank" rel="noopener"><Icon name="external-link" size={16} /> เปิดใน Google Sheets</a>
       {/if}
     </div>
   </div>
+
+  {#if accOpen && acc}
+    <div class="ps-acc" id="ps-acc-panel">
+      <div class="ps-acc-h">ใครเห็นเมนู สต็อก/สั่งผลิต</div>
+      <div class="ps-acc-note">ผู้ดูแลระบบ และแผนก {DEPTNAME[acc.always] || acc.always} เห็นเสมอ · เลือกแผนกหรือบุคคลอื่นที่ให้เห็นเพิ่ม</div>
+      <div class="ps-acc-depts">
+        {#each DEPTS as d}
+          <label class="ps-chk">
+            <input type="checkbox" checked={d === acc.always || acc.depts.includes(d)} disabled={d === acc.always} on:change={() => toggleDept(d)} />
+            {DEPTNAME[d] || d}
+          </label>
+        {/each}
+      </div>
+      <div class="ps-acc-users">
+        {#each acc.users as u}
+          <span class="ps-tag">{u.name || u.empCode} <small>{u.empCode}{u.dept ? ' · ' + u.dept : ''}</small>
+            <button title="เอาออก" on:click={() => (acc.users = acc.users.filter((x) => x.empCode !== u.empCode))}>×</button></span>
+        {/each}
+        <div class="ps-emp">
+          <input id="ps-emp-q" placeholder="+ เพิ่มบุคคล (ค้นหาชื่อหรือรหัส)" bind:value={empQ} on:input={searchEmp} />
+          {#if empHits.length}
+            <div class="ps-emp-list">
+              {#each empHits as e}<button on:click={() => addUser(e)}>{e.nameTh} <small>{e.empCode} · {e.dept}</small></button>{/each}
+            </div>
+          {/if}
+        </div>
+      </div>
+      <div class="ps-acc-foot">
+        <button class="btn-pri" id="ps-acc-save" on:click={saveAccess}>บันทึกสิทธิ์</button>
+        {#if accMsg}<span class="ps-meta">{accMsg}</span>{/if}
+      </div>
+    </div>
+  {/if}
 
   {#if warning}<div class="ps-warn">{warning}</div>{/if}
   {#if error}<div class="ps-err">{error}</div>{/if}
@@ -174,5 +244,20 @@
   .ps-table tr.bad td.st, .ps-table td.pb { color: var(--danger); font-weight: 600; }
   .ps-table tr.ok td.st { color: #15803D; }
   .ps-table tr.run td.st { color: var(--warn); }
+  .ps-acc { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .ps-acc-h { font-weight: 600; }
+  .ps-acc-note { font-size: 13px; color: var(--mut); }
+  .ps-acc-depts { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .ps-acc-users { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ps-tag { display: inline-flex; align-items: center; gap: 6px; background: var(--canvas); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; }
+  .ps-tag small { color: var(--mut); }
+  .ps-tag button { border: 0; background: none; cursor: pointer; font-size: 15px; color: var(--mut); padding: 0 4px; }
+  .ps-emp { position: relative; }
+  .ps-emp input { height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 13px; width: 260px; }
+  .ps-emp-list { position: absolute; top: 38px; left: 0; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(16,24,40,.1); min-width: 300px; }
+  .ps-emp-list button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .ps-emp-list button:hover { background: var(--canvas); }
+  .ps-emp-list small { color: var(--mut); }
+  .ps-acc-foot { display: flex; gap: 10px; align-items: center; }
   .empty { color: var(--mut); padding: 16px; text-align: center; }
 </style>
