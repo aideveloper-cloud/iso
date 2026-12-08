@@ -151,30 +151,39 @@ pub async fn add(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b)
         return err(StatusCode::BAD_REQUEST, "ชื่อไฟล์ต้องมีนามสกุล เช่น .docx .pdf");
     }
     let bytes = match crate::decode_upload_bytes(b.dataBase64) { Ok(x) => x, Err(r) => return r };
-    let parts: Vec<&str> = code.split('-').collect();
-    let doc_type = parts[0].to_string();
-    let dept = parts[1].to_string();
+    let dept = code.split('-').nth(1).unwrap_or("").to_string();
     // ชื่อฝ่าย: ใช้ชื่อเดิมในทะเบียนถ้ามีเอกสารของฝ่ายนี้อยู่แล้ว
     let known_dept = st.manifest.iter().find(|d| d["dept"].as_str() == Some(dept.as_str())).and_then(|d| d["deptName"].as_str()).map(String::from);
     let dept_name = b.deptName.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).or(known_dept);
     let Some(dept_name) = dept_name else { return err(StatusCode::BAD_REQUEST, &format!("ยังไม่มีฝ่าย {dept} ในทะเบียน — กรุณาระบุชื่อฝ่าย")) };
-    let default_rev = if crate::revscan::uses_v(&code) { "v1.0" } else { "Rev.00" };
-    let rev = crate::revscan::to_doc_rev(&code, b.rev.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or(default_rev));
-    let eff = b.eff.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(crate::doccontrol::today_th);
-
     let Ok(client) = st.db.get().await else { return err(StatusCode::INTERNAL_SERVER_ERROR, "เชื่อมต่อฐานข้อมูลไม่ได้") };
     if let Err(r) = eform::verify_pin(&st, &client, &u, b.pin.as_deref().unwrap_or("")).await { return r; }
+    match register_one(&st, &client, &u, &code, &name, &dept_name, b.rev.as_deref(), b.eff, &filename, &ext, &bytes, b.note).await {
+        Ok((rev, eff)) => Json(json!({ "ok": true, "code": code, "rev": rev, "eff": eff })).into_response(),
+        Err(r) => r,
+    }
+}
 
+/// ขึ้นทะเบียนเอกสารใหม่ 1 ฉบับ (ใช้ทั้งหน้าเว็บและคำสั่ง import-docs) — ไฟล์ + doc_registry + เวอร์ชัน 1 + audit
+#[allow(clippy::too_many_arguments)]
+async fn register_one(st: &S, client: &deadpool_postgres::Object, u: &AuthUser, code: &str, name: &str, dept_name: &str,
+    rev_in: Option<&str>, eff_in: Option<String>, filename: &str, ext: &str, bytes: &[u8], note: Option<String>) -> Result<(String, String), Response> {
+    let parts: Vec<&str> = code.split('-').collect();
+    let doc_type = parts[0].to_string();
+    let dept = parts[1].to_string();
+    let default_rev = if crate::revscan::uses_v(code) { "v1.0" } else { "Rev.00" };
+    let rev = crate::revscan::to_doc_rev(code, rev_in.map(str::trim).filter(|s| !s.is_empty()).unwrap_or(default_rev));
+    let eff = eff_in.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(crate::doccontrol::today_th);
     let _guard = WRITE.lock().await;
-    if st.by_code.contains_key(&code) { return err(StatusCode::CONFLICT, &format!("มีเอกสารรหัส {code} ในทะเบียนอยู่แล้ว — ถ้าจะออกฉบับใหม่ให้เปิดเอกสารนั้นแล้วกดแก้ไข")); }
+    if st.by_code.contains_key(code) { return Err(err(StatusCode::CONFLICT, &format!("มีเอกสารรหัส {code} ในทะเบียนอยู่แล้ว — ถ้าจะออกฉบับใหม่ให้เปิดเอกสารนั้นแล้วกดแก้ไข"))); }
     // รหัสที่เคยใช้แล้วถอนออก ห้ามใช้ซ้ำ (มีประวัติเวอร์ชันค้างอยู่)
     if client.query_opt("SELECT 1 FROM versions WHERE doc_code=$1 LIMIT 1", &[&code]).await.ok().flatten().is_some() {
-        return err(StatusCode::CONFLICT, &format!("รหัส {code} เคยใช้ในระบบแล้ว — กรุณาใช้รหัสอื่น"));
+        return Err(err(StatusCode::CONFLICT, &format!("รหัส {code} เคยใช้ในระบบแล้ว — กรุณาใช้รหัสอื่น")));
     }
     let rel = format!("storage/register/{}/{}", code, filename);
     let abs = st.docs_root.join(&rel);
     if let Some(p) = abs.parent() { let _ = std::fs::create_dir_all(p); }
-    if let Err(e) = std::fs::write(&abs, &bytes) { return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไฟล์ไม่ได้: {e}")); }
+    if let Err(e) = std::fs::write(&abs, bytes) { return Err(err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกไฟล์ไม่ได้: {e}"))); }
     let now = now_iso();
     let row = client.query_one(
         &format!("INSERT INTO doc_registry({COLS}) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
@@ -182,24 +191,68 @@ pub async fn add(State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b)
                   RETURNING {COLS}"),
         &[&code, &name, &doc_type, &dept, &dept_name, &rev, &eff, &filename, &rel, &ext, &u.emp_code, &u.name, &now],
     ).await;
-    let row = match row { Ok(r) => r, Err(e) => { let _ = std::fs::remove_file(&abs); return err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกทะเบียนไม่ได้: {e}")); } };
-    let note = b.note.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "ขึ้นทะเบียนเอกสารใหม่".into());
+    let row = match row { Ok(r) => r, Err(e) => { let _ = std::fs::remove_file(&abs); return Err(err(StatusCode::INTERNAL_SERVER_ERROR, &format!("บันทึกทะเบียนไม่ได้: {e}"))); } };
+    let note = note.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "ขึ้นทะเบียนเอกสารใหม่".into());
     let nv = NewVersion {
-        code: &code, filename: &filename, ext: &ext, source: "upload", note: &note,
+        code, filename, ext, source: "upload", note: &note,
         signer_code: &u.emp_code, signer_name: &u.name, signer_role: &u.position,
         rev: &rev, effective_date: &eff, change_id: 0, approved_by: &u.name, approved_at: &now,
     };
-    if let Err(r) = crate::save_new_version(&st, &nv, &bytes, None).await {
+    if let Err(r) = crate::save_new_version(st, &nv, bytes, None).await {
         let _ = client.execute("DELETE FROM doc_registry WHERE code=$1", &[&code]).await;
         let _ = std::fs::remove_file(&abs);
-        return r;
+        return Err(r);
     }
     let mut m: Vec<Value> = st.manifest.clone();
     m.push(row_doc(&row));
-    publish(&st, m);
-    let _ = eform::audit(&client, &u, "doc_register", "document", &code, &format!("{code} {name} {rev}")).await;
-    crate::aichat::reindex_soon(&st);
-    Json(json!({ "ok": true, "code": code, "rev": rev, "eff": eff })).into_response()
+    publish(st, m);
+    let _ = eform::audit(client, u, "doc_register", "document", code, &format!("{code} {name} {rev}")).await;
+    crate::aichat::reindex_soon(st);
+    Ok((rev, eff))
+}
+
+/// iso-api import-docs <โฟลเดอร์> [--dry-run] — ขึ้นทะเบียนเอกสารใหม่จากไฟล์ชื่อ "<รหัส> Rev.<เลข> <ชื่อเอกสาร>.<นามสกุล>"
+///   ผลเหมือนขึ้นทะเบียนจากหน้าเว็บ (ผู้ขึ้นทะเบียน = ระบบ) · รหัสที่มีอยู่แล้ว/เคยใช้ ข้าม · วันที่บังคับใช้ = วันนี้
+///   รันตอนระบบหยุด หรือรีสตาร์ต iso-api หลังรัน ให้หน้าเว็บเห็นเอกสารใหม่
+pub async fn cli_import(st: &S, args: &[String]) -> i32 {
+    let Some(dir) = args.first() else { eprintln!("ใช้: iso-api import-docs <โฟลเดอร์> [--dry-run]"); return 2 };
+    let dry = args.iter().any(|a| a == "--dry-run");
+    let Ok(client) = st.db.get().await else { eprintln!("เชื่อมต่อฐานข้อมูลไม่ได้"); return 1 };
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir).map(|d| d.filter_map(|e| e.ok().map(|e| e.path())).collect()).unwrap_or_default();
+    files.retain(|p| p.is_file() && !p.file_name().map(|n| n.to_string_lossy().starts_with('.')).unwrap_or(true));
+    files.sort();
+    let sys = AuthUser { emp_code: "system".into(), name: "นำเข้าเอกสาร (ผู้ดูแลระบบ)".into(), position: "ผู้ดูแลระบบ".into(), dept: String::new(), role: "admin".into(), must_change_pin: false };
+    let (mut ok, mut skip, mut bad) = (0, 0, 0);
+    for f in files {
+        let filename = clean_name(&f.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
+        let Some((stem, ext)) = filename.rsplit_once('.') else { eprintln!("✖ {filename}: ไม่มีนามสกุลไฟล์"); bad += 1; continue };
+        let ext = ext.to_ascii_lowercase();
+        if !matches!(ext.as_str(), "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx") { eprintln!("✖ {filename}: ชนิดไฟล์ไม่รองรับ"); bad += 1; continue; }
+        let (code_raw, rest) = stem.split_once(' ').unwrap_or((stem, ""));
+        let Some(code) = clean_code(code_raw) else { eprintln!("✖ {filename}: ชื่อไฟล์ไม่ขึ้นต้นด้วยรหัสเอกสาร"); bad += 1; continue };
+        let rest = rest.trim();
+        let (rev, name) = match rest.split_once(' ') {
+            Some((r, n)) if r.to_ascii_lowercase().starts_with("rev") || r.to_ascii_lowercase().starts_with('v') && r[1..].starts_with(|c: char| c.is_ascii_digit()) => (Some(r.to_string()), n.trim().to_string()),
+            _ => (None, rest.to_string()),
+        };
+        if name.is_empty() { eprintln!("✖ {filename}: ไม่มีชื่อเอกสารในชื่อไฟล์"); bad += 1; continue; }
+        if st.by_code.contains_key(&code) { println!("• ข้าม {code}: มีในทะเบียนอยู่แล้ว"); skip += 1; continue; }
+        let dept = code.split('-').nth(1).unwrap_or("").to_string();
+        let Some(dept_name) = st.manifest.iter().find(|d| d["dept"].as_str() == Some(dept.as_str())).and_then(|d| d["deptName"].as_str()).map(String::from) else {
+            eprintln!("✖ {code}: ยังไม่มีฝ่าย {dept} ในทะเบียน"); bad += 1; continue;
+        };
+        let bytes = match std::fs::read(&f) { Ok(b) => b, Err(e) => { eprintln!("✖ {filename}: อ่านไฟล์ไม่ได้ ({e})"); bad += 1; continue } };
+        if dry {
+            let r = crate::revscan::to_doc_rev(&code, rev.as_deref().unwrap_or(if crate::revscan::uses_v(&code) { "v1.0" } else { "Rev.00" }));
+            println!("• {code} {r} · {name} · {dept_name} · {filename} ({} KB)", bytes.len() / 1024); ok += 1; continue;
+        }
+        match register_one(st, &client, &sys, &code, &name, &dept_name, rev.as_deref(), None, &filename, &ext, &bytes, Some("ขึ้นทะเบียนเอกสารใหม่ (นำเข้าชุดไฟล์)".into())).await {
+            Ok((r, e)) => { println!("✔ {code} {r} ({e}) · {name}"); ok += 1; }
+            Err(_) => { eprintln!("✖ {code}: ขึ้นทะเบียนไม่ได้ (รหัสเคยใช้แล้ว หรือบันทึกไม่สำเร็จ)"); bad += 1; }
+        }
+    }
+    println!("ขึ้นทะเบียน {ok} ฉบับ · ข้าม {skip} · ไม่สำเร็จ {bad}{}", if dry { " (ทดลอง ยังไม่บันทึก)" } else { "" });
+    if bad > 0 { 1 } else { 0 }
 }
 
 #[derive(Deserialize)]

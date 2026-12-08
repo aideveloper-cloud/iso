@@ -843,6 +843,10 @@ async fn main() {
         login_hits: Mutex::new(HashMap::new()),
     });
     register::load(&state).await;
+    // ขึ้นทะเบียนเอกสารใหม่จากโฟลเดอร์: iso-api import-docs <โฟลเดอร์> [--dry-run] (แล้วรีสตาร์ต iso-api)
+    if args.get(1).map(|a| a == "import-docs").unwrap_or(false) {
+        std::process::exit(register::cli_import(&state, &args[2..]).await);
+    }
     eform::seed(&pool, &state.docs_root).await;
     formlists::seed(&pool, &state.docs_root).await;
     freeze_originals(&state).await;
