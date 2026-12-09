@@ -826,6 +826,10 @@ async fn main() {
     }
     let storage = docs_root.join("storage");
     fs::create_dir_all(&storage).ok();
+    // ลงนามตารางท้ายเอกสารของเวอร์ชันที่มีผลแล้วใหม่: iso-api resign-version <รหัส> <เวอร์ชัน> [--dry-run]
+    if args.get(1).map(|a| a == "resign-version").unwrap_or(false) {
+        std::process::exit(doccontrol::cli_resign(&make_pool(), &storage, &args[2..]).await);
+    }
     let mut manifest: Vec<Value> = serde_json::from_str(&fs::read_to_string(docs_root.join("manifest.json")).expect("manifest.json")).expect("parse manifest");
     // เอกสารที่ไม่ใช่แบบฟอร์ม FM ใช้เลขฉบับแบบ v — Rev. ใน manifest เดิมแปลงตอนโหลด (Rev.03 → v4.0)
     for d in manifest.iter_mut() {

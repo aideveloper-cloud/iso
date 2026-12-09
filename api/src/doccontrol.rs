@@ -378,10 +378,9 @@ async fn make_effective(st: &S, client: &impl deadpool_postgres::GenericClient, 
     Ok(())
 }
 
-/// ผู้ลงนามในตารางของเอกสาร: ผู้จัดทำ (ส่งครั้งล่าสุด) · ผู้ทบทวน (ผ่านขั้นทบทวนหลังส่งครั้งล่าสุด) · ผู้อนุมัติ (ผู้ใช้นี้ ตอนนี้)
+/// ผู้ลงนามในตารางของเอกสาร: ผู้จัดทำ (ผู้ส่งครั้งล่าสุด) · ผู้ทบทวน (ผู้ดำรงตำแหน่ง REVIEWER_POSITION) · ผู้อนุมัติ (ผู้ดำรงตำแหน่ง APPROVER_POSITION)
 ///   ลายมือชื่อจากข้อมูลพนักงาน ณ เวลาอนุมัติ · ไม่พบตาราง/ไฟล์เสีย → None (ใช้ไฟล์ร่างเดิม)
 async fn sign_table(client: &impl deadpool_postgres::GenericClient, id: i64, ch: &Value, u: &AuthUser, now: &str, bytes: &[u8]) -> Option<Vec<u8>> {
-    use crate::formfill::{decode_sig, th_date, TableSigner};
     let rows = client.query("SELECT step,action,actor_code,actor_name,actor_position,at FROM doc_change_steps WHERE change_id=$1 ORDER BY at,id", &[&id]).await.ok()?;
     let last_submit = rows.iter().rposition(|r| r.get::<_, String>(1) == "submit" || r.get::<_, String>(1) == "resubmit");
     let review = rows.iter().enumerate().rev()
@@ -393,21 +392,46 @@ async fn sign_table(client: &impl deadpool_postgres::GenericClient, id: i64, ch:
         sub.map(|r| r.get::<_, String>(4)).filter(|p| !p.is_empty()).unwrap_or_else(|| ch["preparedPosition"].as_str().unwrap_or("").to_string()),
         sub.map(|r| r.get::<_, String>(5)).unwrap_or_else(|| ch["createdAt"].as_str().unwrap_or(now).to_string()),
     ));
-    people.push(match review {
-        Some(r) => (r.get(2), r.get(3), r.get(4), r.get(5)),
-        None => (u.emp_code.clone(), u.name.clone(), u.position.clone(), now.to_string()),
-    });
-    people.push((u.emp_code.clone(), u.name.clone(), u.position.clone(), now.to_string()));
+    // ผู้ทบทวน/ผู้อนุมัติ = ผู้ดำรงตำแหน่งที่กำหนด (ไม่ใช่ผู้ส่ง/ผู้กดผ่าน) — ไม่พบผู้ดำรงตำแหน่ง ใช้ผู้กดผ่านจริงแทน
+    let (rv_code, rv_name, rv_pos) = match position_holder(client, REVIEWER_POSITION).await {
+        Some(p) => p,
+        None => match review {
+            Some(r) => (r.get(2), r.get(3), r.get(4)),
+            None => (u.emp_code.clone(), u.name.clone(), u.position.clone()),
+        },
+    };
+    let rv_at = review.map(|r| r.get::<_, String>(5)).unwrap_or_else(|| now.to_string());
+    people.push((rv_code, rv_name, rv_pos, rv_at));
+    let (ap_code, ap_name, ap_pos) = position_holder(client, APPROVER_POSITION).await
+        .unwrap_or_else(|| (u.emp_code.clone(), u.name.clone(), u.position.clone()));
+    people.push((ap_code, ap_name, ap_pos, now.to_string()));
+    table_signers(client, people).await.and_then(|signers| match crate::formfill::sign_doc_table(bytes, &signers) {
+        Ok(v) => v,
+        Err(e) => { eprintln!("ลงนามตารางเอกสาร DCR {id} ไม่สำเร็จ: {e}"); None }
+    })
+}
+
+/// ตำแหน่งที่ลงนามช่องผู้ทบทวน / ผู้อนุมัติ ในตารางท้ายเอกสาร QP/WI (ตรงกับ employees.position)
+pub(crate) const REVIEWER_POSITION: &str = "รองกรรมการผู้จัดการ";
+pub(crate) const APPROVER_POSITION: &str = "กรรมการผู้จัดการ";
+
+/// พนักงานที่ยังใช้งานและดำรงตำแหน่งนี้ (ต้องมีคนเดียว — หลายคน/ไม่มี → None)
+pub(crate) async fn position_holder(client: &impl deadpool_postgres::GenericClient, position: &str) -> Option<(String, String, String)> {
+    let rows = client.query("SELECT emp_code,name_th,position FROM employees WHERE status='active' AND btrim(position)=$1", &[&position]).await.ok()?;
+    if rows.len() != 1 { return None; }
+    Some((rows[0].get(0), rows[0].get(1), rows[0].get(2)))
+}
+
+/// (รหัส, ชื่อ, ตำแหน่ง, เวลา) ของ ผู้จัดทำ/ผู้ทบทวน/ผู้อนุมัติ → ผู้ลงนามพร้อมรูปลายเซ็นจากข้อมูลพนักงาน
+async fn table_signers(client: &impl deadpool_postgres::GenericClient, people: Vec<(String, String, String, String)>) -> Option<[Option<crate::formfill::TableSigner>; 3]> {
+    use crate::formfill::{decode_sig, th_date, TableSigner};
     let mut signers: [Option<TableSigner>; 3] = Default::default();
     for (k, (code, name, position, at)) in people.into_iter().enumerate() {
         if name.trim().is_empty() { continue; }
         let img = decode_sig(&eform::signature_of(client, &code).await);
         signers[k] = Some(TableSigner { name, position, date: th_date(&bkk_date(&at), false), img });
     }
-    match crate::formfill::sign_doc_table(bytes, &signers) {
-        Ok(v) => v,
-        Err(e) => { eprintln!("ลงนามตารางเอกสาร DCR {id} ไม่สำเร็จ: {e}"); None }
-    }
+    Some(signers)
 }
 
 /// ผู้ส่งมีสิทธิ์อนุมัติ → มีผลทันทีโดยไม่ต้องรอคนอื่น (ลงนาม PIN ครั้งเดียวตอนส่ง, ยังเก็บประวัติ DCR ครบ)
@@ -419,7 +443,7 @@ async fn self_approve(st: &S, client: &impl deadpool_postgres::GenericClient, u:
     let n = client.execute("UPDATE doc_changes SET status='effective',updated_at=$2 WHERE id=$1 AND status='review'", &[&id, &now]).await.unwrap_or(0);
     if n == 0 { return Ok(()); }
     let sha = ch["sha256"].as_str().unwrap_or("");
-    // ผู้ส่งลงนามทั้งช่องผู้ทบทวนและผู้อนุมัติ (บันทึกขั้นทบทวนก่อน เพื่อให้ตารางลงนามในเอกสารเห็นผู้ทบทวน)
+    // บันทึกขั้นทบทวนก่อน (ประวัติ DCR ครบ) — ช่องผู้ทบทวน/ผู้อนุมัติในตารางเอกสารลงนามโดยผู้ดำรงตำแหน่ง ไม่ใช่ผู้ส่ง
     add_step(client, id, "review", "pass", u, "ทบทวนทันที (ผู้ส่งมีสิทธิ์อนุมัติ)", sha).await;
     if let Err(r) = make_effective(st, client, id, &ch, &bytes, u, &now).await {
         let _ = client.execute("UPDATE doc_changes SET status='review',updated_at=$2 WHERE id=$1", &[&id, &now]).await;
@@ -722,3 +746,66 @@ async fn set_status(c: &impl deadpool_postgres::GenericClient, code: &str, statu
         &[&code, &status, &reason, &u.emp_code, &u.name, &now_iso()],
     ).await;
 }
+
+/// iso-api resign-version <รหัส> <เวอร์ชัน> [--dry-run] — ลงนามตารางท้ายเอกสาร (QP/WI .docx) ของเวอร์ชันที่มีผลแล้วใหม่ตามหลักปัจจุบัน
+///   ผู้จัดทำ = ผู้ส่ง DCR · ผู้ทบทวน/ผู้อนุมัติ = ผู้ดำรงตำแหน่งที่กำหนด · วันที่ = วันที่เวอร์ชันมีผล
+///   ไฟล์เดิมยังอยู่ในคลัง (ไฟล์ใหม่ชื่อไม่ซ้ำ) · ข้อมูลก่อนแก้เก็บใน version_amended · เขียน audit
+pub async fn cli_resign(pool: &deadpool_postgres::Pool, storage: &std::path::Path, args: &[String]) -> i32 {
+    let dry = args.iter().any(|a| a == "--dry-run");
+    let pos: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
+    let (Some(code), Some(v)) = (pos.first(), pos.get(1).and_then(|s| s.parse::<i64>().ok())) else {
+        eprintln!("ใช้: iso-api resign-version <รหัส> <เวอร์ชัน> [--dry-run]"); return 2;
+    };
+    let Ok(client) = pool.get().await else { eprintln!("เชื่อมต่อฐานข้อมูลไม่ได้"); return 1 };
+    let Ok(Some(row)) = client.query_opt("SELECT stored_name,ext,change_id,created_at FROM versions WHERE doc_code=$1 AND version=$2", &[code, &v]).await else {
+        eprintln!("ไม่พบ {code} เวอร์ชัน {v}"); return 1;
+    };
+    let (stored, ext, change_id, at): (Option<String>, String, i64, String) = (row.get(0), row.get(1), row.get(2), row.get(3));
+    if !ext.eq_ignore_ascii_case("docx") { eprintln!("ลงนามตารางได้เฉพาะไฟล์ .docx (เวอร์ชันนี้เป็น .{ext})"); return 1; }
+    let Some(stored) = stored.filter(|s| !s.is_empty() && s != "LOST") else { eprintln!("เวอร์ชันนี้ไม่มีไฟล์ในคลัง"); return 1 };
+    let Ok(Some(ch)) = client.query_opt("SELECT prepared_by,prepared_name,prepared_position FROM doc_changes WHERE id=$1", &[&change_id]).await else {
+        eprintln!("เวอร์ชันนี้ไม่ได้มาจากคำขอแก้ไข (DCR) — ไม่รู้ผู้จัดทำ"); return 1;
+    };
+    let (pcode, pname, ppos): (String, String, String) = (ch.get(0), ch.get(1), ch.get(2));
+    let psub: Option<String> = client.query_opt("SELECT actor_position FROM doc_change_steps WHERE change_id=$1 AND action IN ('submit','resubmit') ORDER BY at DESC,id DESC LIMIT 1", &[&change_id])
+        .await.ok().flatten().map(|r| r.get(0));
+    let ppos = psub.filter(|p| !p.is_empty()).unwrap_or(ppos);
+    let mut people = vec![(pcode, pname, ppos, at.clone())];
+    for p in [REVIEWER_POSITION, APPROVER_POSITION] {
+        let Some((c, n, ps)) = position_holder(&client, p).await else { eprintln!("ไม่พบพนักงาน (ใช้งานอยู่ คนเดียว) ตำแหน่ง {p}"); return 1 };
+        people.push((c, n, ps, at.clone()));
+    }
+    for (k, p) in people.iter().enumerate() { println!("  {} {} ({}) · {} · {}", ["ผู้จัดทำ", "ผู้ทบทวน", "ผู้อนุมัติ"][k], p.1, p.0, p.2, th_date_of(&p.3)); }
+    let Ok(src) = fs::read(storage.join(&stored)) else { eprintln!("อ่านไฟล์ {stored} ไม่ได้"); return 1 };
+    let Some(signers) = table_signers(&client, people).await else { return 1 };
+    for (k, s) in signers.iter().enumerate() { if s.as_ref().is_some_and(|s| s.img.is_none()) { println!("  ⚠ {} ยังไม่มีรูปลายเซ็น — ลงชื่ออย่างเดียว", ["ผู้จัดทำ", "ผู้ทบทวน", "ผู้อนุมัติ"][k]); } }
+    let out = match crate::formfill::sign_doc_table(&src, &signers) {
+        Ok(Some(b)) => b,
+        Ok(None) => { eprintln!("ไม่พบตารางลงนาม (ผู้จัดทำ/ผู้ทบทวน/ผู้อนุมัติ) ในไฟล์"); return 1 }
+        Err(e) => { eprintln!("ลงนามไม่สำเร็จ: {e}"); return 1 }
+    };
+    if dry { println!("(ทดลอง — ไม่บันทึก) ไฟล์ใหม่ {} ไบต์", out.len()); return 0; }
+    let stem = format!("{}__v{v}-resign", crate::safe_stem(code));
+    let mut name = format!("{stem}.docx");
+    let mut i = 2;
+    while storage.join(&name).exists() { name = format!("{stem}{i}.docx"); i += 1; }
+    if let Err(e) = fs::write(storage.join(&name), &out) { eprintln!("บันทึกไฟล์ไม่ได้: {e}"); return 1; }
+    let reason = "ลงนามตารางใหม่: ผู้ทบทวน/ผู้อนุมัติตามตำแหน่ง (เดิมใช้ลายเซ็นผู้อัปโหลดทุกช่อง)";
+    let now = now_iso();
+    let _ = client.execute(
+        "INSERT INTO version_amended(doc_code,version,reason,by_code,by_name,at,before) VALUES($1,$2,$3,'system','ระบบ (แก้ข้อมูลตามคำขอ)',$4,(SELECT to_jsonb(x) FROM versions x WHERE doc_code=$1 AND version=$2))",
+        &[code, &v, &reason, &now],
+    ).await;
+    let (size, sha) = (out.len() as i64, sha256_hex(&out));
+    if let Err(e) = client.execute("UPDATE versions SET stored_name=$3, size=$4, sha256=$5 WHERE doc_code=$1 AND version=$2", &[code, &v, &name, &size, &sha]).await {
+        eprintln!("บันทึกไม่สำเร็จ: {e}"); return 1;
+    }
+    let _ = client.execute(
+        "INSERT INTO audit_log(actor_code,actor_name,action,entity,entity_id,detail,at) VALUES('system','ระบบ (แก้ข้อมูลตามคำขอ)','version_amend','document',$2,$3,$1)",
+        &[&now, code, &format!("Ver {v} · {reason}")],
+    ).await;
+    println!("✔ {code} Ver {v} → {name}");
+    0
+}
+
+fn th_date_of(at: &str) -> String { crate::formfill::th_date(&bkk_date(at), false) }
