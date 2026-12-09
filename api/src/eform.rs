@@ -1610,7 +1610,7 @@ pub async fn file_add(State(st): State<S>, Extension(u): Extension<AuthUser>, Pa
     let cur = match load_row(&client, id).await { Some(v) => v, None => return err(StatusCode::NOT_FOUND, "ไม่พบบันทึก") };
     if !can_edit(&u, &cur) { return err(StatusCode::FORBIDDEN, "แนบไฟล์ได้ตอนเป็นร่างเท่านั้น"); }
     let bytes = match B64.decode(b.data.trim()) { Ok(v) => v, Err(_) => return err(StatusCode::BAD_REQUEST, "ไฟล์ไม่ถูกต้อง") };
-    if bytes.len() > 8 * 1024 * 1024 { return err(StatusCode::BAD_REQUEST, "ไฟล์ใหญ่เกิน 8MB"); }
+    if bytes.len() > 50 * 1024 * 1024 { return err(StatusCode::BAD_REQUEST, "ไฟล์ใหญ่เกิน 50MB"); }
     let ext = b.filename.rsplit('.').next().unwrap_or("bin").chars().filter(|c| c.is_ascii_alphanumeric()).take(5).collect::<String>();
     let stored = format!("{id}-{}-{}.{}", now_iso().replace([':', '.'], ""), new_token("f")[..8].to_string(), ext);
     let dir = st.docs_root.join("storage").join("eform");
@@ -1643,7 +1643,7 @@ pub async fn record_import(State(st): State<S>, Extension(u): Extension<AuthUser
         },
     };
     let bytes = match B64.decode(b.data.trim()) { Ok(v) if !v.is_empty() => v, _ => return err(StatusCode::BAD_REQUEST, "ไฟล์ไม่ถูกต้อง") };
-    if bytes.len() > 25 * 1024 * 1024 { return err(StatusCode::BAD_REQUEST, "ไฟล์ใหญ่เกิน 25MB"); }
+    if bytes.len() > 50 * 1024 * 1024 { return err(StatusCode::BAD_REQUEST, "ไฟล์ใหญ่เกิน 50MB"); }
     let name = b.filename.chars().filter(|c| *c != '/' && *c != '\\' && !c.is_control()).take(120).collect::<String>();
     let ext = name.rsplit('.').next().unwrap_or("bin").to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).take(5).collect::<String>();
     if !matches!(ext.as_str(), "pdf" | "jpg" | "jpeg" | "png" | "webp" | "heic" | "gif" | "doc" | "docx" | "xls" | "xlsx") {

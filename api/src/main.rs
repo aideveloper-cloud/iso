@@ -92,7 +92,7 @@ fn safe_stem(s: &str) -> String {
     s.replace(|c: char| !c.is_alphanumeric() && c != '-' && c != '_' && c != '.', "_")
 }
 
-/// ถอดรหัส base64 จากคำขออัปโหลด/อัปเดท — ตรวจว่างและขนาด ≤ 40 MB
+/// ถอดรหัส base64 จากคำขออัปโหลด/อัปเดท — ตรวจว่างและขนาด ≤ 50 MB
 pub(crate) fn decode_upload_bytes(data: Option<String>) -> Result<Vec<u8>, Response> {
     let data = match data {
         Some(d) if !d.is_empty() => d,
@@ -105,8 +105,8 @@ pub(crate) fn decode_upload_bytes(data: Option<String>) -> Result<Vec<u8>, Respo
     if bytes.is_empty() {
         return Err(err(StatusCode::BAD_REQUEST, "ไฟล์ว่าง"));
     }
-    if bytes.len() > 40 * 1024 * 1024 {
-        return Err(err(StatusCode::PAYLOAD_TOO_LARGE, "ไฟล์ใหญ่เกิน 40 MB"));
+    if bytes.len() > 50 * 1024 * 1024 {
+        return Err(err(StatusCode::PAYLOAD_TOO_LARGE, "ไฟล์ใหญ่เกิน 50 MB"));
     }
     Ok(bytes)
 }
@@ -1070,7 +1070,7 @@ async fn main() {
         .route("/api/public/checkin/:token", get(eform::checkin_info))
         .route("/api/public/verify/:token", get(revcontrol::verify))
         .route("/api/public/checkin", axum::routing::post(eform::checkin))
-        .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
+        .layer(DefaultBodyLimit::max(80 * 1024 * 1024))
         // ทำงานหลังตรวจ login (ชั้นในของ require_auth) — กันเปิดเอกสารของแผนกอื่นด้วยลิงก์ตรง
         .layer(axum::middleware::from_fn_with_state(state.clone(), doc_guard))
         .layer(axum::middleware::from_fn(errlog::tag_user))

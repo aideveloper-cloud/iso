@@ -65,7 +65,7 @@
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    if (f.size > 40 * 1024 * 1024) { err = 'ไฟล์ใหญ่เกิน 40 MB'; return }
+    if (f.size > 50 * 1024 * 1024) { err = 'ไฟล์ใหญ่เกิน 50 MB'; return }
     const rd = new FileReader()
     rd.onload = () => { pendingUpload = { name: f.name, b64: String(rd.result).split(',')[1], size: f.size }; signing = 'upload' }
     rd.readAsDataURL(f)

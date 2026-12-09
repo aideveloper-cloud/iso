@@ -724,7 +724,7 @@ fn content_type(ext: &str) -> &'static str {
 #[allow(non_snake_case)]
 pub struct FileReq { itemKey: String, sample: i64, filename: String, data: String }
 
-/// แนบรูป/ไฟล์หลักฐานต่อหัวข้อและตัวอย่าง (รูปภาพหรือ PDF ไม่เกิน 8MB) — เฉพาะผู้ตรวจขณะแก้ไขได้
+/// แนบรูป/ไฟล์หลักฐานต่อหัวข้อและตัวอย่าง (รูปภาพหรือ PDF ไม่เกิน 50MB) — เฉพาะผู้ตรวจขณะแก้ไขได้
 pub async fn file_add(Path(id): Path<i64>, State(st): State<S>, Extension(u): Extension<AuthUser>, Json(b): Json<FileReq>) -> Response {
     let Ok(c) = st.db.get().await else { return db_err() };
     let Some(q) = load(&c, id).await else { return not_found() };
@@ -736,7 +736,7 @@ pub async fn file_add(Path(id): Path<i64>, State(st): State<S>, Extension(u): Ex
     if !IMG_EXT.contains(&ext.as_str()) && ext != "pdf" { return bad("แนบได้เฉพาะรูปภาพ (jpg png webp heic) หรือ PDF"); }
     let Ok(bytes) = B64.decode(b.data.trim()) else { return bad("ไฟล์ไม่ถูกต้อง") };
     if bytes.is_empty() { return bad("ไฟล์ว่าง"); }
-    if bytes.len() > 8 * 1024 * 1024 { return bad("ไฟล์ใหญ่เกิน 8MB"); }
+    if bytes.len() > 50 * 1024 * 1024 { return bad("ไฟล์ใหญ่เกิน 50MB"); }
     let stored = format!("{id}-{}-{}.{ext}", chrono::Utc::now().format("%Y%m%d%H%M%S%3f"), eform::new_token("q").chars().filter(|c| c.is_ascii_alphanumeric()).take(8).collect::<String>());
     let dir = st.docs_root.join("storage").join("qc");
     let _ = std::fs::create_dir_all(&dir);

@@ -31,7 +31,7 @@
   function pickAmendFile(e) {
     const f = e.target.files?.[0]; amFile = null; amFileErr = ''
     if (!f) return
-    if (f.size > 40 * 1024 * 1024) { amFileErr = 'ไฟล์ใหญ่เกิน 40 MB'; return }
+    if (f.size > 50 * 1024 * 1024) { amFileErr = 'ไฟล์ใหญ่เกิน 50 MB'; return }
     const rd = new FileReader()
     rd.onload = () => { amFile = { name: f.name, ext: (f.name.split('.').pop() || '').toLowerCase(), b64: String(rd.result).split(',')[1] } }
     rd.readAsDataURL(f)
@@ -225,8 +225,8 @@
     const f = e.target.files?.[0]
     e.target.value = ''
     if (!f) return
-    if (f.size > 40 * 1024 * 1024) {
-      err = 'ไฟล์ใหญ่เกิน 40 MB'
+    if (f.size > 50 * 1024 * 1024) {
+      err = 'ไฟล์ใหญ่เกิน 50 MB'
       return
     }
     const rd = new FileReader()

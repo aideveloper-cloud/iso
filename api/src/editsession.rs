@@ -46,7 +46,7 @@ ALTER TABLE edit_sessions ADD COLUMN IF NOT EXISTS ov_path TEXT NOT NULL DEFAULT
 ";
 
 const TTL_HOURS: i64 = 12;
-const MAX_BYTES: usize = 40 * 1024 * 1024;
+const MAX_BYTES: usize = 50 * 1024 * 1024;
 const COLS: &str = "id,emp_code,emp_name,doc_code,change_id,ext,filename,stored_name,base_sha,sha256,size,saves,status,created_at,updated_at,saved_at,expires_at,ov_path";
 
 struct Sess {
@@ -600,7 +600,7 @@ fn force_doc_font(bytes: &[u8]) -> Option<Vec<u8>> {
 /// Word: ข้อความที่วาง/คัดลอกมาจากที่อื่นถูกปรับเป็นฟอนต์มาตรฐาน (Angsana New) ทุกครั้งที่บันทึก
 async fn store_saved(st: &S, s: &Sess, body: &[u8]) -> Result<(), String> {
     if body.is_empty() { return Err("ไฟล์ว่าง".into()); }
-    if body.len() > MAX_BYTES { return Err("ไฟล์ใหญ่เกิน 40 MB".into()); }
+    if body.len() > MAX_BYTES { return Err("ไฟล์ใหญ่เกิน 50 MB".into()); }
     let ext = match modern_of(&s.ext) { Some(m) if looks_like(m, body) => m.to_string(), _ => s.ext.clone() };
     if !looks_like(&ext, body) { return Err(format!("ไฟล์ไม่ใช่ .{}", s.ext)); }
     let normalized = if ext == "docx" { force_doc_font(body) } else { None };

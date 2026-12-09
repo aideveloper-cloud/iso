@@ -16,7 +16,7 @@
   export let dept = null // '*' = ทุกแผนก (DCC/ผู้ดูแล) · '' = ส่วนกลาง · 'HR' … · null = แผนกของฉัน
   const dispatch = createEventDispatcher()
 
-  const MAX = 40 * 1024 * 1024
+  const MAX = 50 * 1024 * 1024
   let items = [], loading = true, err = '', all = false
   let tab = 'all', q = '', sortBy = 'name'
   let selId = null, adding = false
@@ -174,7 +174,7 @@
       let [i, f, d] = pending.shift()
       f = await toViewable(f)
       const set = (st, text, id) => { queue[i] = { ...queue[i], st, text, id }; queue = queue }
-      if (f.size > MAX) { set('fail', 'ใหญ่เกิน 40 MB'); continue }
+      if (f.size > MAX) { set('fail', 'ใหญ่เกิน 50 MB'); continue }
       set('busy', 'กำลังเก็บ…')
       try {
         const { ok, body } = await api.storeAdd({ filename: f.name, dataBase64: await readB64(f), dept: d })
@@ -191,7 +191,7 @@
     cErr = {}
     const code = cCode.trim().toUpperCase()
     if (!cFile) cErr.file = 'กรุณาเลือกไฟล์เอกสาร'
-    else if (cFile.size > MAX) cErr.file = 'ไฟล์ใหญ่เกิน 40 MB'
+    else if (cFile.size > MAX) cErr.file = 'ไฟล์ใหญ่เกิน 50 MB'
     if (!/^[A-Z]+(-[A-Z0-9]+){2,}$/.test(code)) cErr.code = `รหัสไม่ถูกต้อง เช่น SD-${addDept || 'HR'}-001`
     else if (code.split('-')[1] !== addDept) cErr.code = `ส่วนที่ 2 ของรหัสต้องเป็นแผนก ${addDept}`
     if (!cName.trim()) cErr.name = 'กรุณาระบุชื่อเอกสาร'
@@ -296,7 +296,7 @@
     {#if adding}
       <aside class="dpanel" aria-label="เพิ่มไฟล์">
         <header class="dp-h">
-          <div class="min-w-0 flex-1"><h2>เพิ่มไฟล์ของแผนก</h2><p>ไม่เกิน 40 MB ต่อไฟล์ · เก็บทันที</p></div>
+          <div class="min-w-0 flex-1"><h2>เพิ่มไฟล์ของแผนก</h2><p>ไม่เกิน 50 MB ต่อไฟล์ · เก็บทันที</p></div>
           <button class="ibtn" aria-label="ปิด" on:click={closePanel}><Icon name="x" size={18} /></button>
         </header>
         <div class="dp-body">

@@ -55,7 +55,7 @@
     for (let f of files) {
       try {
         f = await toViewable(f)
-        if (f.size > 25 * 1024 * 1024) throw new Error('ใหญ่เกิน 25MB')
+        if (f.size > 50 * 1024 * 1024) throw new Error('ใหญ่เกิน 50MB')
         const { ok, body } = await api.formImport(formCode, f.name, bytesToB64(new Uint8Array(await f.arrayBuffer())))
         if (!ok) throw new Error(body.error || 'เพิ่มไม่สำเร็จ')
       } catch (e) { up.failed = [...up.failed, `${f.name}: ${e.message}`] }

@@ -180,7 +180,7 @@
     e.target.value = ''
     for (let f of files) {
       f = await toViewable(f)
-      if (f.size > 8 * 1024 * 1024) { dErr = `${f.name} ใหญ่เกิน 8MB`; continue }
+      if (f.size > 50 * 1024 * 1024) { dErr = `${f.name} ใหญ่เกิน 50MB`; continue }
       busy = true
       const data = bytesToB64(new Uint8Array(await f.arrayBuffer()))
       const r = await api.qcFileAdd(d.id, { itemKey: key, sample: n, filename: f.name, data })

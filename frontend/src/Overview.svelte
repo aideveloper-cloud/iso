@@ -120,7 +120,7 @@
   }
   function onAddSec() { addGroup = addSecObj?.groups.length ? '' : NEW; addErr = {} }
   function onPick(e) { addFiles = [...(e.target.files || [])]; addErr = { ...addErr, files: '' } }
-  const TOO_BIG = 40 * 1024 * 1024
+  const TOO_BIG = 50 * 1024 * 1024
   function readB64(f) {
     return new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(',')[1]); rd.onerror = () => no(rd.error); rd.readAsDataURL(f) })
   }
@@ -130,7 +130,7 @@
     if (!addGroup) addErr.group = 'เลือกกลุ่มที่จะเก็บไฟล์'
     else if (!group) addErr.newGroup = 'พิมพ์ชื่อกลุ่มใหม่ เช่น “ใบสมัครงาน ปี 2569”'
     if (!addFiles.length) addErr.files = 'เลือกไฟล์อย่างน้อย 1 ไฟล์'
-    else if (addFiles.every((f) => f.size > TOO_BIG)) addErr.files = 'ไฟล์ใหญ่เกิน 40 MB'
+    else if (addFiles.every((f) => f.size > TOO_BIG)) addErr.files = 'ไฟล์ใหญ่เกิน 50 MB'
     if (Object.keys(addErr).length) {
       await tick()
       document.querySelector(addErr.group ? '#ov-add-group' : addErr.newGroup ? '#ov-add-newgroup' : '#ov-add-files')?.focus()
@@ -140,7 +140,7 @@
     let done = 0
     for (const f of addFiles) {
       busy = `กำลังเพิ่ม ${done + fails.length + 1}/${addFiles.length}: ${f.name}`
-      if (f.size > TOO_BIG) { fails.push(`${f.name} (ใหญ่เกิน 40 MB)`); continue }
+      if (f.size > TOO_BIG) { fails.push(`${f.name} (ใหญ่เกิน 50 MB)`); continue }
       try {
         const { ok, body } = await api.overviewAdd({ section: addSec, group, filename: f.name, dataBase64: await readB64(f) })
         if (ok) done++; else fails.push(`${f.name} (${body.error || 'ไม่สำเร็จ'})`)
@@ -303,7 +303,7 @@
           <div class="min-w-0 flex-1">
             <div class="dp-ref">เพิ่มไฟล์ใหม่</div>
             <h2>เพิ่มไฟล์ใน{addSecObj ? ` “${addSecObj.name}”` : 'ข้อมูลองค์กร'}</h2>
-            <p>เลือกได้หลายไฟล์ แต่ละไฟล์เป็นรายการแยก · ไม่เกิน 40 MB ต่อไฟล์</p>
+            <p>เลือกได้หลายไฟล์ แต่ละไฟล์เป็นรายการแยก · ไม่เกิน 50 MB ต่อไฟล์</p>
           </div>
           <button class="ibtn" aria-label="ปิด" disabled={!!busy} on:click={closePanel}><Icon name="x" size={18} /></button>
         </header>
